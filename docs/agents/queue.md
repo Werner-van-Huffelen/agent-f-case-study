@@ -26,3 +26,16 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Follow the "Less text, clear hierarchy" rules in `CLAUDE.md`: figures first, labels short, explanations on demand. Figure cards for the totals, a compact table or list for the kinds.
   - Roles: the tax advisor sees the full counts (and file names); the managing director doesn't come to this step.
   - Tests: every figure matches the data; the urgency counts match `scoreQuestions`; the old name appears nowhere.
+
+- [ ] Q5 · More colour: signal colours that point at what's important (after Q1 and Q4)
+  - Colour carries meaning, never decoration, and always comes with a word (badge text), so it isn't the only signal. Badge text at least 4.5:1 on its tint. Coral stays reserved for the one CTA per screen.
+  - **Proposed mapping (Werner to adjust when he sees it):**
+    - Urgency: **Do now** red (error tint) · **Next** amber (warning tint) · **Can wait** grey (neutral) · **Done** green (success tint) · **Quick** blue (info tint).
+    - Findings ("found while checking"): amber, with a warning icon.
+    - Loads: succeeded green, failed red (stays visible), running blue.
+    - Checks: books balance green with a check; a figure that depends on an open question amber ("provisional").
+    - Decision record (tax advisor): decided green, open grey.
+    - Sidebar: the "To review" badge red while anything is Do now, amber for Next only, grey when nothing is urgent.
+  - Use the existing `Badge` colours (error, warning, success, info, gray) and `Alert` variants; add no new colours to the palette. Check every combination for contrast and list it in the gallery.
+  - Apply on: To review (list and group detail), home (next step, findings, figure cards), the arrival overview, the hand-over checklist, the guide's context line, the sidebar.
+  - Tests: each urgency label renders its colour class; no colour without text.
