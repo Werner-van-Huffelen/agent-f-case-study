@@ -178,7 +178,7 @@
 /* ==========================================================================
    HIERARCHY: Secondary: black outline, as on agent-f.ai (Werner, 26 Nov)
    Default: transparent, 1px off-black outline, off-black text (18.2:1 on the canvas)
-   Hover: a 6% off-black tint
+   Hover: fills off-black with cream text, like the primary button
    ========================================================================== */
 .ds-btn--secondary {
   background-color: transparent;
@@ -187,7 +187,8 @@
 }
 
 .ds-btn--secondary:hover {
-  background-color: color-mix(in srgb, var(--ds-primary) 6%, transparent);
+  background-color: var(--ds-primary);
+  color: var(--ds-cream);
 }
 
 .ds-btn--secondary:focus-visible {

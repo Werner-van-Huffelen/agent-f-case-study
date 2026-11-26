@@ -76,6 +76,7 @@ Every decision on this project, newest at the bottom. It feeds the agent log and
 | 57 | 26 Nov | Werner | Werner checked every component for accessibility himself and found that some failed. | | Accessibility is a requirement of the role and of the product (trust from the first minute includes being usable by everyone). | [[Which components failed, and on what]]. The coral CTA's white text (2.48:1) was one, fixed in #54. Accessibility becomes part of Werner's review gate for every wave. |
 | 58 | 26 Nov | Override: agent | Buttons are not capitalised: sentence case, no extra letter spacing. | Claude's Agent F theme (#51) copied agent-f.ai's uppercase buttons with 0.5px tracking. | Werner: uppercase is bad practice; it's harder to read, especially with wider letter spacing. | Uppercase and tracking removed from all buttons. |
 | 59 | 26 Nov | Werner | The secondary button is a black outline button, like on agent-f.ai, instead of the beige (cream) fill. | The cream secondary from the Agent F theme (#51). | | Transparent, 1px off-black outline (drawn inside, so the size doesn't change), off-black text, a light off-black tint on hover; disabled is a grey outline. |
+| 60 | 26 Nov | Werner | The outline button's hover state fills black, like the primary button. | A light off-black tint on hover (#59). | | On hover: off-black fill, cream text. |
 
 ---
 
