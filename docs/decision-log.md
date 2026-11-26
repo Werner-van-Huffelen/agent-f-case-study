@@ -78,6 +78,7 @@ Every decision on this project, newest at the bottom. It feeds the agent log and
 | 59 | 26 Nov | Werner | The secondary button is a black outline button, like on agent-f.ai, instead of the beige (cream) fill. | The cream secondary from the Agent F theme (#51). | | Transparent, 1px off-black outline (drawn inside, so the size doesn't change), off-black text, a light off-black tint on hover; disabled is a grey outline. |
 | 60 | 26 Nov | Werner | The outline button's hover state fills black, like the primary button. | A light off-black tint on hover (#59). | | On hover: off-black fill, cream text. |
 | 61 | 26 Nov | Werner | No white background on the button group. | White items from the design system. | | Unselected items are transparent on the canvas; the selected item stays off-black. The segmented (tabs) variant keeps its white selected pill. |
+| 62 | 26 Nov | Werner | No full white anywhere: surfaces use a colour slightly lighter than `--ds-neutral-50`. | Full white (`#ffffff`) surfaces from the design system. | | New `--ds-surface` `#f4f4eb`, halfway between neutral-50 and the canvas; the theme points `--ds-white` at it, so all 104 uses follow (tables, cards, inputs, panels, the segmented pill, light text on dark). Off-black text on it is 17.5:1, the grey body text 6.0:1. The page canvas `#f9f9f0` stays a touch lighter than the surfaces. |
 
 ---
 

@@ -5,6 +5,8 @@
 
   /* Agent F palette and named roles */
   --ds-canvas: #f9f9f0;
+  --ds-surface: #f4f4eb;
+  --ds-white: var(--ds-surface);
   --ds-cream: #efecca;
   --ds-sand: #ccc5a3;
   --ds-tan: #9d937c;

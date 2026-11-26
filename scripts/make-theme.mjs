@@ -20,6 +20,10 @@ const OFF_WHITE = hex('#f9f9f0');
 
 const PALETTE = {
   '--ds-canvas': '#f9f9f0',
+  // Surfaces instead of full white (Werner, 26 Nov): slightly lighter than --ds-neutral-50 (rgb 239, 238, 230),
+  // halfway to the canvas. Every component that used --ds-white now gets this.
+  '--ds-surface': '#f4f4eb',
+  '--ds-white': 'var(--ds-surface)',
   '--ds-cream': '#efecca',
   '--ds-sand': '#ccc5a3',
   '--ds-tan': '#9d937c',
