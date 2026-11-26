@@ -182,3 +182,9 @@
 }
 .ds-shell__sidebar .ds-nav-item__icon,
 .ds-shell__sidebar .ds-nav-item__icon > svg { width: 18px; height: 18px; }
+
+/* An ask box in a bottom or floating panel fills the panel's width, like any text field. */
+.ds-shell__panel--bottom > .ds-askbox,
+.ds-shell__panel--floating > .ds-askbox,
+.ds-shell__panel--bottom .ds-askbox,
+.ds-shell__panel--floating .ds-askbox { width: 100%; }

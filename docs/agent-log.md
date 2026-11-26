@@ -126,6 +126,13 @@ Read agent-f.ai's colours, type and button styles in the browser and applied the
 **Delivered:** AppShell (landmarks, skip link, slots), ProgressBar (native progress, text value), FigureCard (Amount or count, a button only when it opens lineage), StepList (Done / Up next / Coming up, one group open, arrow keys), AskBox (Enter sends, Shift+Enter new line, chips); NavFeaturedCard shows its real progress. A "Product patterns" section in the gallery. 289 tests. About 112k tokens, 14 tool calls, 3 minutes.
 **What it flagged:** the shell's sidebar wrapper and the design system's sidebar would nest two navigation landmarks. The lead added a `sidebarLandmark` option and a test; the check baseline shrank because the progress card lost its inline style.
 
+### Run 17 · A5 App foundation · 26 Nov · Sonnet 5.5 · high · wave 3b
+
+**Brief:** [a5-foundation.md](agents/briefs/a5-foundation.md).
+**Delivered:** the app frame: profile and `t()` in React, one string file per screen area (a key defined twice fails validation), one store for role, onboarding progress, decisions with undo until sign-off, guide state and sign-off, kept per customer across a reload; a small navigator mirrored in the URL hash; the shell with real sidebar counts and "Getting started"; the welcome step with the role picker; placeholders for the other screens; permissions per role; loading and error states; `?customer=` to switch customer. 349 tests. About 236k tokens, 47 tool calls, 11 minutes.
+**What it flagged:** two English strings hard-coded in design-system components (the sidebar's landmark label, the progress card's "Dismiss").
+**Caught by the lead:** the dev server kept serving a stale `Navigation.ts` after the agent renamed it to `.tsx`, so the app didn't load in the browser although every test passed; a restart fixed it (C14).
+
 <!--
 Template for each run:
 

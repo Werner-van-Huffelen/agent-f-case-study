@@ -1,0 +1,191 @@
+import { LAST_STEP } from './views';
+
+// The app's own state: who is looking, how far the onboarding has got, what has been decided, whether
+// the guide is open and whether the books are signed off. Kept per customer in localStorage so a reload
+// continues where the person stopped. Pure: the reducer takes everything it needs in the action, so
+// tests can replay it and the clock is the caller's.
+
+export interface DecisionRecord {
+  /** The option id the engine offered. */
+  option: string;
+  /** The role that decided. */
+  by: string;
+  /** ISO time. */
+  at: string;
+  /** The group it was answered through, when one answer was applied to a group. */
+  groupId?: string;
+}
+
+export interface SignOffRecord {
+  by: string;
+  at: string;
+}
+
+export interface AppState {
+  version: 1;
+  role: string | null;
+  /** The furthest onboarding step reached, 0 to 5. */
+  step: number;
+  /** Steps done, in order. Step 0 is done when a role is picked. */
+  completed: number[];
+  /** Decision id to the answer. Undoable until sign-off. */
+  decisions: Record<string, DecisionRecord>;
+  guideOpen: boolean;
+  signedOff: SignOffRecord | null;
+}
+
+export const initialState = (): AppState => ({
+  version: 1,
+  role: null,
+  step: 0,
+  completed: [],
+  decisions: {},
+  guideOpen: false,
+  signedOff: null,
+});
+
+export type AppAction =
+  | { type: 'selectRole'; role: string }
+  | { type: 'reach'; step: number }
+  | { type: 'completeStep'; step: number }
+  | { type: 'decide'; decisionIds: string[]; option: string; at: string; groupId?: string }
+  | { type: 'undo'; decisionIds: string[] }
+  | { type: 'setGuideOpen'; open: boolean }
+  | { type: 'signOff'; at: string }
+  | { type: 'reset' };
+
+const validStep = (step: number): boolean => Number.isInteger(step) && step >= 0 && step <= LAST_STEP;
+
+export function reducer(state: AppState, action: AppAction): AppState {
+  switch (action.type) {
+    case 'selectRole':
+      return state.role === action.role ? state : { ...state, role: action.role };
+
+    case 'reach':
+      return validStep(action.step) && action.step > state.step ? { ...state, step: action.step } : state;
+
+    case 'completeStep': {
+      if (!validStep(action.step)) return state;
+      const first = !state.completed.includes(action.step);
+      return {
+        ...state,
+        step: Math.max(state.step, action.step),
+        completed: first ? [...state.completed, action.step].sort((a, b) => a - b) : state.completed,
+        // The guide opens by itself once, when the arrival is done; after that it stays as the person left it.
+        guideOpen: first && action.step === 1 ? true : state.guideOpen,
+      };
+    }
+
+    case 'decide': {
+      // Nothing changes after sign-off, and nobody decides without a role.
+      if (state.signedOff || state.role === null || action.decisionIds.length === 0) return state;
+      const decisions = { ...state.decisions };
+      for (const id of action.decisionIds) {
+        decisions[id] = { option: action.option, by: state.role, at: action.at, ...(action.groupId ? { groupId: action.groupId } : {}) };
+      }
+      return { ...state, decisions };
+    }
+
+    case 'undo': {
+      if (state.signedOff) return state;
+      const decisions = { ...state.decisions };
+      let changed = false;
+      for (const id of action.decisionIds) {
+        if (id in decisions) {
+          delete decisions[id];
+          changed = true;
+        }
+      }
+      return changed ? { ...state, decisions } : state;
+    }
+
+    case 'setGuideOpen':
+      return state.guideOpen === action.open ? state : { ...state, guideOpen: action.open };
+
+    case 'signOff':
+      return state.signedOff || state.role === null ? state : { ...state, signedOff: { by: state.role, at: action.at } };
+
+    case 'reset':
+      return initialState();
+  }
+}
+
+// ---- persistence -----------------------------------------------------------------------------------
+
+/** The part of `Storage` the app uses, so tests can pass a fake. */
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export const storageKey = (customerId: string): string => `migration-experience:v1:${customerId}`;
+
+/** The browser's localStorage, or null when it isn't there or isn't allowed (private windows, blocked storage). */
+export function browserStorage(): StorageLike | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** What was saved, checked field by field; anything unusable falls back to the starting state. Never throws. */
+export function loadState(storage: StorageLike | null, customerId: string): AppState {
+  const fresh = initialState();
+  if (!storage) return fresh;
+  try {
+    const raw = storage.getItem(storageKey(customerId));
+    if (!raw) return fresh;
+    const saved: unknown = JSON.parse(raw);
+    if (!isRecord(saved) || saved.version !== 1) return fresh;
+
+    const decisions: Record<string, DecisionRecord> = {};
+    if (isRecord(saved.decisions)) {
+      for (const [id, record] of Object.entries(saved.decisions)) {
+        if (isRecord(record) && typeof record.option === 'string' && typeof record.by === 'string' && typeof record.at === 'string') {
+          decisions[id] = { option: record.option, by: record.by, at: record.at, ...(typeof record.groupId === 'string' ? { groupId: record.groupId } : {}) };
+        }
+      }
+    }
+    const completed = Array.isArray(saved.completed)
+      ? [...new Set(saved.completed.filter((s): s is number => typeof s === 'number' && validStep(s)))].sort((a, b) => a - b)
+      : [];
+    const signedOff =
+      isRecord(saved.signedOff) && typeof saved.signedOff.by === 'string' && typeof saved.signedOff.at === 'string'
+        ? { by: saved.signedOff.by, at: saved.signedOff.at }
+        : null;
+    return {
+      version: 1,
+      role: typeof saved.role === 'string' ? saved.role : null,
+      step: typeof saved.step === 'number' && validStep(saved.step) ? saved.step : 0,
+      completed,
+      decisions,
+      guideOpen: saved.guideOpen === true,
+      signedOff,
+    };
+  } catch {
+    return fresh;
+  }
+}
+
+/** Saves the state; a full or blocked storage is ignored (the walkthrough still works, it just won't resume). */
+export function saveState(storage: StorageLike | null, customerId: string, state: AppState): void {
+  if (!storage) return;
+  try {
+    storage.setItem(storageKey(customerId), JSON.stringify(state));
+  } catch {
+    // Not saving is better than failing.
+  }
+}
+
+export function clearState(storage: StorageLike | null, customerId: string): void {
+  if (!storage) return;
+  try {
+    storage.removeItem(storageKey(customerId));
+  } catch {
+    // Nothing to do.
+  }
+}

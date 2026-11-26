@@ -1,5 +1,6 @@
 import { LANGUAGES, ROLE_VIEWS } from './types';
 import type { Profile } from './types';
+import { mergeStringAreas } from './strings';
 import {
   GROUP_BYS,
   MONEY_MEASURES,
@@ -155,10 +156,15 @@ function validatePriorities(value: unknown, problems: string[]): void {
   }
 }
 
-/** Returns every problem found, as readable sentences. An empty list means the profile is valid. */
-export function validateProfile(raw: unknown): string[] {
-  const problems: string[] = [];
-  if (!isObject(raw)) return ['The profile must be a JSON object.'];
+/**
+ * Returns every problem found, as readable sentences. An empty list means the profile is valid.
+ * `areas` are the contents of `strings/<area>.json`, merged into `strings` before the check; a key
+ * defined twice is a problem.
+ */
+export function validateProfile(rawProfile: unknown, areas?: Record<string, unknown>): string[] {
+  const { merged: raw, problems: merging } = mergeStringAreas(rawProfile, areas);
+  const problems: string[] = [...merging];
+  if (!isObject(raw)) return [...problems, 'The profile must be a JSON object.'];
 
   if (!isText(raw.id)) problems.push('id is required (for example "acme-gmbh").');
   else if (!/^[a-z0-9][a-z0-9-]*$/.test(raw.id)) problems.push('id may only use lower-case letters, digits and hyphens.');
@@ -233,9 +239,12 @@ export function validateProfile(raw: unknown): string[] {
   return problems;
 }
 
-/** Validates and returns the profile typed, or throws a ProfileError that lists every problem. */
-export function parseProfile(raw: unknown, source: string): Profile {
-  const problems = validateProfile(raw);
+/**
+ * Validates and returns the profile typed, with the string area files merged into `strings`, or throws
+ * a ProfileError that lists every problem.
+ */
+export function parseProfile(raw: unknown, source: string, areas?: Record<string, unknown>): Profile {
+  const problems = validateProfile(raw, areas);
   if (problems.length) throw new ProfileError(source, problems);
-  return raw as Profile;
+  return mergeStringAreas(raw, areas).merged as Profile;
 }
