@@ -31,7 +31,7 @@
   min-height: 40px;
   border: none;
   border-right: 1px solid var(--ds-c-0c0e12);
-  background-color: var(--ds-white);
+  background-color: transparent;
   color: var(--ds-c-61615b);
   font-family: var(--ds-font-sans);
   font-weight: 600;
