@@ -92,6 +92,17 @@ Opened the gallery in the browser: no console errors; Timeline keeps the failed 
 **Why:** Werner saw that the gallery showed only the new components, not buttons, the sidebar or tables (decision #50).
 **Delivered:** every imported component the product needs, in ten categories with a table of contents; a note on what's left out; a list of nine components the product needs that neither the design system nor wave 1 has. No fixes were needed. About 112k tokens, 23 tool calls, 3 minutes.
 
+### Run 11 · A3 Domain · 26 Nov · Opus 5.5 · high · own worktree
+
+**Brief:** [a3-domain.md](agents/briefs/a3-domain.md). **Features:** F4, F5, F7.
+**Delivered:** priority rules as data, grouping (168 questions into 11 groups, the zero-rated VAT-id group first), effect previews, the four findings detected from the data, lineage for an invoice, the open receivables and an account. 48 new tests, 194 in total. About 183k tokens, 46 tool calls, 13 minutes.
+**What it found where data and rules disagree:** the engine suggests different accounts within one description, so the classification groups have no single suggestion; 2 of the 18 overpayments are USD, so money at stake keeps currencies apart; several option effects can't be derived because the data has no posting accounts for them.
+**It also caught the lead (C11):** unexplained edits in its worktree from the lead's scrub script; it kept them out of its commit.
+
+### Run 12 · Lead · 26 Nov · Agent F theme
+
+Read agent-f.ai's colours, type and button styles in the browser and applied them as a generated theme layer (decision #51).
+
 <!--
 Template for each run:
 
