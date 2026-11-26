@@ -48,3 +48,13 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Touches `AppShell`, `SidebarNavigation` (a `collapsed` mode), `src/app/Shell.tsx` and the store. Gallery: the collapsed shell as a fifth template.
   - Tests: collapse and expand; auto-collapse at 1919px with the guide open and not at 1920px; the manual choice wins; reload keeps it.
 - General direction for Q1, Q4, Q5 and Q6 (Werner, 27 Nov): **make it look clean**: generous whitespace, fewer borders and boxes, aligned edges, one accent per area, nothing that doesn't help the task.
+
+- [ ] Q7 · Answer in the guide: type the VAT id, or send the customer an e-mail (after Q1)
+  - On a group detail that needs typed input or contact with the customer (malformed VAT id, missing country; the pattern should work for any decision type whose option needs a value), the guide's composer opens as an overlay over the content (`floating`), focused, with the question as its prompt.
+  - **Enter the VAT id:** the finance lead types it in the composer. A format check from the data's country (e.g. DE + 9 digits; EU formats per country); say plainly that the validity can't be checked online here (no VIES call: nothing leaves the machine). Show the effect, confirm, and store the decision **with the entered value** (extend the store's `decide` with an optional value; undo keeps working).
+  - **Ask the customer:** shows an editable e-mail draft in the overlay: to (the partner's e-mail, visible because the finance lead may see contact details), subject, and a short body from a template in the profile's strings (the company, what's missing, which invoices, a reply-by date). "Send" is **simulated** (Werner, 27 Nov): nothing is sent; the app shows "Sent to … on …", stores the draft with the decision, and the question becomes "Asked the customer · waiting for a reply" (its own state in To review, with the date; it can be answered later when the reply comes). Say in the design rationale that sending is simulated.
+  - **Fixes on this page:**
+    - Bank and contact details (IBAN, e-mail, contact person) masked by default and shown on request, per F12, even for the finance lead.
+    - The engine's question text "Zero-rated EU invoices need a valid one" shows only for zero-rated cases; a domestic partner gets its own line.
+    - The page itself follows the text budgets (title, badge, one line, the two answers; evidence behind "Show details").
+  - Tests: typing a valid id stores it with the value; an invalid format is explained; the draft is editable and "Send" marks the question as waiting without any network request; masking by default; the domestic copy.
