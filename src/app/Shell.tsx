@@ -152,30 +152,30 @@ export function Shell() {
                     ),
                   }
             }
+            footer={
+              <div className="ds-app__sidebar-footer">
+                <span className="ds-app__who">
+                  <Avatar size="sm" initials={initialsOf(roleName)} />
+                  <span className="ds-app__who-name">{roleName}</span>
+                </span>
+                <Button hierarchy="secondary" size="sm" aria-pressed={guideShown} onClick={toggleGuide}>
+                  {t('shell.guide.toggle')}
+                </Button>
+                <div className="ds-app__sidebar-links">
+                  <Button hierarchy="link-gray" size="sm" onClick={() => go('welcome')}>
+                    {t('shell.switchRole')}
+                  </Button>
+                  <Button hierarchy="link-gray" size="sm" onClick={restart}>
+                    {t('shell.restart')}
+                  </Button>
+                </div>
+              </div>
+            }
           />
         }
         headerLabel={t('shell.header.label')}
         breadcrumb={breadcrumb}
         search={{ label: t('shell.search.label'), shortcut: t('shell.search.shortcut'), onOpen: () => setPaletteOpen(true) }}
-        actions={
-          <>
-            <Button hierarchy="secondary" size="sm" aria-pressed={guideShown} onClick={toggleGuide}>
-              {t('shell.guide.toggle')}
-            </Button>
-            <Button hierarchy="link-gray" size="sm" onClick={() => go('welcome')}>
-              {t('shell.switchRole')}
-            </Button>
-            <Button hierarchy="link-gray" size="sm" onClick={restart}>
-              {t('shell.restart')}
-            </Button>
-          </>
-        }
-        avatar={
-          <span className="ds-app__who">
-            <Avatar size="sm" initials={initialsOf(roleName)} />
-            <span className="ds-app__who-name">{roleName}</span>
-          </span>
-        }
         skipLabel={t('shell.skip')}
         panelLabel={panel?.type === 'lineage' ? t('shell.panel.lineage') : t('shell.panel.guide')}
         panel={

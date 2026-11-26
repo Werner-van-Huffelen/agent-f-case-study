@@ -13,6 +13,7 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
   secondaryItems,
   featuredCard,
   accountCard,
+  footer,
   searchPlaceholder,
   searchShortcut,
   onSearch,
@@ -102,6 +103,9 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
 
       {/* Account card */}
       {accountCard && <NavAccountCard {...accountCard} />}
+
+      {/* Footer, pinned to the bottom */}
+      {footer && <div className="ds-sidebar__footer">{footer}</div>}
     </aside>
   );
 };

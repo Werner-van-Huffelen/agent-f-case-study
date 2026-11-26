@@ -64,7 +64,7 @@ describe('the welcome (step 0)', () => {
 });
 
 describe('the shell', () => {
-  it('has the sidebar with counts from the books, the progress card, the top bar and the role', async () => {
+  it('has the sidebar with counts from the books, the progress card, the top bar, and the role at the bottom of the sidebar', async () => {
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0] }) });
     expect(await screen.findByRole('banner', { name: 'Page bar' })).toBeTruthy();
     expect(screen.getByRole('complementary', { name: 'Sidebar navigation' })).toBeTruthy(); // the sidebar's own landmark
@@ -74,7 +74,7 @@ describe('the shell', () => {
     expect(screen.getByRole('button', { name: /Decisions/ }).textContent).toMatch(/168/);
     expect(screen.getByRole('button', { name: /Found while checking/ }).textContent).toMatch(/\d/);
     expect(screen.getByText('⌘K')).toBeTruthy();
-    expect(within(screen.getByRole('banner')).getByText('Finance lead')).toBeTruthy();
+    expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('Finance lead')).toBeTruthy();
     expect(screen.getByRole('navigation', { name: 'You are here' }).textContent).toContain('Nordlicht Werkzeuge GmbH');
   });
 
@@ -126,7 +126,7 @@ describe('the shell', () => {
     expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
   });
 
-  it('switches role from the top bar in two clicks and keeps the progress', async () => {
+  it('switches role from the sidebar in two clicks and keeps the progress', async () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2], step: 2 });
     goTo('#/home');
     await renderApp({ storage });
@@ -135,7 +135,7 @@ describe('the shell', () => {
     // The tax advisor's steps are 1, 2 and 4: the next one left is the books.
     expect(await screen.findByRole('heading', { level: 1, name: 'Books' })).toBeTruthy();
     expect(savedOf(storage)).toMatchObject({ role: 'tax_advisor', completed: [0, 1, 2] });
-    expect(within(screen.getByRole('banner')).getByText('Tax advisor')).toBeTruthy();
+    expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('Tax advisor')).toBeTruthy();
   });
 
   it('starts the walkthrough again', async () => {

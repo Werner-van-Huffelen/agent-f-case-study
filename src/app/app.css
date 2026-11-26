@@ -34,3 +34,7 @@
 
 /* The content area takes focus when the screen changes; it isn't a control, so it shows no ring. */
 .ds-shell__main:focus { outline: none; }
+
+/* The role and its actions, at the bottom of the sidebar (Werner, 26 Nov). */
+.ds-app__sidebar-footer { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.ds-app__sidebar-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }

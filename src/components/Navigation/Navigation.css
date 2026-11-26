@@ -713,3 +713,10 @@
   .ds-header-nav__menu-btn { display: inline-flex; }
   .ds-header-nav--open .ds-header-nav__mobile-menu { display: flex; }
 }
+
+/* Footer slot: pinned to the bottom of the sidebar. */
+.ds-sidebar__footer {
+  margin-top: auto;
+  padding: 12px;
+  border-top: 1px solid var(--ds-neutral-200);
+}

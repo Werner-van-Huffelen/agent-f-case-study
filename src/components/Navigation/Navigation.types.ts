@@ -116,6 +116,8 @@ export interface SidebarNavigationProps {
   secondaryItems?: NavItem[];
   featuredCard?: NavFeaturedCardProps;
   accountCard?: NavAccountCardProps;
+  /** Content pinned to the bottom of the sidebar, e.g. the current role and its actions. */
+  footer?: ReactNode;
   searchPlaceholder?: string;
   searchShortcut?: string;
   onSearch?: (query: string) => void;
