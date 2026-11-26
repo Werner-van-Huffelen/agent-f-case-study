@@ -7,6 +7,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
 ## Already queued (from the session)
 
 - [ ] Q1 · Finish and check the content and hierarchy pass
+  - **Tighter targets (Werner, 27 Nov: "still a lot of text"):** at most about 80 visible words per screen before expanding (measured 27 Nov: home 131, To review 160, arrival 170, hand-over 553), intro lines at most 10 words, list rows title plus badge only, one-sentence paragraphs, labels as short phrases. Hand-over first: it's the worst. The budgets are in `CLAUDE.md`; update `a5-content-pass.md` to match before resuming.
   - The pass stopped halfway on 26 Nov (usage limit). Its partial edits are uncommitted in `src/screens/` and `customers/*/strings/`. Resume the same agent (SendMessage) so it continues from where it stopped; if that isn't possible, start a new run on the same brief from the current files. Then click through home, To review, a group, arrival, hand-over and the guide for the finance lead, the tax advisor and the managing director. Commit.
 - [ ] Q2 · Opus reviewer on wave 3
   - Review the screens, the integration and the content pass (the diff since the wave 2 fixes, commit `69adddc`). Fix must-fixes with a Sonnet run; save the review in `docs/agents/reviews/wave3.md`.
