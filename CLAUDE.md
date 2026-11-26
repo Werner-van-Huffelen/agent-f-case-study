@@ -43,6 +43,12 @@ Don't change the PRD, the customer document or the decision log. If you think on
 - Werner decides the UI and UX patterns; your brief lists the ones for your work. Build to them. Don't introduce a new pattern; if you think one is needed, propose it in your report.
 - You write the copy, in the profile's string table, in the voice of `docs/customer-document.md`: plain language for the finance lead, accounting terms for the tax advisor, calm and specific. Werner reviews all of it.
 
+**Plain language (Werner, 27 Nov)**
+- Write for someone with no financial background: they should understand at least 90 % of every screen without help. Werner is the test reader.
+- Say what it means for them, not the accounting term: "money customers still owe you" (not "open receivables"), "bills you still have to pay" (not "payables"), "sold tax-free to an EU customer" (not "zero-rated intra-community supply"), "where this number comes from" (not "lineage"), "the bookings behind it" (not "postings"), "your list of accounts" (not "chart of accounts" or "SKR04").
+- A term that can't be avoided gets a one-line explanation on hover or tap, from a glossary in the profile's strings.
+- The tax advisor's view keeps the accounting terms (account numbers, debit and credit, SKR04): it's written for an accountant.
+
 **Less text, clear hierarchy (Werner, 26 Nov)**
 - One job per screen. The top of the screen says what that job is in a title and one line, with the one action that does it. Everything else supports it or waits.
 - Word budgets (tightened 27 Nov): a screen shows at most about 80 words before anything is expanded; its intro line at most 10 words; a list row is its title and a badge, no second line; a paragraph one sentence. Labels are nouns or 2–4 word phrases, not sentences. If it needs more, it goes behind "Show details" or into the lineage panel.
