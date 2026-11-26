@@ -51,7 +51,7 @@ while ((m = decl.exec(colors))) {
   const [, name, r, g, b, a] = m;
   if (name in PALETTE || name.startsWith('--ds-brand')) continue;
   const [R, G, B] = [+r, +g, +b];
-  const neutral = Math.max(R, G, B) - Math.min(R, G, B) <= 24;
+  const neutral = Math.max(R, G, B) - Math.min(R, G, B) <= 12; // pale tints (e.g. alert backgrounds) are not greys
   if (!neutral) continue;
   const w = warm(R, G, B);
   if (!w) continue;
