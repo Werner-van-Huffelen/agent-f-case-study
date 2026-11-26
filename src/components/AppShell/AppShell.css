@@ -115,7 +115,7 @@
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: 24px;
+  padding: 16px;
 }
 
 .ds-shell__main:focus-visible {
@@ -182,7 +182,7 @@
   min-width: 0;
   /* Never cut a label off: if it doesn't fit on one line, it wraps to a second. */
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word; /* wrap between words, never inside one */
   text-align: left;
 }
 .ds-shell__sidebar .ds-nav-item__icon,
@@ -193,3 +193,10 @@
 .ds-shell__panel--floating > .ds-askbox,
 .ds-shell__panel--bottom .ds-askbox,
 .ds-shell__panel--floating .ds-askbox { width: 100%; }
+
+/* When the sidebar is narrow, a count badge moves under its label instead of squeezing it. */
+.ds-shell__sidebar .ds-nav-item__content { flex-wrap: wrap; row-gap: 2px; }
+.ds-shell__sidebar .ds-nav-item__text-and-icon { flex: 1 1 auto; min-width: min-content; }
+
+/* Text in the sidebar's cards (e.g. the "Getting started" link) wraps instead of running out of the card. */
+.ds-shell__sidebar .ds-nav-featured .ds-btn { white-space: normal; text-align: left; height: auto; }

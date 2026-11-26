@@ -13,7 +13,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 32px;
+  /* With the shell's 16px, 24px around the content in total (Werner, 27 Nov: smaller margins). */
+  padding: 8px;
 }
 
 .ds-app__title { font-size: 24px; line-height: 32px; font-weight: 600; }

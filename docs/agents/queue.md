@@ -1,0 +1,18 @@
+# Work queue
+
+Tickets to work through in order, starting with the next message after the usage limit resets ("work through the queue"). Each ticket gets the usual checks (tests, `npm run check`, a look in the browser), a commit, a push and a decision-log entry. A ticket marked **Ask first** stops for Werner before it changes anything.
+
+Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets get `[x]` and the commit.
+
+## Already queued (from the session)
+
+- [ ] Q1 · Check the content and hierarchy pass
+  - If it hasn't reported yet: wait for it. Then click through home, To review, a group, arrival, hand-over and the guide for the finance lead, the tax advisor and the managing director. Commit.
+- [ ] Q2 · Opus reviewer on wave 3
+  - Review the screens, the integration and the content pass (the diff since the wave 2 fixes, commit `69adddc`). Fix must-fixes with a Sonnet run; save the review in `docs/agents/reviews/wave3.md`.
+- [ ] Q3 · End-to-end journey test (Playwright)
+  - Add Playwright as a dev dependency, one test from sign-in to sign-off for the finance lead, and `npm run test:e2e`. **Ask first** if a browser download is needed.
+
+## Werner's tickets
+
+<!-- Add tickets below, Q4 onwards. -->
