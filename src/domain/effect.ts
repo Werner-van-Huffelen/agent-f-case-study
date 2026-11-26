@@ -8,6 +8,8 @@
 // | type                       | option            | effect                                                           |
 // |----------------------------|-------------------|------------------------------------------------------------------|
 // | uncertain_classification   | <account>         | derived: the net moves from the current account to the chosen one |
+// |                            |                   | when both accounts carry the same VAT treatment in the data;      |
+// |                            |                   | otherwise partial: VAT treatment unknown                          |
 // | rounding_difference        | use_net_plus_vat  | derived: no change                                                |
 // |                            | use_export_gross  | partial: control account and open item move by the difference;   |
 // |                            |                   | the rounding posting's account isn't in the data. Not derivable  |
@@ -19,14 +21,20 @@
 // |                            | new_customer      | partial: the liability account isn't in the data                  |
 // |                            | leave_open        | derived: no change                                                |
 // | unexplained_refund         | pick_credit_note  | needs a chosen credit note; then derived: its open amount goes down |
-// |                            | book_other        | partial: the expense account named by the option goes up; the    |
-// |                            |                   | bank side carries no postings in the data                         |
+// |                            | book_other        | not derivable: the engine names the account only in free text,    |
+// |                            |                   | and an account read from text is never treated as derived         |
 // | possible_duplicate_partner | merge / keep_both | derived: no change to any figure                                  |
 // | missing_country            | <domestic country>| derived: no change (the invoices already carry domestic VAT)      |
 // |                            | other / any other | not derivable: the VAT treatment depends on the country           |
 // | malformed_vat_id           | enter             | not derivable: depends on the validation result                   |
 // |                            | ask_customer      | derived: no change                                                |
 // | anything else              |                   | not derivable                                                     |
+//
+// A bank amount only settles an item on the right side: money in settles a receivable invoice or a
+// payable credit note, money out settles a payable invoice or a receivable credit note.
+//
+// String keys: `effect.<type>.<option>` for what an option does (`EFFECT_SUMMARY_KEYS`) and
+// `effect.unknown.*` for what can't be derived (`EFFECT_UNKNOWN_KEYS`). Both lists are complete.
 import { toCents } from '../data/money';
 import type { BankTransaction, Decision, Invoice } from '../data/types';
 import {
@@ -46,6 +54,50 @@ import {
   type CentsAmount,
   type OpenItems,
 } from './books';
+
+/** Every string key `unknownKeys` can hold, and the one for a missing option or type. */
+export const EFFECT_UNKNOWN_KEYS = [
+  'effect.unknown.option',
+  'effect.unknown.baseCurrencyAmount',
+  'effect.unknown.remainder',
+  'effect.unknown.direction',
+  'effect.unknown.netPosting',
+  'effect.unknown.vatTreatment',
+  'effect.unknown.exportGross',
+  'effect.unknown.roundingAccount',
+  'effect.unknown.controlAccount',
+  'effect.unknown.bankPostings',
+  'effect.unknown.incomeAccount',
+  'effect.unknown.liabilityAccount',
+  'effect.unknown.accountFromText',
+  'effect.unknown.vatIdValidation',
+] as const;
+
+/** The summary key when the decision type or option is not one the domain knows. */
+export const EFFECT_UNKNOWN_SUMMARY_KEY = 'effect.unknown.summary';
+
+/** Every `summaryKey` an effect can have: `effect.<type>.<option>`, plus the unknown one. */
+export const EFFECT_SUMMARY_KEYS = [
+  EFFECT_UNKNOWN_SUMMARY_KEY,
+  'effect.uncertainClassification.keepAccount',
+  'effect.uncertainClassification.moveAccount',
+  'effect.roundingDifference.useNetPlusVat',
+  'effect.roundingDifference.useExportGross',
+  'effect.overpayment.keepAsCredit',
+  'effect.overpayment.refund',
+  'effect.overpayment.writeOff',
+  'effect.unmatchedReceipt.assignInvoice',
+  'effect.unmatchedReceipt.newCustomer',
+  'effect.unmatchedReceipt.leaveOpen',
+  'effect.unexplainedRefund.pickCreditNote',
+  'effect.unexplainedRefund.bookOther',
+  'effect.possibleDuplicatePartner.merge',
+  'effect.possibleDuplicatePartner.keepBoth',
+  'effect.missingCountry.domestic',
+  'effect.missingCountry.other',
+  'effect.malformedVatId.enter',
+  'effect.malformedVatId.askCustomer',
+] as const;
 
 export type EffectStatus =
   /** fully derived from the data */
@@ -82,10 +134,10 @@ export interface OptionEffect {
   totals: TotalChange[];
   /** The money the option moves, when there is one. */
   amount: CentsAmount | null;
-  /** `effect.<type>.<option>`: what the option does, for the copy. */
+  /** One of `EFFECT_SUMMARY_KEYS`: what the option does, for the copy. */
   summaryKey: string;
   params: Record<string, string | number>;
-  /** String keys for what can't be derived from the data. Empty when the status is `derived`. */
+  /** String keys (from `EFFECT_UNKNOWN_KEYS`) for what can't be derived from the data. Empty when the status is `derived`. */
   unknownKeys: string[];
 }
 
@@ -108,11 +160,9 @@ export function decisionEffect(books: Books, decisionId: string, optionId: strin
     params: {},
     unknownKeys: [],
   };
-  if (!decision.options.some((o) => o.id === optionId)) {
-    return { ...base, summaryKey: 'effect.unknownOption', unknownKeys: ['effect.unknown.option'] };
-  }
-  const effect = effectByType(books, decision, optionId, choice, base);
-  return effect ?? { ...base, summaryKey: 'effect.unknownOption', unknownKeys: ['effect.unknown.option'] };
+  const unknown: OptionEffect = { ...base, summaryKey: EFFECT_UNKNOWN_SUMMARY_KEY, unknownKeys: ['effect.unknown.option'] };
+  if (!decision.options.some((o) => o.id === optionId)) return unknown;
+  return effectByType(books, decision, optionId, choice, base) ?? unknown;
 }
 
 type Builder = (books: Books, decision: Decision, optionId: string, choice: EffectChoice, base: OptionEffect) => OptionEffect | undefined;
@@ -172,10 +222,21 @@ function camel(value: string): string {
   return value.replace(/[_-]([a-zA-Z0-9])/g, (_, c: string) => c.toUpperCase());
 }
 
+/**
+ * Which way money moves to settle an item: in for a receivable invoice or a payable credit note, out
+ * for a payable invoice or a receivable credit note.
+ */
+function settlesWithMoneyIn(target: Invoice): boolean {
+  return (target.direction === 'receivable') === (target.type === 'invoice');
+}
+
 /** Settling an open invoice or credit note with a bank amount: the open amount goes down by what it covers. */
 function settle(books: Books, base: OptionEffect, t: BankTransaction, target: Invoice): OptionEffect {
   const amount = Math.abs(toCents(t.amount.amount));
   const records = [transactionRef(t), invoiceRef(target)];
+  if (toCents(t.amount.amount) > 0 !== settlesWithMoneyIn(target)) {
+    return { ...base, records, amount: { cents: amount, currency: t.currency }, unknownKeys: ['effect.unknown.direction'] };
+  }
   if (target.payment.open.currency !== t.currency || t.currency !== books.baseCurrency) {
     return { ...base, records, amount: { cents: amount, currency: t.currency }, unknownKeys: ['effect.unknown.baseCurrencyAmount'] };
   }
@@ -200,20 +261,41 @@ const classification: Builder = (books, decision, optionId, _choice, base) => {
   if (!invoice || !books.accountById.has(optionId)) return undefined;
   const from = invoice.classification.account;
   const params = { from, to: optionId };
+  const moveKey = 'effect.uncertainClassification.moveAccount';
   if (from === optionId) return { ...noChange(base, []), summaryKey: 'effect.uncertainClassification.keepAccount', params };
   const netPosting = invoice.postings.find((p) => p.account === from);
-  if (!netPosting) return { ...base, records: [invoiceRef(invoice)], params, unknownKeys: ['effect.unknown.netPosting'] };
+  if (!netPosting) {
+    return { ...base, summaryKey: moveKey, records: [invoiceRef(invoice)], params, unknownKeys: ['effect.unknown.netPosting'] };
+  }
   const moved = postingBalance(netPosting);
+  // The net moves between the accounts; what happens to the VAT is known only when the data shows both
+  // accounts carry the same VAT treatment.
+  const vatKnown = sameVatTreatment(books, from, optionId);
   return {
     ...base,
-    status: 'derived',
+    status: vatKnown ? 'derived' : 'partial',
     records: [invoiceRef(invoice)],
     totals: [accountChange(books, from, -moved), accountChange(books, optionId, moved)],
     amount: { cents: Math.abs(moved), currency: books.baseCurrency },
-    summaryKey: 'effect.uncertainClassification.moveAccount',
+    summaryKey: moveKey,
     params,
+    unknownKeys: vatKnown ? [] : ['effect.unknown.vatTreatment'],
   };
 };
+
+/**
+ * The VAT rates of the invoices booked to an account. The treatment is known only when there is at
+ * least one invoice and they all carry the same rate.
+ */
+function vatRateOf(books: Books, account: string): number | undefined {
+  const rates = new Set(books.invoices.filter((i) => i.classification.account === account).map((i) => i.original.vat_rate_percent));
+  return rates.size === 1 ? [...rates][0] : undefined;
+}
+
+function sameVatTreatment(books: Books, a: string, b: string): boolean {
+  const rate = vatRateOf(books, a);
+  return rate !== undefined && rate === vatRateOf(books, b);
+}
 
 const rounding: Builder = (books, decision, optionId, _choice, base) => {
   const invoice = referencedInvoices(books, decision)[0];
@@ -307,24 +389,10 @@ const unexplainedRefund: Builder = (books, decision, optionId, choice, base) => 
       }
       return settle(books, base, t, target);
     }
-    case 'book_other': {
-      // The engine names the account only in the option's effect text; take it when it is exactly one
-      // account of the chart.
-      const option = decision.options.find((o) => o.id === optionId);
-      const named = [...new Set((option?.effect ?? '').match(/\b\d+\b/g) ?? [])].filter((a) => books.accountById.has(a));
-      if (named.length !== 1 || t.currency !== books.baseCurrency) {
-        return { ...base, records: [transactionRef(t)], amount, unknownKeys: ['effect.unknown.expenseAccount'] };
-      }
-      return {
-        ...base,
-        status: 'partial',
-        records: [transactionRef(t)],
-        totals: [accountChange(books, named[0], amount.cents)],
-        amount,
-        params: { account: named[0] },
-        unknownKeys: ['effect.unknown.bankPostings'],
-      };
-    }
+    case 'book_other':
+      // The engine names the account only in the option's free text, and the options carry no
+      // structured account. An account read from text is never treated as derived.
+      return { ...base, records: [transactionRef(t)], amount, unknownKeys: ['effect.unknown.accountFromText'] };
     default:
       return undefined;
   }

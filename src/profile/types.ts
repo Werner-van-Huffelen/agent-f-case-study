@@ -1,3 +1,5 @@
+import type { PriorityRules } from '../domain/priority';
+
 // The customer profile: everything that differs per customer, read from customers/<id>/profile.json.
 
 export type Language = 'en' | 'de';
@@ -30,17 +32,10 @@ export interface Brand {
 }
 
 /**
- * The decision-ordering rules. The names of the tiers and risk kinds match the ones in
- * `src/domain/priority.ts`; the profile only holds the data. Wiring comes later.
+ * The decision-ordering rules: the domain's own type (`src/domain/priority.ts`), with only the parts
+ * a customer changes. Anything left out comes from `DEFAULT_PRIORITY_RULES` (see `resolvePriorityRules`).
  */
-export interface Priorities {
-  /** Tiers from most to least urgent, for example `tax`, `bookings`, `payments`, `housekeeping`, `safe`. */
-  tierOrder: string[];
-  /** Tax risk kinds from most to least urgent, for example `zeroRatedNoVatId`. */
-  taxRiskOrder: string[];
-  /** How groups are sorted inside the other tiers, for example `moneyAtStake`. */
-  sortWithinTier: string;
-}
+export type Priorities = Partial<PriorityRules>;
 
 export type StringTable = Record<string, string>;
 

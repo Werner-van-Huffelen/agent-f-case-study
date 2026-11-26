@@ -4,7 +4,9 @@
 //
 // How the rules are applied, in order:
 // 1. Each decision goes to a tier and a group according to `decisionTypes[type]`. A type the rules
-//    don't list goes to `unknownTypeTier`, one generic group per type.
+//    don't list goes to `unknownTypeTier`, one generic group per type. The string keys of a group are
+//    built from its kind, never from its tier (`group.<kind>.title`), so moving a type to another
+//    tier needs no new copy.
 // 2. Groups are ordered by the position of their tier in `tiers`. A tier missing from `tiers` sorts
 //    after all listed tiers.
 // 3. Within a tier, groups are ordered by the sort keys in `sortWithinTier[tier]`, or `defaultSort`
@@ -12,8 +14,8 @@
 //    the order is always the same for the same data.
 //
 // Sort keys:
-// - `taxRisk`: by the group's kind of tax risk, in the order of `taxRiskOrder`. Groups without a tax
-//   risk, or with a kind the list doesn't name, come after.
+// - `taxRisk`: by the group's kind of tax risk (which types have one: `taxRiskBasis`), in the order of
+//   `taxRiskOrder`. Groups without a tax risk, or with a kind the list doesn't name, come after.
 // - `moneyAtStake`: largest money at stake first (in the base currency; amounts in other currencies
 //   don't count towards it). Groups with no money at stake come last.
 // - `count`: most decisions first.
@@ -63,6 +65,14 @@ export type TaxRiskKind = 'zeroRatedNoVatId' | 'missingCountry' | 'malformedVatI
 
 export type SortKey = 'taxRisk' | 'moneyAtStake' | 'count';
 
+/**
+ * How a decision type counts as a tax risk (see `PriorityRules.taxRiskBasis`):
+ * - `missingCountry`: the partner has no country; the kind is always `missingCountry`;
+ * - `malformedVatId`: the partner's VAT id is malformed; the kind comes from the partner's invoices
+ *   (`zeroRatedNoVatId`, `malformedVatIdDomestic` or `malformedVatIdOther`).
+ */
+export type TaxRiskBasis = 'missingCountry' | 'malformedVatId';
+
 export interface DecisionTypeRule {
   tier: TierId;
   groupBy: GroupBy;
@@ -80,6 +90,11 @@ export interface PriorityRules {
   unknownTypeTier: TierId;
   /** Kinds of tax risk, most serious first. */
   taxRiskOrder: TaxRiskKind[];
+  /**
+   * Which decision types are tax risks, and on what basis. A type not listed has no tax risk. When a
+   * group holds decisions with different kinds, it takes the most serious one by `taxRiskOrder`.
+   */
+  taxRiskBasis?: Record<string, TaxRiskBasis>;
   /** Sort keys per tier. Tiers not listed use `defaultSort`. */
   sortWithinTier: Record<TierId, SortKey[]>;
   defaultSort: SortKey[];
@@ -90,7 +105,7 @@ export const DEFAULT_PRIORITY_RULES: PriorityRules = {
   tiers: ['tax', 'bookings', 'payments', 'other', 'housekeeping', 'safe'],
   decisionTypes: {
     malformed_vat_id: { tier: 'tax', groupBy: 'partner', moneyAtStake: 'partnerInvoiceVolume', batchable: false },
-    missing_country: { tier: 'tax', groupBy: 'type', moneyAtStake: 'partnerInvoiceVolume', batchable: false },
+    missing_country: { tier: 'tax', groupBy: 'partner', moneyAtStake: 'partnerInvoiceVolume', batchable: false },
     uncertain_classification: { tier: 'bookings', groupBy: 'description', moneyAtStake: 'bookedNet', batchable: true },
     overpayment: { tier: 'payments', groupBy: 'type', moneyAtStake: 'transactionExcess', batchable: true },
     unmatched_receipt: { tier: 'payments', groupBy: 'type', moneyAtStake: 'transactionAmount', batchable: false },
@@ -100,6 +115,7 @@ export const DEFAULT_PRIORITY_RULES: PriorityRules = {
   },
   unknownTypeTier: 'other',
   taxRiskOrder: ['zeroRatedNoVatId', 'missingCountry', 'malformedVatIdDomestic', 'malformedVatIdOther'],
+  taxRiskBasis: { missing_country: 'missingCountry', malformed_vat_id: 'malformedVatId' },
   sortWithinTier: {
     tax: ['taxRisk', 'moneyAtStake'],
   },

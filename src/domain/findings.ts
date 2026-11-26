@@ -11,8 +11,26 @@ export type FindingKind =
   | 'currencyMislabelled'
   | 'openCreditNotesLeftOut';
 
+export const FINDING_KINDS: readonly FindingKind[] = [
+  'silentOverpayment',
+  'bankTransactionAfterLoad',
+  'currencyMislabelled',
+  'openCreditNotesLeftOut',
+];
+
+/** Every key a finding amount can have. */
+export const FINDING_AMOUNT_KEYS = [
+  'finding.amount.overpaid',
+  'finding.amount.transactions',
+  'finding.amount.asLabelled',
+  'finding.amount.reported',
+  'finding.amount.openInvoices',
+  'finding.amount.creditNotesLeftOut',
+  'finding.amount.netPosition',
+] as const;
+
 export interface FindingAmount {
-  /** String key naming the amount, e.g. `finding.amount.overpaid`. */
+  /** String key naming the amount, one of `FINDING_AMOUNT_KEYS`, e.g. `finding.amount.overpaid`. */
   key: string;
   cents: number;
   currency: string;
@@ -157,16 +175,20 @@ export function currencyMislabelled(books: Books): Finding | undefined {
   });
 }
 
-// ---- open receivables without the open credit notes ----------------------------------------------
+// ---- open receivables that don't net the open credit notes ---------------------------------------
 
 /**
- * The reported open receivables equal the open invoices alone, while there are open credit notes:
- * the figure leaves them out. Doesn't fire when the reported figure already nets them.
+ * There are open credit notes, and the reported open receivables aren't the open invoices less those
+ * credit notes: the figure leaves them out (it equals the open invoices alone) or doesn't follow from
+ * the records at all (`params.reported` says which). Doesn't fire when the reported figure already
+ * nets them. The net position is always what the records show, never the reported figure less credit
+ * notes.
  */
 export function openCreditNotesLeftOut(books: Books): Finding | undefined {
   const open = openItemsOf(books.invoices, books.baseCurrency);
   const reported = toCents(books.summary.open_items_eur_only.receivables);
-  if (open.creditNotes === 0 || reported !== open.receivables) return undefined;
+  const netPosition = open.receivables - open.creditNotes;
+  if (open.creditNotes === 0 || reported === netPosition) return undefined;
 
   const creditNotes = books.invoices.filter(
     (i) =>
@@ -177,15 +199,16 @@ export function openCreditNotesLeftOut(books: Books): Finding | undefined {
   );
   const currency = books.baseCurrency;
   return finding('openCreditNotesLeftOut', {
-    params: { count: creditNotes.length },
+    params: { count: creditNotes.length, reported: reported === open.receivables ? 'openInvoicesOnly' : 'other' },
     count: creditNotes.length,
     recordIds: creditNotes.map((i) => i.id),
     decisionIds: [],
     relatedIds: [],
     amounts: [
       { key: 'finding.amount.reported', cents: reported, currency },
+      { key: 'finding.amount.openInvoices', cents: open.receivables, currency },
       { key: 'finding.amount.creditNotesLeftOut', cents: open.creditNotes, currency },
-      { key: 'finding.amount.netPosition', cents: reported - open.creditNotes, currency },
+      { key: 'finding.amount.netPosition', cents: netPosition, currency },
     ],
   });
 }

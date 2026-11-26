@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   applyBrand,
@@ -40,6 +42,23 @@ function tiny(): Profile {
     de: { 'both.keys': 'Deutscher Text', 'greet.hello': 'Hallo {name}' },
   };
   return profile;
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return name === 'profile' ? [] : sourceFiles(path);
+    return /\.(ts|tsx)$/.test(name) ? [path] : [];
+  });
+}
+
+/** Literal keys passed to t('...') in some source text. */
+function usedKeys(source: string): string[] {
+  return [...source.matchAll(/(?<![\w.])t\(\s*['"`]([^'"`$]+)['"`]/g)].map((m) => m[1]);
+}
+
+function missingFrom(profile: Profile, keys: string[]): string[] {
+  return [...new Set(keys)].filter((k) => typeof profile.strings.en[k] !== 'string' && typeof profile.strings[profile.language]?.[k] !== 'string');
 }
 
 describe('profiles load and validate', () => {
@@ -131,10 +150,44 @@ describe('an invalid profile fails with a useful message', () => {
     expect(validateProfile('text').length).toBeGreaterThan(0);
   });
 
-  it('rejects priorities without all three parts', () => {
+  it('rejects priorities that are not an object, and unknown tiers, risk kinds, sort keys and measures', () => {
+    const base = clone(loadProfile('nordlicht')) as unknown as { priorities: unknown };
+    base.priorities = [];
+    expect(validateProfile(base).join('\n')).toMatch(/priorities must be an object/);
+
     const bad = clone(loadProfile('nordlicht')) as unknown as { priorities: Record<string, unknown> };
-    delete bad.priorities.taxRiskOrder;
-    expect(validateProfile(bad).join('\n')).toMatch(/priorities\.taxRiskOrder/);
+    bad.priorities = {
+      tiers: ['tax', 'tax'],
+      taxRiskOrder: ['zeroRatedNoVatId', 'nonsense'],
+      sortWithinTier: { tax: ['taxRisk', 'amount_affected'], ghost: ['count'] },
+      defaultSort: ['alphabet'],
+      unknownTypeTier: 'nowhere',
+      decisionTypes: { overpayment: { tier: 'missing', groupBy: 'x', moneyAtStake: 'y', batchable: 'yes' } },
+    };
+    const text = validateProfile(bad).join('\n');
+    expect(text).toMatch(/priorities\.tiers.*more than once/);
+    expect(text).toMatch(/priorities\.taxRiskOrder.*nonsense/);
+    expect(text).toMatch(/priorities\.sortWithinTier\.tax.*amount_affected/);
+    expect(text).toMatch(/priorities\.sortWithinTier\.ghost.*not in the tiers/);
+    expect(text).toMatch(/priorities\.defaultSort.*alphabet/);
+    expect(text).toMatch(/priorities\.unknownTypeTier.*nowhere/);
+    expect(text).toMatch(/priorities\.decisionTypes\.overpayment\.tier/);
+    expect(text).toMatch(/priorities\.decisionTypes\.overpayment\.groupBy/);
+    expect(text).toMatch(/priorities\.decisionTypes\.overpayment\.moneyAtStake/);
+    expect(text).toMatch(/priorities\.decisionTypes\.overpayment\.batchable/);
+  });
+
+  it('rejects a locale that Intl cannot use', () => {
+    for (const locale of ['de_DE', 'not a locale', 'xx-INVALID-LOCALE-TAG-TOO-LONG']) {
+      const bad = clone(loadProfile('nordlicht'));
+      bad.locale = locale;
+      expect(validateProfile(bad).join('\n'), locale).toMatch(/locale/);
+    }
+    for (const locale of ['de-DE', 'en-GB', 'nl-NL']) {
+      const ok = clone(loadProfile('nordlicht'));
+      ok.locale = locale;
+      expect(validateProfile(ok), locale).toEqual([]);
+    }
   });
 
   it('rejects a permission that is not a boolean and an unknown view', () => {
@@ -204,6 +257,31 @@ describe('t()', () => {
     expect(() => tt('')).not.toThrow();
   });
 
+  it('resolves params and vocabulary from own properties only', () => {
+    const profile = tiny();
+    profile.strings.en['inherit.param'] = 'A {constructor} B {toString} C {__proto__}';
+    profile.strings.en['inherit.vocab'] = 'D {vocab.constructor} E {vocab.hasOwnProperty}';
+    const { t: tt } = createTranslator(profile, { dev: true });
+    expect(tt('inherit.param', { other: 1 })).toBe('A {constructor} B {toString} C {__proto__}');
+    expect(tt('inherit.vocab')).toBe('D {vocab.constructor} E {vocab.hasOwnProperty}');
+  });
+
+  it('records unfilled placeholders in development, like missing keys, and not outside it', () => {
+    const dev = createTranslator(tiny(), { dev: true });
+    dev.t('greet.hello');
+    dev.t('greet.count', { n: 1 });
+    expect(dev.missing().join('\n')).toMatch(/greet\.hello.*\{name\}/);
+    expect(dev.missing().join('\n')).toMatch(/greet\.count.*\{total\}/);
+    dev.t('greet.hello', { name: 'Anna' });
+    dev.clear();
+    dev.t('greet.hello', { name: 'Anna' });
+    expect(dev.missing()).toEqual([]);
+
+    const prod = createTranslator(tiny(), { dev: false });
+    prod.t('greet.hello');
+    expect(prod.missing()).toEqual([]);
+  });
+
   it('leaves an unknown vocabulary word as it is', () => {
     const profile = tiny();
     profile.strings.en['greet.vocab'] = 'Open {vocab.nothing}';
@@ -219,14 +297,25 @@ describe('t()', () => {
     expect(getMissingKeys()).toContain('no.such.key');
   });
 
-  it('every key resolves in both real profiles, with no missing keys', () => {
-    for (const id of ['nordlicht', 'example-saas']) {
+  it('every key the source uses resolves in every real profile (and the check can fail)', () => {
+    const used = usedKeys(sourceFiles(join(process.cwd(), 'src')).map((f) => readFileSync(f, 'utf8')).join('\n'));
+    for (const id of listProfileIds()) {
+      const profile = loadProfile(id);
+      expect(missingFrom(profile, used), id).toEqual([]);
+      expect(missingFrom(profile, ['onboarding.step0.title']), id).toEqual([]);
+    }
+    // The same check, fed a key no profile has, reports it: it would catch a missing key.
+    expect(missingFrom(loadProfile('nordlicht'), ["t('no.such.key.anywhere')"].flatMap((s) => usedKeys(s)))).toEqual(['no.such.key.anywhere']);
+    expect(usedKeys("x = t('a.b') + t(\"c.d\", { n: 1 }) + format('not.a.key')")).toEqual(['a.b', 'c.d']);
+  });
+
+  it('every string in the real profiles resolves through the active profile without a missing key', () => {
+    for (const id of listProfileIds()) {
       clearMissingKeys();
       const profile = loadProfile(id);
       setActiveProfile(profile);
-      for (let step = 0; step <= 5; step++) t(`onboarding.step${step}.title`);
-      for (const key of Object.keys(profile.strings.en)) t(key);
-      expect(getMissingKeys(), id).toEqual([]);
+      for (const key of Object.keys(profile.strings.en)) t(key, { n: 1, count: 1 });
+      expect(getMissingKeys().filter((k) => !k.includes('{')), id).toEqual([]);
     }
   });
 

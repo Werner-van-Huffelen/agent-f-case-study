@@ -1,5 +1,6 @@
 import { LANGUAGES, ROLE_VIEWS } from './types';
 import type { Profile } from './types';
+import { GROUP_BYS, MONEY_MEASURES, SORT_KEYS, TAX_RISK_BASES, TAX_RISK_KINDS, resolvePriorityRules } from './priorities';
 
 export class ProfileError extends Error {
   readonly problems: string[];
@@ -28,6 +29,71 @@ function stringTable(value: unknown, path: string, problems: string[]): Obj | nu
   return value;
 }
 
+function usableLocale(locale: string): boolean {
+  try {
+    const [canonical] = Intl.getCanonicalLocales(locale);
+    return Boolean(canonical) && Intl.NumberFormat.supportedLocalesOf(canonical).length > 0 && Boolean(new Intl.NumberFormat(canonical));
+  } catch {
+    return false;
+  }
+}
+
+function checkNames(value: unknown, allowed: readonly string[], path: string, what: string, problems: string[]): void {
+  if (!Array.isArray(value) || !value.every(isText)) {
+    problems.push(`${path} must be a list of ${what} names.`);
+    return;
+  }
+  for (const name of value) if (!allowed.includes(name)) problems.push(`${path} has "${name}", which is not a ${what} (${allowed.join(', ')}).`);
+}
+
+function validatePriorities(value: unknown, problems: string[]): void {
+  if (!isObject(value)) {
+    problems.push('priorities must be an object (can be empty: the default order is used).');
+    return;
+  }
+  const known = ['tiers', 'decisionTypes', 'unknownTypeTier', 'taxRiskOrder', 'sortWithinTier', 'defaultSort', 'taxRiskBasis'];
+  for (const key of Object.keys(value)) if (!known.includes(key)) problems.push(`priorities.${key} is not a known setting (${known.join(', ')}).`);
+
+  const rules = resolvePriorityRules({ priorities: value });
+  for (const [type, basis] of Object.entries(rules.taxRiskBasis ?? {})) {
+    if (!(TAX_RISK_BASES as readonly string[]).includes(basis as string)) problems.push(`priorities.taxRiskBasis.${type} must be one of ${TAX_RISK_BASES.join(', ')}.`);
+  }
+  const tiers = rules.tiers;
+  if (!Array.isArray(tiers) || tiers.length === 0 || !tiers.every(isText)) {
+    problems.push('priorities.tiers must be a list of tier names, most urgent first.');
+    return;
+  }
+  if (new Set(tiers).size !== tiers.length) problems.push('priorities.tiers names a tier more than once.');
+  const inTiers = (name: unknown) => typeof name === 'string' && tiers.includes(name);
+
+  if (!inTiers(rules.unknownTypeTier)) problems.push(`priorities.unknownTypeTier "${String(rules.unknownTypeTier)}" is not in the tiers (${tiers.join(', ')}).`);
+  checkNames(rules.taxRiskOrder, TAX_RISK_KINDS, 'priorities.taxRiskOrder', 'tax risk kind', problems);
+  checkNames(rules.defaultSort, SORT_KEYS, 'priorities.defaultSort', 'sort key', problems);
+
+  if (!isObject(rules.sortWithinTier)) problems.push('priorities.sortWithinTier must be an object of tier name to sort keys.');
+  else {
+    for (const [tier, keys] of Object.entries(rules.sortWithinTier)) {
+      if (!inTiers(tier)) problems.push(`priorities.sortWithinTier.${tier} is not in the tiers (${tiers.join(', ')}).`);
+      checkNames(keys, SORT_KEYS, `priorities.sortWithinTier.${tier}`, 'sort key', problems);
+    }
+  }
+
+  if (!isObject(rules.decisionTypes)) problems.push('priorities.decisionTypes must be an object of decision type to rule.');
+  else {
+    for (const [type, rule] of Object.entries(rules.decisionTypes)) {
+      const at = `priorities.decisionTypes.${type}`;
+      if (!isObject(rule)) {
+        problems.push(`${at} must be an object.`);
+        continue;
+      }
+      if (!inTiers(rule.tier)) problems.push(`${at}.tier "${String(rule.tier)}" is not in the tiers (${tiers.join(', ')}).`);
+      if (!GROUP_BYS.includes(rule.groupBy as never)) problems.push(`${at}.groupBy must be one of: ${GROUP_BYS.join(', ')}.`);
+      if (!MONEY_MEASURES.includes(rule.moneyAtStake as never)) problems.push(`${at}.moneyAtStake must be one of: ${MONEY_MEASURES.join(', ')}.`);
+      if (typeof rule.batchable !== 'boolean') problems.push(`${at}.batchable must be true or false.`);
+    }
+  }
+}
+
 /** Returns every problem found, as readable sentences. An empty list means the profile is valid. */
 export function validateProfile(raw: unknown): string[] {
   const problems: string[] = [];
@@ -37,6 +103,7 @@ export function validateProfile(raw: unknown): string[] {
   else if (!/^[a-z0-9][a-z0-9-]*$/.test(raw.id)) problems.push('id may only use lower-case letters, digits and hyphens.');
   if (raw.displayName !== undefined && !isText(raw.displayName)) problems.push('displayName, if given, must be text.');
   if (!isText(raw.locale)) problems.push('locale is required (for example "de-DE").');
+  else if (!usableLocale(raw.locale)) problems.push(`locale "${raw.locale}" is not a locale code the browser can format with (use a hyphen, for example "de-DE", not "de_DE").`);
   if (!LANGUAGES.includes(raw.language as never)) problems.push(`language must be one of: ${LANGUAGES.join(', ')}.`);
   if (!isText(raw.chartOfAccounts)) problems.push('chartOfAccounts is required (for example "SKR04").');
 
@@ -91,17 +158,8 @@ export function validateProfile(raw: unknown): string[] {
     }
   }
 
-  // priorities: present, with the three parts
-  if (!isObject(raw.priorities)) problems.push('priorities is required, with tierOrder, taxRiskOrder and sortWithinTier.');
-  else {
-    for (const key of ['tierOrder', 'taxRiskOrder']) {
-      const value = raw.priorities[key];
-      if (!Array.isArray(value) || value.length === 0 || !value.every(isText)) {
-        problems.push(`priorities.${key} must be a list of names, most urgent first.`);
-      }
-    }
-    if (!isText(raw.priorities.sortWithinTier)) problems.push('priorities.sortWithinTier is required (for example "moneyAtStake").');
-  }
+  // priorities: the domain's rules, partly overridden
+  validatePriorities(raw.priorities, problems);
 
   // vocabulary
   if (!isObject(raw.vocabulary)) problems.push('vocabulary is required (can be an empty object).');

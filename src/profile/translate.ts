@@ -4,7 +4,7 @@ export type Params = Record<string, string | number>;
 
 export interface Translator {
   t: (key: string, params?: Params) => string;
-  /** Keys looked up that no language had. */
+  /** Keys looked up that no language had; in development also `key {placeholder}` for placeholders left unfilled. */
   missing: () => string[];
   clear: () => void;
 }
@@ -17,11 +17,19 @@ const isDevelopment = (): boolean => {
   }
 };
 
-function fill(text: string, profile: Profile, params?: Params): string {
+const own = (object: object | undefined, key: string): boolean => object !== undefined && Object.prototype.hasOwnProperty.call(object, key);
+
+/** Fills `{param}` and `{vocab.word}`; only the object's own properties count. Unfilled names are reported. */
+function fill(text: string, profile: Profile, params: Params | undefined, unfilled: (name: string) => void): string {
   return text.replace(/\{([\w.]+)\}/g, (whole, name: string) => {
-    if (name.startsWith('vocab.')) return profile.vocabulary[name.slice(6)] ?? whole;
-    const value = params?.[name];
-    return value === undefined ? whole : String(value);
+    if (name.startsWith('vocab.')) {
+      const word = name.slice(6);
+      if (own(profile.vocabulary, word)) return profile.vocabulary[word];
+    } else if (own(params, name) && params![name] !== undefined) {
+      return String(params![name]);
+    }
+    unfilled(name);
+    return whole;
   });
 }
 
@@ -32,6 +40,9 @@ function fill(text: string, profile: Profile, params?: Params): string {
 export function createTranslator(profile: Profile, options: { dev?: boolean } = {}): Translator {
   const dev = options.dev ?? isDevelopment();
   const missing = new Set<string>();
+  const unfilledIn = (key: string) => (name: string) => {
+    if (dev) missing.add(`${key} {${name}}`);
+  };
   const lookup = (table: Record<string, string> | undefined, key: string) =>
     table && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
 
@@ -42,7 +53,7 @@ export function createTranslator(profile: Profile, options: { dev?: boolean } = 
         missing.add(key);
         return dev ? `[${key}]` : key;
       }
-      return fill(text, profile, params);
+      return fill(text, profile, params, unfilledIn(key));
     },
     missing: () => [...missing],
     clear: () => missing.clear(),

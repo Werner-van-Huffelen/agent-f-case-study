@@ -20,6 +20,40 @@ describe('effect of an option before confirming', () => {
     expect(effect.unknownKeys).toEqual([]);
   });
 
+  it('classification: every option of every classification question moves only the net, with the VAT known from the data', async () => {
+    const b = await books();
+    const questions = b.decisions.filter((d) => d.type === 'uncertain_classification');
+    expect(questions.length).toBe(89);
+    for (const d of questions) {
+      for (const o of d.options) expect(decisionEffect(b, d.id, o.id).status, `${d.id}/${o.id}`).toBe('derived');
+    }
+  });
+
+  it('classification: when the VAT treatment of either account is not known from the data, the move is partial', async () => {
+    // the invoices booked to the chosen account carry two different VAT rates
+    const mixed = await booksWith((data) => {
+      const target = data.invoices.filter((i) => i.classification.account === '6300');
+      target[0].original.vat_rate_percent = 7;
+    });
+    const effect = decisionEffect(mixed, 'D0002', '6300');
+    expect(effect.status).toBe('partial');
+    expect(effect.unknownKeys).toEqual(['effect.unknown.vatTreatment']);
+    // the net still moves
+    expect(delta(total(effect, 'accountBalance', '6300'))).toBe(toCents('13257.94'));
+
+    // an account with no invoices has no VAT treatment to read
+    const unused = await booksWith((data) => {
+      for (const i of data.invoices) if (i.classification.account === '6300') i.classification.account = '6310';
+    });
+    expect(decisionEffect(unused, 'D0002', '6300').unknownKeys).toEqual(['effect.unknown.vatTreatment']);
+
+    // the invoice moves to an account with another VAT rate
+    const other = await booksWith((data) => {
+      for (const i of data.invoices) if (i.classification.account === '6300') i.original.vat_rate_percent = 7;
+    });
+    expect(decisionEffect(other, 'D0002', '6300').status).toBe('partial');
+  });
+
   it('classification: choosing the account it is already booked to changes nothing', async () => {
     const effect = decisionEffect(await books(), 'D0002', '6825');
     expect(effect.status).toBe('derived');
@@ -72,6 +106,7 @@ describe('effect of an option before confirming', () => {
       { kind: 'transaction', id: 'TX001332' },
       { kind: 'invoice', id: 'RE-2026-00491' },
     ]);
+    expect(effect.summaryKey).toBe('effect.unmatchedReceipt.assignInvoice');
     expect(decisionEffect(b, 'D0115', 'leave_open').noChange).toBe(true);
     expect(decisionEffect(b, 'D0115', 'new_customer').unknownKeys).toContain('effect.unknown.liabilityAccount');
   });
@@ -81,10 +116,51 @@ describe('effect of an option before confirming', () => {
     const pick = decisionEffect(b, 'D0114', 'pick_credit_note', { recordId: 'RE-2026-01651' });
     expect(pick.status).toBe('derived');
     expect(delta(total(pick, 'openCreditNotes'))).toBe(-toCents('388.84'));
+  });
+
+  it('unexplained refund: the account the engine names only in its text is never treated as derived', async () => {
+    const b = await books();
     const other = decisionEffect(b, 'D0114', 'book_other');
-    expect(other.status).toBe('partial');
-    expect(delta(total(other, 'accountBalance', '6300'))).toBe(toCents('388.84'));
-    expect(other.unknownKeys).toContain('effect.unknown.bankPostings');
+    expect(other.status).toBe('notDerivable');
+    expect(other.totals).toEqual([]);
+    expect(other.unknownKeys).toEqual(['effect.unknown.accountFromText']);
+    expect(other.amount).toEqual({ cents: toCents('388.84'), currency: 'EUR' });
+    // whatever the text says, the answer is the same
+    const reworded = await booksWith((data) => {
+      const option = data.decisions.find((d) => d.id === 'D0114')!.options.find((o) => o.id === 'book_other')!;
+      option.effect = 'Books to 6300 and 6310.';
+    });
+    expect(decisionEffect(reworded, 'D0114', 'book_other').unknownKeys).toEqual(['effect.unknown.accountFromText']);
+  });
+
+  it('settling checks the direction: money in settles a receivable, money out a payable', async () => {
+    const b = await books();
+    const payable = b.invoices.find((i) => i.direction === 'payable' && i.type === 'invoice' && i.payment.open.currency === 'EUR')!;
+    // a receipt can't settle a payable
+    const receipt = decisionEffect(b, 'D0115', 'assign_invoice', { recordId: payable.id });
+    expect(receipt.status).toBe('notDerivable');
+    expect(receipt.unknownKeys).toEqual(['effect.unknown.direction']);
+    expect(receipt.totals).toEqual([]);
+    expect(receipt.summaryKey).toBe('effect.unmatchedReceipt.assignInvoice');
+
+    // a payment out can settle a receivable credit note, but not a payable credit note
+    const payableCreditNote = await booksWith((data) => {
+      const target = data.invoices.find((i) => i.id === payable.id)!;
+      target.type = 'credit_note';
+    });
+    const wrong = decisionEffect(payableCreditNote, 'D0114', 'pick_credit_note', { recordId: payable.id });
+    expect(wrong.status).toBe('notDerivable');
+    expect(wrong.unknownKeys).toEqual(['effect.unknown.direction']);
+
+    // money in does settle a payable credit note (a supplier paying back what we owe them)
+    const supplierRefund = await booksWith((data) => {
+      data.invoices.find((i) => i.id === payable.id)!.type = 'credit_note';
+      const t = data.bankTransactions.find((x) => x.id === data.decisions.find((d) => d.id === 'D0114')!.references[0].transaction)!;
+      t.amount.amount = t.amount.amount.replace('-', '');
+    });
+    const right = decisionEffect(supplierRefund, 'D0114', 'pick_credit_note', { recordId: payable.id });
+    expect(right.unknownKeys).not.toContain('effect.unknown.direction');
+    expect(right.totals[0].key).toBe('openPayables');
   });
 
   it('partner questions: the domestic country keeps the VAT, anything else is not derivable', async () => {

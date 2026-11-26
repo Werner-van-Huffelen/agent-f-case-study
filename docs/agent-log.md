@@ -109,6 +109,11 @@ Read agent-f.ai's colours, type and button styles in the browser and applied the
 **What it caught:** one must-fix that only a reviewer could see, because it sits between two agents' work: the profile's priority rules and the domain's rules had different shapes, built in parallel worktrees. A naive mapping in wave 3 would have sorted Tax by money and lost "VAT first". Plus 11 should-fixes, mostly edge cases for the next customer's data (a locale typo crashing every amount, effects claimed as derived that were guessed, keys that tie copy to tiers).
 **Followed by:** two fix runs in parallel (A3 on the domain, A4 on the profile), and the lead making `npm run check` verify the generated theme.
 
+### Run 14 · A3 and A4 fix runs · 26 Nov · Sonnet 5.5 · high and medium, in parallel
+
+**Delivered:** A3: string keys by kind (no tier), a list of every key it emits, the credit-note finding on any mismatch, foreign-currency credit notes in lineage, direction checks on settling, no accounts read from free text, VAT only derived when the data shows it, missing-country grouped per partner, tax risks from the rules. A4: the profile uses the domain's rules type merged over the defaults, a test that a second profile reorders, locale validation, own-property `t()`, a missing-keys test that can fail, `new-customer` without races. About 147k and 94k tokens.
+**Then the lead (C13):** per-key merge of the rules and validation of the new `taxRiskBasis`. 225 tests.
+
 <!--
 Template for each run:
 

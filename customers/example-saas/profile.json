@@ -34,9 +34,20 @@
     }
   },
   "priorities": {
-    "tierOrder": ["tax", "payments", "bookings", "housekeeping", "safe"],
-    "taxRiskOrder": ["zeroRatedNoVatId", "malformedVatIdDomestic", "missingCountry"],
-    "sortWithinTier": "moneyAtStake"
+    "tiers": [
+      "tax",
+      "payments",
+      "bookings",
+      "other",
+      "housekeeping",
+      "safe"
+    ],
+    "taxRiskOrder": [
+      "zeroRatedNoVatId",
+      "malformedVatIdDomestic",
+      "missingCountry",
+      "malformedVatIdOther"
+    ]
   },
   "vocabulary": {
     "customer": "client",
@@ -49,14 +60,12 @@
       "role.finance_lead.description": "Sees everything and makes the decisions.",
       "role.tax_advisor.name": "Outside accountant",
       "role.tax_advisor.description": "Reads the books and traces any figure to its source. Can't change anything, and doesn't see bank or contact details.",
-
       "onboarding.step0.title": "Welcome",
       "onboarding.step1.title": "Watch your books arrive",
       "onboarding.step2.title": "Understand what happened",
       "onboarding.step3.title": "Decide what only you can decide",
       "onboarding.step4.title": "See where a number came from",
       "onboarding.step5.title": "Hand it over",
-
       "sidebar.section.home": "Your books",
       "sidebar.section.decisions": "Decisions",
       "sidebar.section.found": "Found while checking",

@@ -1,24 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import { fromCents, sumCents, toCents } from '../../src/data/money';
 import { accountLineage, invoiceLineage, openReceivablesLineage } from '../../src/domain/lineage';
-import { books } from './fixtures';
+import { books, booksWith } from './fixtures';
 
 describe('lineage of the open receivables total', () => {
-  it('the invoices behind it, grouped by partner, add up to the summary figure', async () => {
+  it('the invoices behind it add up to the figure the summary reports, and to the open amounts in the invoices themselves', async () => {
     const b = await books();
     const lineage = openReceivablesLineage(b);
-    expect(lineage.total).toEqual({ cents: toCents('5216558.36'), currency: 'EUR' });
-    expect(fromCents(lineage.total.cents)).toBe(b.summary.open_items_eur_only.receivables);
+    // the reported figure comes from the summary, the lines from the invoices: two sources
+    const reported = toCents(b.summary.open_items_eur_only.receivables);
+    expect(reported).toBe(toCents('5216558.36'));
+    expect(lineage.total).toEqual({ cents: reported, currency: 'EUR' });
     expect(lineage.matchesReported).toBe(true);
-    const partnerSum = sumCents(lineage.byPartner.map((p) => p.subtotal.cents));
-    expect(partnerSum).toBe(lineage.total.cents);
+    const lines = lineage.byPartner.flatMap((p) => p.invoices);
+    expect(sumCents(lines.map((l) => l.open.cents))).toBe(reported);
+    // every line is an open receivable invoice in the base currency, and no open one is missing
+    const expected = b.invoices.filter(
+      (i) => i.direction === 'receivable' && i.type === 'invoice' && i.payment.open.currency === 'EUR' && toCents(i.payment.open.amount) > 0,
+    );
+    expect(lines.map((l) => l.id).sort()).toEqual(expected.map((i) => i.id).sort());
     for (const partner of lineage.byPartner) {
-      expect(sumCents(partner.invoices.map((i) => i.open.cents)), partner.partnerId).toBe(partner.subtotal.cents);
-      expect(partner.invoices.every((i) => i.open.cents > 0)).toBe(true);
+      expect(partner.invoices.every((i) => i.open.cents > 0 && i.partnerId === partner.partnerId)).toBe(true);
     }
     // largest partner first
     const subtotals = lineage.byPartner.map((p) => p.subtotal.cents);
     expect([...subtotals].sort((x, y) => y - x)).toEqual(subtotals);
+  });
+
+  it('says so when the lines no longer add up to the reported figure', async () => {
+    const b = await booksWith((data) => {
+      data.summary.open_items_eur_only.receivables = '5216558.35';
+    });
+    const lineage = openReceivablesLineage(b);
+    expect(lineage.matchesReported).toBe(false);
+    expect(lineage.reported.cents).toBe(toCents('5216558.35'));
+    expect(lineage.total.cents).toBe(toCents('5216558.36'));
   });
 
   it('shows the open credit notes it leaves out separately, and the net position', async () => {
@@ -37,6 +53,28 @@ describe('lineage of the open receivables total', () => {
     const lineage = openReceivablesLineage(await books());
     expect(lineage.otherCurrenciesLeftOut.map((c) => c.currency)).toEqual(['USD']);
     expect(lineage.otherCurrenciesLeftOut[0].count).toBe(18);
+    expect(lineage.otherCurrenciesLeftOut[0].creditNotes.count).toBe(0);
+  });
+
+  it('shows open credit notes in another currency in that currency\'s bucket, apart from the invoices', async () => {
+    const b = await booksWith((data) => {
+      const [first, second] = data.invoices.filter((i) => i.direction === 'receivable' && i.type === 'credit_note' && toCents(i.payment.open.amount) > 0);
+      first.payment.open.currency = 'USD';
+      second.payment.open.currency = 'GBP';
+    });
+    const real = await books();
+    const lineage = openReceivablesLineage(b);
+    expect(lineage.otherCurrenciesLeftOut.map((c) => c.currency)).toEqual(['GBP', 'USD']);
+    const usd = lineage.otherCurrenciesLeftOut.find((c) => c.currency === 'USD')!;
+    expect(usd.count).toBe(18);
+    expect(usd.creditNotes.count).toBe(1);
+    expect(usd.creditNotes.total.currency).toBe('USD');
+    const gbp = lineage.otherCurrenciesLeftOut.find((c) => c.currency === 'GBP')!;
+    expect(gbp.count).toBe(0);
+    expect(gbp.creditNotes.count).toBe(1);
+    // the credit notes left the base-currency list
+    expect(lineage.creditNotesLeftOut.items.length).toBe(38);
+    expect(openReceivablesLineage(real).creditNotesLeftOut.items.length).toBe(40);
   });
 });
 
@@ -92,7 +130,7 @@ describe('lineage of an account balance', () => {
     const b = await books();
     const lineage = accountLineage(b, '1200')!;
     expect(lineage.postings.length).toBeGreaterThan(0);
-    expect(lineage.balance.cents).toBe(lineage.debits.cents - lineage.credits.cents);
+    expect(lineage.balance.cents).toBe(b.accountBalances.get('1200'));
     expect(sumCents(lineage.postings.map((p) => p.debit.cents))).toBe(lineage.debits.cents);
     expect(sumCents(lineage.postings.map((p) => p.credit.cents))).toBe(lineage.credits.cents);
     expect(lineage.balance.currency).toBe('EUR');

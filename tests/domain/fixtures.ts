@@ -1,4 +1,4 @@
-import type { Decision } from '../../src/data/types';
+import type { Decision, Partner } from '../../src/data/types';
 import { buildBooks, loadBooks, type Books, type EngineData } from '../../src/domain/books';
 
 let cached: Books | undefined;
@@ -37,6 +37,30 @@ export function unknownDecision(id: string, type: string): Decision {
     amount_affected: null,
     references: [],
   };
+}
+
+/** A made-up partner with no country. No real record is copied. */
+export function madeUpPartner(id: string): Partner {
+  return {
+    id,
+    type: 'customer',
+    name: `Made-up partner ${id}`,
+    country: null,
+    vat_id: '',
+    iban: 'XX00MADEUP',
+    email: `${id.toLowerCase()}@example.test`,
+    contact_person: 'Made-up person',
+    city: null,
+    flags: ['missing_country'],
+    source: { file: 'made-up.csv', row: 1, load: 'load-01' },
+  };
+}
+
+/** Adds a made-up partner without a country and a missing-country question about it. */
+export function addMissingCountry(data: EngineData, partnerId: string, decisionId: string): void {
+  data.partners.push(madeUpPartner(partnerId));
+  const template = data.decisions.find((d) => d.type === 'missing_country')!;
+  data.decisions.push({ ...structuredClone(template), id: decisionId, references: [{ partner: partnerId }] });
 }
 
 export const STRING_KEY = /^[a-z][A-Za-z]*(\.[a-z][A-Za-z0-9]*)+$/;

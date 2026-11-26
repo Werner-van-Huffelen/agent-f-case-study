@@ -58,6 +58,32 @@ describe('found while checking', () => {
     expect(byKind(findWhileChecking(b), 'openCreditNotesLeftOut')).toBeUndefined();
   });
 
+  it('raises the credit-note finding whenever the reported figure is not the open invoices less the credit notes', async () => {
+    // neither the invoices alone nor the net position
+    const b = await booksWith((data) => {
+      data.summary.open_items_eur_only.receivables = '4000000.00';
+    });
+    const finding = byKind(findWhileChecking(b), 'openCreditNotesLeftOut')!;
+    expect(finding).toBeDefined();
+    expect(finding.params.reported).toBe('other');
+    const amount = (key: string) => fromCents(finding.amounts.find((a) => a.key === key)!.cents);
+    expect(amount('finding.amount.reported')).toBe('4000000.00');
+    expect(amount('finding.amount.openInvoices')).toBe('5216558.36');
+    // the net position is what the records show, not the reported figure less the credit notes
+    expect(amount('finding.amount.netPosition')).toBe('4655618.03');
+
+    const exact = byKind(findWhileChecking(await books()), 'openCreditNotesLeftOut')!;
+    expect(exact.params.reported).toBe('openInvoicesOnly');
+  });
+
+  it('raises no credit-note finding when there are no open credit notes', async () => {
+    const b = await booksWith((data) => {
+      for (const i of data.invoices) if (i.type === 'credit_note') i.payment.open.amount = '0.00';
+      data.summary.open_items_eur_only.receivables = '1.00';
+    });
+    expect(byKind(findWhileChecking(b), 'openCreditNotesLeftOut')).toBeUndefined();
+  });
+
   it('every finding uses string keys, ids and amounts only', async () => {
     const findings = findWhileChecking(await books());
     expect(findings.map((f) => f.kind).sort()).toEqual([

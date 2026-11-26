@@ -45,9 +45,9 @@ export interface DecisionGroup {
   suggestedOption: string | null;
   /** Whether one answer can be applied to all decisions of the group at once. */
   canApplyToAll: boolean;
-  /** `group.<tier>.<kind>.title` */
+  /** `group.<kind>.title`: built from the kind, not the tier, so a type can move tier without new copy. */
   titleKey: string;
-  /** `group.<tier>.<kind>.why`: why the group is where it is. */
+  /** `group.<kind>.why`: why the group is where it is. */
   whyKey: string;
   /** Values for the copy: always `count` and `decisionType`; `partnerId`, `description` where they apply. */
   params: GroupParams;
@@ -81,7 +81,7 @@ export function groupDecisions(books: Books, rules: PriorityRules): DecisionGrou
     drafts.set(id, draft);
   }
 
-  const groups = [...drafts.values()].map((draft) => toGroup(books, draft));
+  const groups = [...drafts.values()].map((draft) => toGroup(books, draft, rules));
   return sortGroups(groups, rules).map((group, index) => ({ ...group, rank: index + 1 }));
 }
 
@@ -105,20 +105,15 @@ function groupKey(
         ? { key: 'description:none', params: {} }
         : { key: `description:${description}`, params: { description } };
     }
-    default: {
-      const partnerId = rule && isPartnerType(decision.type) ? partnerOf(books, decision) : undefined;
-      return { key: null, params: partnerId === undefined ? {} : { partnerId } };
-    }
+    default:
+      // One group for every decision of the type: it is about no single partner, so it names none.
+      return { key: null, params: {} };
   }
 }
 
-function isPartnerType(type: string): boolean {
-  return type === 'missing_country' || type === 'malformed_vat_id';
-}
-
-function toGroup(books: Books, draft: Draft): DecisionGroup {
+function toGroup(books: Books, draft: Draft, rules: PriorityRules): DecisionGroup {
   const { decisions, rule } = draft;
-  const taxRisk = rule ? taxRiskOf(books, draft) : null;
+  const taxRisk = rule ? taxRiskOf(books, draft, rules) : null;
   const kind = rule === undefined ? 'generic' : (taxRisk ?? camel(draft.decisionType));
   const suggestions = new Set(decisions.map((d) => d.suggested_option));
   const [onlySuggestion] = suggestions;
@@ -138,18 +133,32 @@ function toGroup(books: Books, draft: Draft): DecisionGroup {
     moneyAtStake: moneyAtStake(books, decisions, rule?.moneyAtStake ?? 'linkedRecords'),
     suggestedOption: suggestions.size === 1 && onlySuggestion !== undefined ? onlySuggestion : null,
     canApplyToAll: rule?.batchable === true && decisions.length > 1 && optionSets.size === 1,
-    titleKey: `group.${draft.tier}.${kind}.title`,
-    whyKey: `group.${draft.tier}.${kind}.why`,
+    titleKey: `group.${kind}.title`,
+    whyKey: `group.${kind}.why`,
     params: { ...draft.params, count: decisions.length },
   };
 }
 
-/** The kind of tax risk of a group, from the data of the partner it is about. */
-function taxRiskOf(books: Books, draft: Draft): TaxRiskKind | null {
-  if (draft.decisionType === 'missing_country') return 'missingCountry';
-  if (draft.decisionType !== 'malformed_vat_id') return null;
-  const partnerId = draft.params.partnerId;
-  const invoices = typeof partnerId === 'string' ? (books.invoicesByPartner.get(partnerId) ?? []) : [];
+/**
+ * The kind of tax risk of a group: which types have one comes from the rules (`taxRiskBasis`), the
+ * kind from the data of the partners the group is about. A group of several partners takes the most
+ * serious kind by `taxRiskOrder`.
+ */
+function taxRiskOf(books: Books, draft: Draft, rules: PriorityRules): TaxRiskKind | null {
+  const basis = rules.taxRiskBasis?.[draft.decisionType];
+  if (basis === undefined) return null;
+  if (basis === 'missingCountry') return 'missingCountry';
+  const kinds = draft.decisions.map((decision) => vatIdRiskOf(books, partnerOf(books, decision)));
+  const seriousness = (kind: TaxRiskKind) => {
+    const index = rules.taxRiskOrder.indexOf(kind);
+    return index === -1 ? rules.taxRiskOrder.length : index;
+  };
+  return kinds.reduce((worst, kind) => (seriousness(kind) < seriousness(worst) ? kind : worst));
+}
+
+/** A malformed VAT id: how serious it is depends on what was invoiced to the partner. */
+function vatIdRiskOf(books: Books, partnerId: string | undefined): TaxRiskKind {
+  const invoices = partnerId === undefined ? [] : (books.invoicesByPartner.get(partnerId) ?? []);
   const receivables = invoices.filter((i) => i.direction === 'receivable');
   if (receivables.some(isZeroRated)) return 'zeroRatedNoVatId';
   if (invoices.some((i) => !isZeroRated(i))) return 'malformedVatIdDomestic';
@@ -164,6 +173,35 @@ function camel(type: string): string {
   return type.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 }
 
+// ---- string keys --------------------------------------------------------------------------------
+
+/** Every reason a group can have for having no money at stake. */
+export const MONEY_REASON_KEYS = [
+  'moneyAtStake.none.masterDataOnly',
+  'moneyAtStake.none.onlyOtherCurrencies',
+  'moneyAtStake.none.noLinkedRecords',
+] as const;
+type MoneyReasonKey = (typeof MONEY_REASON_KEYS)[number];
+
+const TAX_RISK_KINDS: readonly TaxRiskKind[] = [
+  'zeroRatedNoVatId',
+  'missingCountry',
+  'malformedVatIdDomestic',
+  'malformedVatIdOther',
+];
+
+/**
+ * Every title and why key `groupDecisions` can emit for these rules: one pair per kind. The kinds are
+ * the tax risks, the camel-cased types without a tax risk, and `generic` for types the rules don't list.
+ */
+export function groupStringKeys(rules: PriorityRules): string[] {
+  const kinds = new Set<string>(['generic', ...TAX_RISK_KINDS]);
+  for (const type of Object.keys(rules.decisionTypes)) {
+    if (rules.taxRiskBasis?.[type] === undefined) kinds.add(camel(type));
+  }
+  return [...kinds].flatMap((kind) => [`group.${kind}.title`, `group.${kind}.why`]);
+}
+
 // ---- money at stake -----------------------------------------------------------------------------
 
 /** Amounts per record, keyed by record so a record shared by two decisions counts once. */
@@ -171,7 +209,7 @@ type RecordAmounts = Map<string, CentsAmount>;
 
 function moneyAtStake(books: Books, decisions: Decision[], measure: MoneyAtStakeMeasure): MoneyAtStake {
   if (measure === 'none') {
-    return { cents: null, currency: null, otherCurrencies: [], reason: 'moneyAtStake.none.masterDataOnly' };
+    return { cents: null, currency: null, otherCurrencies: [], reason: 'moneyAtStake.none.masterDataOnly' satisfies MoneyReasonKey };
   }
   const records: RecordAmounts = new Map();
   for (const decision of decisions) {
@@ -189,7 +227,9 @@ function moneyAtStake(books: Books, decisions: Decision[], measure: MoneyAtStake
   const base = byCurrency.get(books.baseCurrency);
 
   if (base === undefined) {
-    const reason = otherCurrencies.length ? 'moneyAtStake.none.onlyOtherCurrencies' : 'moneyAtStake.none.noLinkedRecords';
+    const reason: MoneyReasonKey = otherCurrencies.length
+      ? 'moneyAtStake.none.onlyOtherCurrencies'
+      : 'moneyAtStake.none.noLinkedRecords';
     return { cents: null, currency: null, otherCurrencies, reason };
   }
   return { cents: sumCents(base), currency: books.baseCurrency, otherCurrencies, reason: null };

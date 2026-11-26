@@ -28,16 +28,23 @@ if (existsSync(target)) {
 const profile = JSON.parse(readFileSync(template, 'utf8'));
 profile.id = id;
 mkdirSync(join(customers, id), { recursive: true });
-writeFileSync(target, JSON.stringify(profile, null, 2) + '\n');
+delete profile.displayName; // left out: the engine's company name is used until the customer sets one
+try {
+  writeFileSync(target, JSON.stringify(profile, null, 2) + '\n', { flag: 'wx' }); // fails if the file appeared since the check
+} catch (error) {
+  if (error.code !== 'EEXIST') throw error;
+  console.error(`${target} already exists. Not overwriting it; edit that file, or pick another id.`);
+  process.exit(1);
+}
 
 console.log(`Created ${target}
 
 Fill in, in this order:
-  1. displayName, locale, language and chartOfAccounts
+  1. displayName (optional: the engine's company name is used without it), locale, language and chartOfAccounts
   2. brand: accent, accentLight, accentDark (this customer's colours)
   3. roles: one per role id in the customer's engine output (summary.json users); a role you leave out gets the most restricted access
   4. vocabulary: the customer's own words (customer, supplier, invoice)
-  5. priorities: the order of the question groups, if it should differ from tax first
+  5. priorities: leave it empty ({}) for the default order (tax, bookings, payments, ...); name only the parts that differ
   6. strings: names, descriptions and copy; English is required, other languages fall back to it
 
 The profile is checked when the app loads it, and by "npm test".`);

@@ -44,11 +44,7 @@
       }
     }
   },
-  "priorities": {
-    "tierOrder": ["tax", "bookings", "payments", "housekeeping", "safe"],
-    "taxRiskOrder": ["zeroRatedNoVatId", "missingCountry", "malformedVatIdDomestic"],
-    "sortWithinTier": "moneyAtStake"
-  },
+  "priorities": {},
   "vocabulary": {
     "customer": "customer",
     "supplier": "supplier",
@@ -62,14 +58,12 @@
       "role.tax_advisor.description": "Reads the books and traces any figure to its source. Can't change anything, and doesn't see bank or contact details.",
       "role.owner.name": "Managing director",
       "role.owner.description": "Sees the overview: did the move work, and does anything need you.",
-
       "onboarding.step0.title": "Welcome",
       "onboarding.step1.title": "Watch your books arrive",
       "onboarding.step2.title": "Understand what happened",
       "onboarding.step3.title": "Decide what only you can decide",
       "onboarding.step4.title": "See where a number came from",
       "onboarding.step5.title": "Hand it over",
-
       "sidebar.section.home": "Your books",
       "sidebar.section.decisions": "Decisions",
       "sidebar.section.found": "Found while checking",

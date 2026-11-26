@@ -27,6 +27,7 @@ describe('npm run new-customer', () => {
     const profile = JSON.parse(readFileSync(file, 'utf8'));
     expect(profile.id).toBe('acme-gmbh');
     expect(validateProfile(profile)).toEqual([]);
+    expect(profile.displayName).toBeUndefined();
     expect(result.stdout).toMatch(/brand/);
     expect(result.stdout).toMatch(/vocabulary/);
     expect(result.stdout).toMatch(/roles/);

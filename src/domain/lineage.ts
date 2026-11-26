@@ -135,8 +135,17 @@ export interface OpenReceivablesLineage {
   creditNotesLeftOut: { items: OpenItemLine[]; total: CentsAmount };
   /** The total less the open credit notes. */
   netPosition: CentsAmount;
-  /** Open invoices in other currencies, which a base-currency total can't include. */
-  otherCurrenciesLeftOut: { currency: string; count: number; total: CentsAmount }[];
+  /**
+   * Open items in other currencies, which a base-currency total can't include, per currency. `count`
+   * and `total` are the open invoices; the open credit notes are kept apart in `creditNotes`, so the
+   * two never add up into one figure.
+   */
+  otherCurrenciesLeftOut: {
+    currency: string;
+    count: number;
+    total: CentsAmount;
+    creditNotes: { count: number; total: CentsAmount };
+  }[];
 }
 
 export function openReceivablesLineage(books: Books): OpenReceivablesLineage {
@@ -168,9 +177,11 @@ export function openReceivablesLineage(books: Books): OpenReceivablesLineage {
   const creditTotal = sumCents(creditNotes.map((l) => l.open.cents));
   const reported = toCents(books.summary.open_items_eur_only.receivables);
 
-  const other = new Map<string, number[]>();
-  for (const i of receivable.filter((i) => i.payment.open.currency !== base && i.type === 'invoice')) {
-    other.set(i.payment.open.currency, [...(other.get(i.payment.open.currency) ?? []), toCents(i.payment.open.amount)]);
+  const other = new Map<string, { invoices: number[]; creditNotes: number[] }>();
+  for (const i of receivable.filter((i) => i.payment.open.currency !== base)) {
+    const bucket = other.get(i.payment.open.currency) ?? { invoices: [], creditNotes: [] };
+    bucket[i.type === 'invoice' ? 'invoices' : 'creditNotes'].push(toCents(i.payment.open.amount));
+    other.set(i.payment.open.currency, bucket);
   }
 
   return {
@@ -182,7 +193,12 @@ export function openReceivablesLineage(books: Books): OpenReceivablesLineage {
     netPosition: { cents: total - creditTotal, currency: base },
     otherCurrenciesLeftOut: [...other.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([currency, values]) => ({ currency, count: values.length, total: { cents: sumCents(values), currency } })),
+      .map(([currency, { invoices, creditNotes }]) => ({
+        currency,
+        count: invoices.length,
+        total: { cents: sumCents(invoices), currency },
+        creditNotes: { count: creditNotes.length, total: { cents: sumCents(creditNotes), currency } },
+      })),
   };
 }
 

@@ -18,3 +18,5 @@ Reviewer agent on A3 Domain and A4 Profile. 194 tests and the checks passed befo
 | 10 | `t()` resolves inherited object members (`{constructor}`); unfilled placeholders reach the screen silently | Should-fix | A4 fix run |
 | 11 | Tests that can't fail (a missing-keys test, a lineage sum by definition); no test that a second profile changes the order | Should-fix | A3 and A4 fix runs |
 | 12 | `new-customer` can race and overwrite (`{flag:'wx'}`); the template's placeholder name shows as is; `theme.css` is skipped by the colour check by name only | Minor | A4 fix run; lead for the check |
+
+**Outcome, 26 Nov:** all findings fixed by the A3 and A4 fix runs; the key-coverage test in finding 2 and 11 exists now but checks nothing until wave 3 adds `t()` calls. The lead closed the gap between the two runs (C13).

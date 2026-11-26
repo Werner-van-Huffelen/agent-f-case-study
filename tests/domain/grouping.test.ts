@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fromCents } from '../../src/data/money';
 import { groupDecisions } from '../../src/domain/grouping';
 import { DEFAULT_PRIORITY_RULES, type PriorityRules } from '../../src/domain/priority';
-import { books, booksWith, STRING_KEY, unknownDecision } from './fixtures';
+import { addMissingCountry, books, booksWith, madeUpPartner, STRING_KEY, unknownDecision } from './fixtures';
 
 const rulesWith = (change: (rules: PriorityRules) => void): PriorityRules => {
   const rules = structuredClone(DEFAULT_PRIORITY_RULES);
@@ -42,6 +42,28 @@ describe('grouping: 168 questions become 11 groups', () => {
     expect(groups.map((g) => g.params.partnerId).sort()).toEqual(['K00043', 'K00059']);
   });
 
+  it('one missing-country group per partner, each naming its partner', async () => {
+    const b = await booksWith((data) => {
+      addMissingCountry(data, 'KX001', 'DX001');
+      addMissingCountry(data, 'KX002', 'DX002');
+    });
+    const groups = groupDecisions(b, DEFAULT_PRIORITY_RULES).filter((g) => g.decisionType === 'missing_country');
+    expect(groups.map((g) => g.params.partnerId).sort()).toEqual(['K00018', 'KX001', 'KX002']);
+    expect(groups.every((g) => g.count === 1 && g.taxRisk === 'missingCountry')).toBe(true);
+    expect(groupDecisions(b, DEFAULT_PRIORITY_RULES).length).toBe(13);
+  });
+
+  it('a group of all decisions of a type names no partner, rather than only the first one', async () => {
+    const b = await booksWith((data) => addMissingCountry(data, 'KX001', 'DX001'));
+    const rules = rulesWith((r) => {
+      r.decisionTypes.missing_country.groupBy = 'type';
+    });
+    const [group] = groupDecisions(b, rules).filter((g) => g.decisionType === 'missing_country');
+    expect(group.count).toBe(2);
+    expect(group.params.partnerId).toBeUndefined();
+    expect(group.taxRisk).toBe('missingCountry');
+  });
+
   it('one classification group per invoice description: 37, 27 and 25 questions', async () => {
     const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES).filter(
       (g) => g.decisionType === 'uncertain_classification',
@@ -70,7 +92,7 @@ describe('order: by consequence, never by amount_affected', () => {
     expect(first.taxRisk).toBe('zeroRatedNoVatId');
     expect(first.decisionIds).toEqual(['D0168']);
     expect(first.params.partnerId).toBe('K00059');
-    expect(first.titleKey).toBe('group.tax.zeroRatedNoVatId.title');
+    expect(first.titleKey).toBe('group.zeroRatedNoVatId.title');
   });
 
   it('within Tax: zero-rated without VAT id, then missing country, then malformed VAT id on a domestic partner', async () => {
@@ -121,13 +143,42 @@ describe('the order is data: the rules are a parameter', () => {
     expect(payments.map((g) => g.count)).toEqual([25, 18, 8]);
   });
 
-  it('moving a decision type to another tier moves its group and its string keys', async () => {
+  it('moving a decision type to another tier moves its group but not its string keys', async () => {
     const rules = rulesWith((r) => {
       r.decisionTypes.overpayment.tier = 'housekeeping';
+      r.decisionTypes.malformed_vat_id.tier = 'safe';
     });
-    const group = groupDecisions(await books(), rules).find((g) => g.decisionType === 'overpayment');
+    const groups = groupDecisions(await books(), rules);
+    const group = groups.find((g) => g.decisionType === 'overpayment');
     expect(group?.tier).toBe('housekeeping');
-    expect(group?.titleKey).toBe('group.housekeeping.overpayment.title');
+    expect(group?.titleKey).toBe('group.overpayment.title');
+    expect(group?.whyKey).toBe('group.overpayment.why');
+    expect(groups.find((g) => g.decisionIds[0] === 'D0168')?.titleKey).toBe('group.zeroRatedNoVatId.title');
+  });
+
+  it('which types are tax risks comes from the rules, not from the type names', async () => {
+    const noBasis = rulesWith((r) => {
+      delete r.taxRiskBasis!.malformed_vat_id;
+    });
+    const groups = groupDecisions(await books(), noBasis).filter((g) => g.decisionType === 'malformed_vat_id');
+    expect(groups.every((g) => g.taxRisk === null && g.titleKey === 'group.malformedVatId.title')).toBe(true);
+
+    // a made-up type that is about a partner without a country counts as that tax risk
+    const b = await booksWith((data) => {
+      data.partners.push(madeUpPartner('KX001'));
+      data.partners.push(madeUpPartner('KX002'));
+      for (const [id, partner] of [['DX001', 'KX001'], ['DX002', 'KX002']]) {
+        data.decisions.push({ ...unknownDecision(id, 'partner_without_country'), references: [{ partner }] });
+      }
+    });
+    const rules = rulesWith((r) => {
+      r.decisionTypes.partner_without_country = { tier: 'tax', groupBy: 'partner', moneyAtStake: 'none', batchable: false };
+      r.taxRiskBasis!.partner_without_country = 'missingCountry';
+    });
+    const made = groupDecisions(b, rules).filter((g) => g.decisionType === 'partner_without_country');
+    expect(made.map((g) => g.params.partnerId).sort()).toEqual(['KX001', 'KX002']);
+    expect(made.every((g) => g.taxRisk === 'missingCountry' && g.tier === 'tax')).toBe(true);
+    expect(groupDecisions(b, DEFAULT_PRIORITY_RULES).filter((g) => g.decisionType === 'partner_without_country')[0].taxRisk).toBeNull();
   });
 
   it('the default rules are plain data (survive a JSON round trip unchanged)', () => {
@@ -149,7 +200,7 @@ describe('unknown decision types', () => {
       ['future_question', 2],
       ['other_future_question', 1],
     ]);
-    expect(unknown.every((g) => g.titleKey === 'group.other.generic.title')).toBe(true);
+    expect(unknown.every((g) => g.titleKey === 'group.generic.title')).toBe(true);
     expect(unknown.every((g) => g.params.decisionType === g.decisionType)).toBe(true);
     const tiers = groups.map((g) => g.tier);
     expect(tiers.lastIndexOf('payments')).toBeLessThan(tiers.indexOf('other'));
