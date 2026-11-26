@@ -292,7 +292,7 @@ function vatRateOf(books: Books, account: string): number | undefined {
   return rates.size === 1 ? [...rates][0] : undefined;
 }
 
-function sameVatTreatment(books: Books, a: string, b: string): boolean {
+export function sameVatTreatment(books: Books, a: string, b: string): boolean {
   const rate = vatRateOf(books, a);
   return rate !== undefined && rate === vatRateOf(books, b);
 }

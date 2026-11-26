@@ -123,12 +123,23 @@ describe('money at risk', () => {
     expect(scores.D0165.moneyReasonKey).toBe('urgency.moneyAtRisk.none.masterDataOnly');
   });
 
-  it('classification: the net amount of the invoice; payments: the transaction; rounding: cents', async () => {
+  it('classification: only its effect on what is owed (VAT); payments: the transaction; rounding: cents', async () => {
     const b = await books();
     const scores = byId(scoreQuestions(b, DEFAULT_PRIORITY_RULES));
-    const classification = b.decisions.find((d) => d.type === 'uncertain_classification')!;
-    const invoice = b.invoiceById.get(classification.references[0].invoice!)!;
-    expect(fromCents(scores[classification.id].moneyAtRisk!.cents)).toBe(invoice.booked.net.amount.replace('-', ''));
+    // Moving an invoice between expense accounts with the same VAT treatment changes nothing that is owed.
+    const classifications = b.decisions.filter((d) => d.type === 'uncertain_classification');
+    for (const d of classifications) {
+      expect(scores[d.id].moneyAtRisk, d.id).toBeNull();
+      expect(scores[d.id].moneyReasonKey, d.id).toBe('urgency.moneyAtRisk.none.owedUnchanged');
+    }
+    // When the VAT treatment differs, the invoice's VAT is at risk.
+    const first = classifications[0];
+    const changed = await booksWith((data) => {
+      data.invoices.find((i) => i.id === first.references[0].invoice)!.original.vat_rate_percent = 7;
+    });
+    const invoice = changed.invoiceById.get(first.references[0].invoice!)!;
+    const rescored = byId(scoreQuestions(changed, DEFAULT_PRIORITY_RULES));
+    expect(fromCents(rescored[first.id].moneyAtRisk!.cents)).toBe(invoice.booked.vat.amount.replace('-', ''));
     const receipt = b.decisions.find((d) => d.type === 'unmatched_receipt')!;
     const transaction = b.transactionById.get(receipt.references[0].transaction!)!;
     expect(fromCents(scores[receipt.id].moneyAtRisk!.cents)).toBe(transaction.amount.amount.replace('-', ''));
@@ -159,10 +170,10 @@ describe('money at risk', () => {
     }
     // at EUR 100,000 and beyond, all 30 points and no more
     const b = await booksWith((data) => {
-      const decision = data.decisions.find((d) => d.type === 'uncertain_classification')!;
-      data.invoices.find((i) => i.id === decision.references[0].invoice)!.booked.net.amount = '250000.00';
+      const decision = data.decisions.find((d) => d.type === 'unmatched_receipt')!;
+      data.bankTransactions.find((t) => t.id === decision.references[0].transaction)!.amount.amount = '250000.00';
     });
-    const decision = b.decisions.find((d) => d.type === 'uncertain_classification')!;
+    const decision = b.decisions.find((d) => d.type === 'unmatched_receipt')!;
     expect(byId(scoreQuestions(b, DEFAULT_PRIORITY_RULES))[decision.id].factors.moneyAtRisk).toBe(30);
   });
 
@@ -173,11 +184,10 @@ describe('money at risk', () => {
     }
     // 0.1 + 0.2 style amounts: a made-up invoice with awkward cents adds up exactly.
     const b = await booksWith((data) => {
-      const decision = data.decisions.find((d) => d.type === 'uncertain_classification')!;
-      const invoice = data.invoices.find((i) => i.id === decision.references[0].invoice)!;
-      invoice.booked.net.amount = '0.30';
+      const decision = data.decisions.find((d) => d.type === 'unmatched_receipt')!;
+      data.bankTransactions.find((t) => t.id === decision.references[0].transaction)!.amount.amount = '0.30';
     });
-    const decision = b.decisions.find((d) => d.type === 'uncertain_classification')!;
+    const decision = b.decisions.find((d) => d.type === 'unmatched_receipt')!;
     expect(byId(scoreQuestions(b, DEFAULT_PRIORITY_RULES))[decision.id].moneyAtRisk!.cents).toBe(30);
   });
 });
@@ -301,8 +311,9 @@ describe('labels, reasons and the rules are data', () => {
     const b = await books();
     const before = byId(scoreQuestions(b, DEFAULT_PRIORITY_RULES));
     const lessMoney = byId(scoreQuestions(b, rulesWith((r) => { r.urgency.maxPoints.moneyAtRisk = 10; })));
-    expect(lessMoney.D0002.score).toBeLessThan(before.D0002.score);
-    expect(lessMoney.D0002.factors.moneyAtRisk).toBeCloseTo(before.D0002.factors.moneyAtRisk / 3, 9);
+    const receiptId = b.decisions.find((d) => d.type === 'unmatched_receipt')!.id;
+    expect(lessMoney[receiptId].score).toBeLessThan(before[receiptId].score);
+    expect(lessMoney[receiptId].factors.moneyAtRisk).toBeCloseTo(before[receiptId].factors.moneyAtRisk / 3, 9);
     const heavier = byId(scoreQuestions(b, rulesWith((r) => { r.urgency.consequence.roundingDifference = 20; })));
     const roundingId = b.decisions.find((d) => d.type === 'rounding_difference')!.id;
     expect(heavier[roundingId].score).toBeGreaterThan(before[roundingId].score);

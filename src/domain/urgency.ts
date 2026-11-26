@@ -24,10 +24,12 @@ import {
   partnerOf,
   referencedPartners,
   unique,
+  referencedInvoices,
   type Books,
   type CentsAmount,
 } from './books';
 import { measureDecision } from './measure';
+import { sameVatTreatment } from './effect';
 import type { PriorityRules, TierId } from './priority';
 
 export type UrgencyLabel = 'doNow' | 'next' | 'canWait';
@@ -161,6 +163,7 @@ export const URGENCY_MONEY_REASON_KEYS = [
   'urgency.moneyAtRisk.none.noVatRate',
   'urgency.moneyAtRisk.none.onlyOtherCurrencies',
   'urgency.moneyAtRisk.none.noLinkedRecords',
+  'urgency.moneyAtRisk.none.owedUnchanged',
 ] as const;
 type MoneyReasonKey = (typeof URGENCY_MONEY_REASON_KEYS)[number];
 
@@ -190,6 +193,8 @@ function moneyAtRiskOf(books: Books, decision: Decision, kind: string, rules: Pr
       return none('urgency.moneyAtRisk.none.vatCharged');
     case 'malformedVatIdOther':
       return none('urgency.moneyAtRisk.none.noLinkedRecords');
+    case 'uncertainClassification':
+      return classificationAtRisk(books, decision);
   }
   const measure = rules.decisionTypes[decision.type]?.moneyAtStake ?? 'linkedRecords';
   if (measure === 'none') return none('urgency.moneyAtRisk.none.masterDataOnly');
@@ -347,4 +352,19 @@ function reasonsOf(
     .sort((a, b) => b.points - a.points) // stable: ties keep the order above
     .map(({ key, params }) => ({ key, params }));
   return [...waiting, ...ranked].slice(0, 2);
+}
+
+/**
+ * Money at risk means: how much of what is owed (to the tax office, customers or suppliers) could change
+ * if this answer were wrong. Moving an invoice to another expense account changes none of that unless
+ * the accounts carry a different VAT treatment; then the invoice's VAT is at risk.
+ */
+function classificationAtRisk(books: Books, decision: Decision): Money {
+  const invoice = referencedInvoices(books, decision)[0];
+  if (!invoice) return none('urgency.moneyAtRisk.none.noLinkedRecords');
+  const from = invoice.classification.account;
+  const targets = decision.options.map((o) => o.id).filter((id) => books.accountById.has(id) && id !== from);
+  if (targets.every((to) => sameVatTreatment(books, from, to))) return none('urgency.moneyAtRisk.none.owedUnchanged');
+  if (invoice.booked.vat.currency !== books.baseCurrency) return none('urgency.moneyAtRisk.none.onlyOtherCurrencies');
+  return some(books, Math.abs(toCents(invoice.booked.vat.amount)));
 }
