@@ -7,6 +7,7 @@ const AppShell = ({
   sidebar,
   sidebarLabel,
   sidebarLandmark = true,
+  panelPlacement = 'side',
   breadcrumb,
   search,
   actions,
@@ -47,12 +48,12 @@ const AppShell = ({
             {avatar && <div className="ds-shell__avatar">{avatar}</div>}
           </div>
         </header>
-        <div className="ds-shell__columns">
+        <div className={`ds-shell__columns ds-shell__columns--${panelPlacement}`}>
           <main id={mainId} className="ds-shell__main" tabIndex={-1}>
             {children}
           </main>
           {panel && (
-            <aside className="ds-shell__panel" aria-label={panelLabel}>
+            <aside className={`ds-shell__panel ds-shell__panel--${panelPlacement}`} aria-label={panelLabel}>
               {panel}
             </aside>
           )}

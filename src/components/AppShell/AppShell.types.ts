@@ -16,6 +16,12 @@ export interface AppShellProps {
   sidebarLabel: string;
   /** Set to false when the sidebar content brings its own navigation landmark (e.g. SidebarNavigation), to avoid nesting two. */
   sidebarLandmark?: boolean;
+  /**
+   * Where the panel sits, per view: `side` (a column on the right, e.g. the guide or lineage),
+   * `bottom` (below the content, full width, e.g. an ask box) or `floating` (on top of the content,
+   * centred near the bottom). Default `side`.
+   */
+  panelPlacement?: 'side' | 'bottom' | 'floating';
   /** Left side of the top bar, normally a Breadcrumb. */
   breadcrumb?: ReactNode;
   search?: AppShellSearch;

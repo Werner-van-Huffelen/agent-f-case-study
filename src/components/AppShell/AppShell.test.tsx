@@ -61,3 +61,13 @@ describe('AppShell sidebar landmark', () => {
     expect(screen.getAllByRole('navigation')).toHaveLength(1);
   });
 });
+
+describe('AppShell panel placement', () => {
+  it.each(['side', 'bottom', 'floating'] as const)('places the panel: %s', (placement) => {
+    const { container } = render(
+      <AppShell {...base} panelPlacement={placement} panel={<p>panel</p>} panelLabel="Panel">content</AppShell>,
+    );
+    expect(container.querySelector(`.ds-shell__panel--${placement}`)).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: 'Panel' })).toBeTruthy();
+  });
+});

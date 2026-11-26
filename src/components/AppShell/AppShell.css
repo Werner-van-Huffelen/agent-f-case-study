@@ -131,6 +131,31 @@
   background-color: var(--ds-surface);
 }
 
+/* Panel placements, per view (Werner, 26 Nov). */
+.ds-shell__columns--bottom { flex-direction: column; }
+.ds-shell__panel--bottom {
+  width: auto;
+  max-height: 40%;
+  border-left: none;
+  border-top: 1px solid var(--ds-neutral-200);
+  padding: 12px 24px 16px;
+}
+
+.ds-shell__columns--floating { position: relative; }
+.ds-shell__columns--floating .ds-shell__main { padding-bottom: 120px; }
+.ds-shell__panel--floating {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(640px, calc(100% - 48px));
+  max-height: 60%;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 8px 24px var(--ds-c-0a0d12-a080);
+}
+
 /* The design system's sidebar brings a fixed 300px width, full height and its own border; inside the
    shell it takes the shell's sidebar column instead. */
 .ds-shell__sidebar > .ds-sidebar {
@@ -140,3 +165,20 @@
   border-right: none;
   background: transparent;
 }
+
+/* A compact sidebar inside the shell: smaller type and spacing, so labels such as
+   "Found while checking" fit in a quarter of the width (Werner, 26 Nov). */
+.ds-shell__sidebar .ds-sidebar__header { padding: 16px 12px 0; gap: 8px; }
+.ds-shell__sidebar .ds-nav-item__content { padding: 6px 8px; gap: 8px; background: transparent; }
+.ds-shell__sidebar .ds-nav-item:hover .ds-nav-item__content,
+.ds-shell__sidebar .ds-nav-item--current .ds-nav-item__content { background-color: var(--ds-neutral-50); }
+.ds-shell__sidebar .ds-nav-item__label {
+  font-size: 14px;
+  line-height: 20px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ds-shell__sidebar .ds-nav-item__icon,
+.ds-shell__sidebar .ds-nav-item__icon > svg { width: 18px; height: 18px; }

@@ -91,6 +91,7 @@ Every decision on this project, newest at the bottom. It feeds the agent log and
 | 72 | 26 Nov | Werner | Werner reviews the wave 2 copy and sends the accessibility findings (#57) during wave 3, not before it. | Holding wave 3 for the review. | | Agents fold the review in as it arrives. |
 | 73 | 26 Nov | Werner | Start wave 3. | | | Split by Claude into 3a, the five shared components (A2b, Sonnet), and 3b: first an app foundation run (state, navigation, profile in React, one string file per screen area so screen agents never edit the same file, welcome step), then the screens and the guide in parallel worktrees. |
 | 74 | 26 Nov | Werner | The app shell's sidebar takes no more than 25% of the width. | It sized to its content, about 40% in the gallery. | It was too big compared to the content. | `width: min(25%, 280px)`; inside the shell the design system's sidebar drops its fixed 300px width, full height and border. 24% in the gallery. |
+| 75 | 26 Nov | Werner | The app shell has different layouts per view: the panel (guide, lineage, an ask box) can sit on the side, below the content, or float on top of it. The sidebar's type and spacing are smaller, so "Found while checking" fits. | One layout with the panel always on the right; the design system's 16px nav labels and 8px/12px padding. | Too big for the viewport. | `panelPlacement`: `side` (default), `bottom`, `floating`, with a test each and all three in the gallery. Inside the shell: 14px labels, 6px/8px padding, 18px icons, labels truncate with an ellipsis rather than wrap. |
 
 ---
 
