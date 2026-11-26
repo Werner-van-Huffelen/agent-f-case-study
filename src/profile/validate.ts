@@ -1,6 +1,16 @@
 import { LANGUAGES, ROLE_VIEWS } from './types';
 import type { Profile } from './types';
-import { GROUP_BYS, MONEY_MEASURES, SORT_KEYS, TAX_RISK_BASES, TAX_RISK_KINDS, resolvePriorityRules } from './priorities';
+import {
+  GROUP_BYS,
+  MONEY_MEASURES,
+  SORT_KEYS,
+  TAX_RISK_BASES,
+  TAX_RISK_KINDS,
+  URGENCY_FACTORS,
+  URGENCY_LABEL_SETTINGS,
+  URGENCY_SETTINGS,
+  resolvePriorityRules,
+} from './priorities';
 
 export class ProfileError extends Error {
   readonly problems: string[];
@@ -46,15 +56,66 @@ function checkNames(value: unknown, allowed: readonly string[], path: string, wh
   for (const name of value) if (!allowed.includes(name)) problems.push(`${path} has "${name}", which is not a ${what} (${allowed.join(', ')}).`);
 }
 
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** A settings object of known names to numbers, each at least `min` (or above it when `above`). */
+function checkNumbers(value: unknown, names: readonly string[] | null, path: string, problems: string[], min = 0, above = false): value is Obj {
+  if (!isObject(value)) {
+    problems.push(`${path} must be an object of names to numbers.`);
+    return false;
+  }
+  for (const [name, number] of Object.entries(value)) {
+    if (names !== null && !names.includes(name)) problems.push(`${path}.${name} is not a known setting (${names.join(', ')}).`);
+    else if (!isNumber(number) || (above ? number <= min : number < min)) problems.push(`${path}.${name} must be a number ${above ? 'above' : 'of at least'} ${min}.`);
+  }
+  return true;
+}
+
+/** The `urgency` section: shape of what the profile gives, then what the merged rules must satisfy. */
+function validateUrgency(value: unknown, problems: string[]): void {
+  if (value === undefined) return;
+  const at = 'priorities.urgency';
+  if (!isObject(value)) {
+    problems.push(`${at} must be an object (can be empty: the default weights are used).`);
+    return;
+  }
+  for (const key of Object.keys(value)) if (!URGENCY_SETTINGS.includes(key as never)) problems.push(`${at}.${key} is not a known setting (${URGENCY_SETTINGS.join(', ')}).`);
+  if (value.consequence !== undefined) checkNumbers(value.consequence, null, `${at}.consequence`, problems);
+  if (value.maxPoints !== undefined) checkNumbers(value.maxPoints, URGENCY_FACTORS, `${at}.maxPoints`, problems);
+  if (value.effortMinutes !== undefined) checkNumbers(value.effortMinutes, null, `${at}.effortMinutes`, problems);
+  if (value.labels !== undefined) checkNumbers(value.labels, URGENCY_LABEL_SETTINGS, `${at}.labels`, problems);
+  for (const key of ['moneyFullAt', 'unblocksFullAt', 'effortCapMinutes'] as const) {
+    if (value[key] !== undefined && (!isNumber(value[key]) || value[key] <= 0)) problems.push(`${at}.${key} must be a number above 0.`);
+  }
+  if (value.defaultEffortMinutes !== undefined && (!isNumber(value.defaultEffortMinutes) || value.defaultEffortMinutes < 0)) {
+    problems.push(`${at}.defaultEffortMinutes must be a number of at least 0.`);
+  }
+  if (value.masterDataTypes !== undefined && (!Array.isArray(value.masterDataTypes) || !value.masterDataTypes.every(isText))) {
+    problems.push(`${at}.masterDataTypes must be a list of decision types.`);
+  }
+
+  // What the rules must satisfy once merged with the defaults. Only when the shapes above are sound.
+  if (problems.some((p) => p.startsWith(at))) return;
+  const merged = resolvePriorityRules({ priorities: { urgency: value } }).urgency;
+  const { doNow, next } = merged.labels;
+  if (next > doNow) problems.push(`${at}.labels: "next" (${next}) can't be above "doNow" (${doNow}).`);
+  const total = Object.values(merged.maxPoints).reduce((sum, points) => sum + points, 0);
+  if (total > 100) problems.push(`${at}.maxPoints add up to ${total}: the score is out of 100, so they can't add up to more.`);
+  for (const [kind, points] of Object.entries(merged.consequence)) {
+    if (points > merged.maxPoints.consequence) problems.push(`${at}.consequence.${kind} is ${points}, above the ${merged.maxPoints.consequence} points consequence can give.`);
+  }
+}
+
 function validatePriorities(value: unknown, problems: string[]): void {
   if (!isObject(value)) {
     problems.push('priorities must be an object (can be empty: the default order is used).');
     return;
   }
-  const known = ['tiers', 'decisionTypes', 'unknownTypeTier', 'taxRiskOrder', 'sortWithinTier', 'defaultSort', 'taxRiskBasis'];
+  const known = ['tiers', 'decisionTypes', 'unknownTypeTier', 'taxRiskOrder', 'sortWithinTier', 'defaultSort', 'taxRiskBasis', 'urgency'];
   for (const key of Object.keys(value)) if (!known.includes(key)) problems.push(`priorities.${key} is not a known setting (${known.join(', ')}).`);
 
-  const rules = resolvePriorityRules({ priorities: value });
+  validateUrgency(value.urgency, problems);
+  const rules = resolvePriorityRules({ priorities: isObject(value.urgency) ? value : { ...value, urgency: undefined } });
   for (const [type, basis] of Object.entries(rules.taxRiskBasis ?? {})) {
     if (!(TAX_RISK_BASES as readonly string[]).includes(basis as string)) problems.push(`priorities.taxRiskBasis.${type} must be one of ${TAX_RISK_BASES.join(', ')}.`);
   }

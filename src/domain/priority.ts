@@ -9,9 +9,13 @@
 //    tier needs no new copy.
 // 2. Groups are ordered by the position of their tier in `tiers`. A tier missing from `tiers` sorts
 //    after all listed tiers.
-// 3. Within a tier, groups are ordered by the sort keys in `sortWithinTier[tier]`, or `defaultSort`
-//    when the tier has none. Keys are applied in turn; the group id breaks any tie that remains, so
-//    the order is always the same for the same data.
+// 3. Within a tier, groups are ordered by their highest urgency score (see `urgency` below and
+//    urgency.ts), then by the sort keys in `sortWithinTier[tier]` (or `defaultSort` when the tier has
+//    none). Keys are applied in turn; the group id breaks any tie that remains, so the order is
+//    always the same for the same data.
+// 4. A question about a partner's master data comes before every question about that partner's
+//    records, whatever the scores: the group that holds the blocker moves up to just before the
+//    first group that holds a blocked question (urgency.ts).
 //
 // Sort keys:
 // - `taxRisk`: by the group's kind of tax risk (which types have one: `taxRiskBasis`), in the order of
@@ -81,6 +85,28 @@ export interface DecisionTypeRule {
   batchable: boolean;
 }
 
+/** Where a question's urgency score comes from, and what the score means. See urgency.ts. */
+export interface UrgencyRules {
+  /** Consequence points per group kind (`zeroRatedNoVatId`, `overpayment`, ...). A kind not listed gets `generic`. */
+  consequence: Record<string, number>;
+  /** The most points each factor can give. They add up to 100 by default. */
+  maxPoints: { consequence: number; moneyAtRisk: number; unblocks: number; quick: number };
+  /** Money at risk, in whole units of the base currency, that earns all its points (log scale up to here). */
+  moneyFullAt: number;
+  /** Number of other open questions blocked that earns all the "unblocks others" points. */
+  unblocksFullAt: number;
+  /** Minutes to check one question, per decision type. */
+  effortMinutes: Record<string, number>;
+  /** Minutes for a decision type `effortMinutes` doesn't list. */
+  defaultEffortMinutes: number;
+  /** Effort at or above this many minutes earns no "quick to check" points. */
+  effortCapMinutes: number;
+  /** Lowest score of each label; below `next` is "can wait". */
+  labels: { doNow: number; next: number };
+  /** Decision types about a partner's master data: they block the questions on that partner's records. */
+  masterDataTypes: string[];
+}
+
 export interface PriorityRules {
   /** Tiers in order of consequence, most consequential first. */
   tiers: TierId[];
@@ -98,11 +124,13 @@ export interface PriorityRules {
   /** Sort keys per tier. Tiers not listed use `defaultSort`. */
   sortWithinTier: Record<TierId, SortKey[]>;
   defaultSort: SortKey[];
+  /** The urgency score: weights, thresholds, effort estimates. */
+  urgency: UrgencyRules;
 }
 
 /** Werner's rules (brief A3, 26 Nov 2026). */
 export const DEFAULT_PRIORITY_RULES: PriorityRules = {
-  tiers: ['tax', 'bookings', 'payments', 'other', 'housekeeping', 'safe'],
+  tiers: ['tax', 'payments', 'bookings', 'other', 'housekeeping', 'safe'],
   decisionTypes: {
     malformed_vat_id: { tier: 'tax', groupBy: 'partner', moneyAtStake: 'partnerInvoiceVolume', batchable: false },
     missing_country: { tier: 'tax', groupBy: 'partner', moneyAtStake: 'partnerInvoiceVolume', batchable: false },
@@ -120,4 +148,36 @@ export const DEFAULT_PRIORITY_RULES: PriorityRules = {
     tax: ['taxRisk', 'moneyAtStake'],
   },
   defaultSort: ['moneyAtStake'],
+  urgency: {
+    consequence: {
+      zeroRatedNoVatId: 40,
+      missingCountry: 32,
+      overpayment: 28,
+      unmatchedReceipt: 28,
+      unexplainedRefund: 28,
+      malformedVatIdDomestic: 20,
+      malformedVatIdOther: 20,
+      uncertainClassification: 20,
+      possibleDuplicatePartner: 12,
+      roundingDifference: 4,
+      generic: 20,
+    },
+    maxPoints: { consequence: 40, moneyAtRisk: 30, unblocks: 15, quick: 15 },
+    moneyFullAt: 100000,
+    unblocksFullAt: 10,
+    effortMinutes: {
+      malformed_vat_id: 5,
+      missing_country: 3,
+      unmatched_receipt: 3,
+      unexplained_refund: 2,
+      uncertain_classification: 2,
+      possible_duplicate_partner: 1,
+      overpayment: 1,
+      rounding_difference: 0.25,
+    },
+    defaultEffortMinutes: 5,
+    effortCapMinutes: 5,
+    labels: { doNow: 60, next: 35 },
+    masterDataTypes: ['missing_country', 'malformed_vat_id', 'possible_duplicate_partner'],
+  },
 };

@@ -36,22 +36,31 @@ describe('priorities in profiles are the domain rules', () => {
     }
   });
 
-  it("Nordlicht's first group is still the zero-rated VAT-id group", async () => {
+  it("Nordlicht's first group is still a tax group, and both VAT questions with money at stake are Do now", async () => {
     const groups = groupDecisions(await books(), resolvePriorityRules(loadProfile('nordlicht')));
     expect(groups[0].tier).toBe('tax');
-    expect(groups[0].taxRisk).toBe('zeroRatedNoVatId');
-    expect(groups[0].decisionType).toBe('malformed_vat_id');
+    expect(groups.slice(0, 2).map((g) => g.label)).toEqual(['doNow', 'doNow']);
+    expect(groups.find((g) => g.taxRisk === 'zeroRatedNoVatId')?.rank).toBeLessThanOrEqual(2);
   });
 
-  it('a second profile changes the order: payments before bookings', async () => {
+  it('a profile changes the order: a tier order of its own, and weights that move a group', async () => {
     const real = await books();
-    const nordlicht = groupDecisions(real, resolvePriorityRules(loadProfile('nordlicht')));
-    const saas = groupDecisions(real, resolvePriorityRules(loadProfile('example-saas')));
-    expect(order(saas)).not.toEqual(order(nordlicht));
+    const defaults = groupDecisions(real, resolvePriorityRules({ priorities: {} }));
     const tiers = (groups: { tier: string }[]) => [...new Set(groups.map((g) => g.tier))];
-    expect(tiers(nordlicht).indexOf('bookings')).toBeLessThan(tiers(nordlicht).indexOf('payments'));
-    expect(tiers(saas).indexOf('payments')).toBeLessThan(tiers(saas).indexOf('bookings'));
+    // payments now come before bookings by default (the customer document promises it) ...
+    expect(tiers(defaults).indexOf('payments')).toBeLessThan(tiers(defaults).indexOf('bookings'));
+    // ... and a profile can put bookings first again
+    const bookingsFirst = resolvePriorityRules({ priorities: { tiers: ['tax', 'bookings', 'payments', 'other', 'housekeeping', 'safe'] } });
+    const changed = groupDecisions(real, bookingsFirst);
+    expect(order(changed)).not.toEqual(order(defaults));
+    expect(tiers(changed).indexOf('bookings')).toBeLessThan(tiers(changed).indexOf('payments'));
     // Same groups either way: only the order differs.
-    expect([...order(saas)].sort()).toEqual([...order(nordlicht)].sort());
+    expect([...order(changed)].sort()).toEqual([...order(defaults)].sort());
+    // a profile that weighs the VAT at stake more puts the zero-rated question first
+    const vatFirst = groupDecisions(
+      real,
+      resolvePriorityRules({ priorities: { urgency: { consequence: { missingCountry: 10 } } } }),
+    );
+    expect(vatFirst[0].taxRisk).toBe('zeroRatedNoVatId');
   });
 });

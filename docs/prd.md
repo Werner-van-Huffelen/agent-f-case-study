@@ -211,6 +211,12 @@ The guide (F9) leads it; every step is also a screen the customer can use withou
 The heart of the product.
 - **Grouping:** the 168 questions become 11 groups by root cause. The 89 classifications group by description (3 descriptions).
 - **Order:** by consequence. Tier 3 (tax, master data) first, then tier 2 (classification, money), then housekeeping, then tier 1 (safe to accept). Each group says why it's where it is.
+- **Urgency (decision #65).** Every question gets a score and a label, still grouped by tier:
+  - **Score** = consequence (0–40, per kind: VAT possibly owed 40, missing country 32, payments 28, malformed domestic VAT id and classification 20, duplicate partner 12, rounding 4) + money at risk (0–30, log scale up to €100k; for VAT questions the VAT itself) + unblocks others (0–15) + quick to check (0–15, from effort minutes per type, divided over a batch).
+  - **Labels:** Do now (60 and up), Next (35–59), Can wait (below 35), plus a "quick" tag for batches.
+  - **Dependencies are a hard rule:** a question about a partner's master data comes before every question on that partner's records, whatever the scores; the blocked question says what it's waiting on.
+  - **Every label shows its top two reasons.** Weights, points, thresholds and effort estimates live in the rules, so a profile can change them; effort estimates get calibrated with the time-per-decision metric.
+  - Tier order: Tax, Payments, Bookings, Housekeeping, Safe to accept (payments change what is owed, as the customer document promises).
 - **Detail:** the question in plain language, the evidence (invoice, transaction, partner, source row), the options from `decisions.json`, the suggestion and why, and "applies to N invoices" with the list.
 - **Effect before commit:** every option shows the effect on the books, before and after.
 - **Batch:** rounding (24), €10 overpayments (18) and per-description classification, with a preview and a confirm.
@@ -362,5 +368,6 @@ A deterministic parser turns the sentence into a filter object, using the fields
 | 26 Nov 2026 | Problem statement cut to two paragraphs (decision #29). |
 | 26 Nov 2026 | Added F18, ask for your own view (decision #30). |
 | 26 Nov 2026 | F12: known limitation on role masking without a backend (decision #41). |
+| 26 Nov 2026 | F4: urgency score and labels per question; payments before bookings (decision #65). |
 | 26 Nov 2026 | Reworded: the onboarding is the first touchpoint, not "the heart of the product" (decision #21). |
 | 26 Nov 2026 | Merged F2 (arrival replay), F3 (arrival overview) and F17 (onboarding) into F1, onboarding on first open (decision #20). |

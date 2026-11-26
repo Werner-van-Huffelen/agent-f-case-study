@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decisionEffect } from '../../src/domain/effect';
 import { findWhileChecking } from '../../src/domain/findings';
-import { groupDecisions } from '../../src/domain/grouping';
+import { groupDecisions, scoreQuestions } from '../../src/domain/grouping';
 import { emittedStringKeys } from '../../src/domain/keys';
 import { DEFAULT_PRIORITY_RULES } from '../../src/domain/priority';
 import { addMissingCountry, books, booksWith, STRING_KEY, unknownDecision } from './fixtures';
@@ -34,6 +34,26 @@ describe('the string keys the domain can emit', () => {
     for (const f of findWhileChecking(b)) seen.push(f.titleKey, f.whyKey, ...f.amounts.map((a) => a.key));
     expect(seen.length).toBeGreaterThan(100);
     expect(seen.filter((key) => !emitted.has(key))).toEqual([]);
+  });
+
+  it('covers every key the urgency score emits: labels, reasons and the reasons for no money at risk', async () => {
+    const real = await books();
+    const b = await booksWith((data) => {
+      data.decisions.push(unknownDecision('DX001', 'future_question'));
+      for (const invoice of data.invoices) invoice.original.vat.amount = '0.00'; // no VAT-charged invoice: no rate
+    });
+    const emitted = new Set(emittedStringKeys());
+    const seen = new Set<string>();
+    for (const set of [real, b]) {
+      for (const q of scoreQuestions(set, DEFAULT_PRIORITY_RULES)) {
+        seen.add(`urgency.label.${q.label}`);
+        if (q.moneyReasonKey !== null) seen.add(q.moneyReasonKey);
+        for (const reason of q.reasons) seen.add(reason.key);
+      }
+    }
+    expect([...seen].filter((key) => !emitted.has(key))).toEqual([]);
+    expect(seen.size).toBeGreaterThan(10);
+    expect([...emitted].filter((key) => key.startsWith('urgency.')).length).toBeGreaterThanOrEqual(seen.size);
   });
 
   it('covers the keys of unknown types, other currencies, direction mismatches and a second profile\'s own types', async () => {

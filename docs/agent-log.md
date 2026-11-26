@@ -114,6 +114,12 @@ Read agent-f.ai's colours, type and button styles in the browser and applied the
 **Delivered:** A3: string keys by kind (no tier), a list of every key it emits, the credit-note finding on any mismatch, foreign-currency credit notes in lineage, direction checks on settling, no accounts read from free text, VAT only derived when the data shows it, missing-country grouped per partner, tax risks from the rules. A4: the profile uses the domain's rules type merged over the defaults, a test that a second profile reorders, locale validation, own-property `t()`, a missing-keys test that can fail, `new-customer` without races. About 147k and 94k tokens.
 **Then the lead (C13):** per-key merge of the rules and validation of the new `taxRiskBasis`. 225 tests.
 
+### Run 15 · A3 Urgency · 26 Nov · Sonnet 5.5 · high
+
+**Brief:** [a3-urgency.md](agents/briefs/a3-urgency.md). **Feature:** F4 (decision #65).
+**Delivered:** a score and label for all 168 questions (Do now 43, Next 99, Can wait 26), reasons on each, dependencies from shared references (4 questions wait on 2 master-data questions), VAT at risk computed from the data (€15,515.52 for the zero-rated case, at a rate derived from the books), payments before bookings, urgency rules mergeable and validated in the profile. 263 tests. About 188k tokens, 33 tool calls, 9 minutes.
+**What the real scores showed:** all three classification groups come out as Do now (47–61), because their money at risk is the invoice amount and a batch is quick. That contradicts the model's intent (bookings can be corrected later); raised with Werner.
+
 <!--
 Template for each run:
 

@@ -74,69 +74,89 @@ describe('grouping: 168 questions become 11 groups', () => {
 });
 
 describe('order: by consequence, never by amount_affected', () => {
-  it('tiers run Tax, Bookings, Payments, Housekeeping, Safe to accept', async () => {
+  it('tiers run Tax, Payments, Bookings, Housekeeping, Safe to accept, except where a blocker moves up', async () => {
     const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
+    // The possible-duplicate-partner question (housekeeping) blocks an overpayment, so its group
+    // moves up to just before the overpayments group: the dependency is a hard rule (urgency.ts).
     expect(groups.map((g) => g.tier)).toEqual([
       'tax', 'tax', 'tax',
-      'bookings', 'bookings', 'bookings',
-      'payments', 'payments', 'payments',
+      'payments', 'payments',
       'housekeeping',
+      'payments',
+      'bookings', 'bookings', 'bookings',
       'safe',
     ]);
+    const blockerGroup = groups.find((g) => g.decisionType === 'possible_duplicate_partner')!;
+    const overpayments = groups.find((g) => g.decisionType === 'overpayment')!;
+    expect(blockerGroup.rank).toBe(overpayments.rank - 1);
+    const withoutBlockers = groups.filter((g) => g !== blockerGroup).map((g) => g.tier);
+    expect(withoutBlockers).toEqual(['tax', 'tax', 'tax', 'payments', 'payments', 'payments', 'bookings', 'bookings', 'bookings', 'safe']);
     expect(groups.map((g) => g.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
-  it('the first group is the zero-rated supply to a partner without a valid VAT id', async () => {
-    const [first] = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
-    expect(first.tier).toBe('tax');
-    expect(first.taxRisk).toBe('zeroRatedNoVatId');
-    expect(first.decisionIds).toEqual(['D0168']);
-    expect(first.params.partnerId).toBe('K00059');
-    expect(first.titleKey).toBe('group.zeroRatedNoVatId.title');
-  });
-
-  it('within Tax: zero-rated without VAT id, then missing country, then malformed VAT id on a domestic partner', async () => {
-    const tax = groupDecisions(await books(), DEFAULT_PRIORITY_RULES).filter((g) => g.tier === 'tax');
-    expect(tax.map((g) => g.taxRisk)).toEqual(['zeroRatedNoVatId', 'missingCountry', 'malformedVatIdDomestic']);
-    expect(tax.map((g) => g.decisionIds)).toEqual([['D0168'], ['D0166'], ['D0167']]);
-  });
-
-  it('the first group has no amount_affected at all: ordering on it would put it last', async () => {
+  it('the first group is a tax group, and it has no amount_affected at all: ordering on it would put it last', async () => {
     const b = await books();
-    const [first] = groupDecisions(b, DEFAULT_PRIORITY_RULES);
+    const [first, second] = groupDecisions(b, DEFAULT_PRIORITY_RULES);
+    expect(first.tier).toBe('tax');
     expect(first.decisionIds.every((id) => b.decisionById.get(id)?.amount_affected === null)).toBe(true);
+    // The two questions with the most at stake are both Do now; missing country scores 67, zero-rated 65.
+    expect([first.taxRisk, second.taxRisk]).toEqual(['missingCountry', 'zeroRatedNoVatId']);
+    expect([first.topScore, second.topScore]).toEqual([67, 65]);
+    expect(second.decisionIds).toEqual(['D0168']);
+    expect(second.params.partnerId).toBe('K00059');
+    expect(second.titleKey).toBe('group.zeroRatedNoVatId.title');
   });
 
-  it('within Bookings and Payments: largest money at stake first, computed from the linked records', async () => {
+  it('within Tax: by top score, so missing country, then zero-rated without VAT id, then malformed VAT id on a domestic partner', async () => {
+    const tax = groupDecisions(await books(), DEFAULT_PRIORITY_RULES).filter((g) => g.tier === 'tax');
+    expect(tax.map((g) => g.taxRisk)).toEqual(['missingCountry', 'zeroRatedNoVatId', 'malformedVatIdDomestic']);
+    expect(tax.map((g) => g.decisionIds)).toEqual([['D0166'], ['D0168'], ['D0167']]);
+  });
+
+  it('within Bookings and Payments: highest score first, then largest money at stake, computed from the linked records', async () => {
     const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
     const bookings = groups.filter((g) => g.tier === 'bookings');
+    // all three have a question at 61: the money at stake breaks the tie
+    expect(bookings.map((g) => g.topScore)).toEqual([61, 61, 61]);
     expect(bookings.map((g) => g.moneyAtStake.cents)).toEqual([41231213, 37295480, 28680660]);
     expect(bookings.map((g) => g.decisionIds[0])).toEqual(['D0002', 'D0033', 'D0027']);
     const payments = groups.filter((g) => g.tier === 'payments');
-    expect(payments.map((g) => g.decisionType)).toEqual(['unmatched_receipt', 'unexplained_refund', 'overpayment']);
-    expect(payments.map((g) => g.moneyAtStake.cents)).toEqual([1445720, 238517, 16000]);
+    expect(payments.map((g) => g.decisionType)).toEqual(['unexplained_refund', 'unmatched_receipt', 'overpayment']);
+    expect(payments.map((g) => g.topScore)).toEqual([53, 52, 49]);
+    expect(payments.map((g) => g.moneyAtStake.cents)).toEqual([238517, 1445720, 16000]);
   });
 });
 
 describe('the order is data: the rules are a parameter', () => {
-  it('moving a tier changes the order', async () => {
+  it('moving a tier changes the order; the questions it waits on still come first', async () => {
     const rules = rulesWith((r) => {
       r.tiers = ['safe', ...r.tiers.filter((t) => t !== 'safe')];
     });
-    const [first] = groupDecisions(await books(), rules);
-    expect(first.decisionType).toBe('rounding_difference');
+    const groups = groupDecisions(await books(), rules);
+    const rounding = groups.findIndex((g) => g.decisionType === 'rounding_difference');
+    // The rounding questions on two partners wait for the partners' master-data questions.
+    expect(groups.slice(0, rounding).map((g) => g.decisionType).sort()).toEqual(['missing_country', 'possible_duplicate_partner']);
+    expect(groups.slice(0, rounding + 1).every((g) => g.tier !== 'bookings')).toBe(true);
+    expect(groups.findIndex((g) => g.tier === 'tax' && g.decisionType === 'malformed_vat_id')).toBeGreaterThan(rounding);
   });
 
-  it('reversing the tax risk order changes the order within Tax', async () => {
+  // With every weight at zero all scores tie, so the sort keys of the rules decide the order.
+  const tied = (r: PriorityRules) => {
+    r.urgency.maxPoints = { consequence: 0, moneyAtRisk: 0, unblocks: 0, quick: 0 };
+  };
+
+  it('on equal scores, reversing the tax risk order changes the order within Tax', async () => {
     const rules = rulesWith((r) => {
+      tied(r);
       r.taxRiskOrder = [...r.taxRiskOrder].reverse();
     });
     const tax = groupDecisions(await books(), rules).filter((g) => g.tier === 'tax');
     expect(tax.map((g) => g.decisionIds[0])).toEqual(['D0167', 'D0166', 'D0168']);
   });
 
-  it('sorting Payments by count instead of money changes the order within Payments', async () => {
+  it('on equal scores, sorting Payments by count instead of money changes the order within Payments', async () => {
     const rules = rulesWith((r) => {
+      tied(r);
       r.sortWithinTier.payments = ['count'];
     });
     const payments = groupDecisions(await books(), rules).filter((g) => g.tier === 'payments');
@@ -187,7 +207,7 @@ describe('the order is data: the rules are a parameter', () => {
 });
 
 describe('unknown decision types', () => {
-  it('land in a generic group per type, after Payments and before Housekeeping', async () => {
+  it('land in a generic group per type, after Bookings and before Housekeeping', async () => {
     const b = await booksWith((data) => {
       data.decisions.push(unknownDecision('DX001', 'future_question'));
       data.decisions.push(unknownDecision('DX002', 'future_question'));
@@ -202,9 +222,11 @@ describe('unknown decision types', () => {
     ]);
     expect(unknown.every((g) => g.titleKey === 'group.generic.title')).toBe(true);
     expect(unknown.every((g) => g.params.decisionType === g.decisionType)).toBe(true);
-    const tiers = groups.map((g) => g.tier);
-    expect(tiers.lastIndexOf('payments')).toBeLessThan(tiers.indexOf('other'));
-    expect(tiers.lastIndexOf('other')).toBeLessThan(tiers.indexOf('housekeeping'));
+    // the housekeeping group holds a blocker and moves up, so look at the order without it
+    const tiers = groups.filter((g) => g.decisionType !== 'possible_duplicate_partner').map((g) => g.tier);
+    expect(tiers.lastIndexOf('payments')).toBeLessThan(tiers.indexOf('bookings'));
+    expect(tiers.lastIndexOf('bookings')).toBeLessThan(tiers.indexOf('other'));
+    expect(tiers.lastIndexOf('other')).toBeLessThan(tiers.indexOf('safe'));
     expect(unknown.every((g) => g.moneyAtStake.cents === null && g.moneyAtStake.reason !== null)).toBe(true);
   });
 });
@@ -243,7 +265,8 @@ describe('what each group carries', () => {
     expect(duplicate.moneyAtStake.currency).toBeNull();
     expect(duplicate.moneyAtStake.reason).toBe('moneyAtStake.none.masterDataOnly');
 
-    const zeroRated = groups[0];
+    // what the group has at stake is still the partner's invoice volume; the question's money at risk is the VAT (urgency.ts)
+    const zeroRated = groups.find((g) => g.taxRisk === 'zeroRatedNoVatId')!;
     expect(fromCents(zeroRated.moneyAtStake.cents!)).toBe('116086.71');
   });
 

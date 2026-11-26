@@ -1,19 +1,12 @@
 // F4 grouping and order: the engine's open questions become groups by root cause, ordered by
 // consequence according to the priority rules (see priority.ts). No text here: every group carries
 // string keys and params; the copy lives in the customer profile.
-import { sumCents, toCents } from '../data/money';
-import type { Decision, Invoice } from '../data/types';
-import {
-  currentVersion,
-  linkedInvoices,
-  partnerOf,
-  referencedInvoices,
-  referencedTransactions,
-  transactionExcess,
-  type Books,
-  type CentsAmount,
-} from './books';
+import { sumCents } from '../data/money';
+import type { Decision } from '../data/types';
+import { isZeroRated, partnerOf, referencedInvoices, type Books, type CentsAmount } from './books';
+import { measureDecision, type RecordAmounts } from './measure';
 import type { DecisionTypeRule, MoneyAtStakeMeasure, PriorityRules, SortKey, TaxRiskKind, TierId } from './priority';
+import { raiseBlockers, scoreGroups, type QuestionUrgency, type UrgencyLabel } from './urgency';
 
 /**
  * Money at stake for a group, computed from its linked records. `cents` is in the base currency;
@@ -51,7 +44,16 @@ export interface DecisionGroup {
   whyKey: string;
   /** Values for the copy: always `count` and `decisionType`; `partnerId`, `description` where they apply. */
   params: GroupParams;
+  /** The label of the group's most urgent question. */
+  label: UrgencyLabel;
+  /** The highest score among the group's questions. */
+  topScore: number;
+  /** The group's questions with their scores, most urgent first. */
+  questions: QuestionUrgency[];
 }
+
+/** A group before its questions are scored. */
+type UnscoredGroup = Omit<DecisionGroup, 'label' | 'topScore' | 'questions'>;
 
 interface Draft {
   id: string;
@@ -62,8 +64,52 @@ interface Draft {
   decisions: Decision[];
 }
 
-/** Groups and orders the open decisions according to the rules. */
+/**
+ * Groups and orders the open decisions according to the rules: by tier, then by the highest urgency
+ * score in the group. A group that holds a question others wait for moves up to just before the first
+ * group with a question waiting for it, so the order never puts a question above what it waits for.
+ */
 export function groupDecisions(books: Books, rules: PriorityRules): DecisionGroup[] {
+  return arrange(books, rules).groups;
+}
+
+/**
+ * Every open question with its urgency score, label, factors and reasons, in the order the screen
+ * shows them: group by group, most urgent question first in each group. One entry per decision.
+ */
+export function scoreQuestions(books: Books, rules: PriorityRules): QuestionUrgency[] {
+  return arrange(books, rules).groups.flatMap((group) => group.questions);
+}
+
+function arrange(books: Books, rules: PriorityRules): { groups: DecisionGroup[] } {
+  const unscored = buildGroups(books, rules);
+  const scores = scoreGroups(books, rules, unscored);
+  const scored: DecisionGroup[] = unscored.map((group) => {
+    const questions = group.decisionIds.map((id) => scores.get(id)!).sort((a, b) => b.score - a.score || compareIds(a.decisionId, b.decisionId));
+    const within = questions.flatMap((q) => q.blockedBy.map((blocker): [string, string] => [blocker, q.decisionId]));
+    const ordered = raiseBlockers(questions, (q) => q.decisionId, within);
+    const top = questions[0];
+    return { ...group, label: top.label, topScore: top.score, questions: ordered };
+  });
+
+  const groupOf = new Map(scored.flatMap((g) => g.decisionIds.map((id) => [id, g.id] as const)));
+  const across = scored.flatMap((g) =>
+    g.questions.flatMap((q) =>
+      q.blockedBy.flatMap((blocker): [string, string][] => {
+        const first = groupOf.get(blocker);
+        return first === undefined || first === g.id ? [] : [[first, g.id]];
+      }),
+    ),
+  );
+  const ordered = raiseBlockers(sortGroups(scored, rules), (g) => g.id, across);
+  return { groups: ordered.map((group, index) => ({ ...group, rank: index + 1 })) };
+}
+
+function compareIds(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function buildGroups(books: Books, rules: PriorityRules): UnscoredGroup[] {
   const drafts = new Map<string, Draft>();
   for (const decision of books.decisions) {
     const rule = rules.decisionTypes[decision.type];
@@ -81,8 +127,7 @@ export function groupDecisions(books: Books, rules: PriorityRules): DecisionGrou
     drafts.set(id, draft);
   }
 
-  const groups = [...drafts.values()].map((draft) => toGroup(books, draft, rules));
-  return sortGroups(groups, rules).map((group, index) => ({ ...group, rank: index + 1 }));
+  return [...drafts.values()].map((draft) => toGroup(books, draft, rules));
 }
 
 // ---- grouping -----------------------------------------------------------------------------------
@@ -111,7 +156,7 @@ function groupKey(
   }
 }
 
-function toGroup(books: Books, draft: Draft, rules: PriorityRules): DecisionGroup {
+function toGroup(books: Books, draft: Draft, rules: PriorityRules): UnscoredGroup {
   const { decisions, rule } = draft;
   const taxRisk = rule ? taxRiskOf(books, draft, rules) : null;
   const kind = rule === undefined ? 'generic' : (taxRisk ?? camel(draft.decisionType));
@@ -165,10 +210,6 @@ function vatIdRiskOf(books: Books, partnerId: string | undefined): TaxRiskKind {
   return 'malformedVatIdOther';
 }
 
-function isZeroRated(invoice: Invoice): boolean {
-  return invoice.original.vat_rate_percent === 0 && toCents(invoice.original.vat.amount) === 0;
-}
-
 function camel(type: string): string {
   return type.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 }
@@ -204,9 +245,6 @@ export function groupStringKeys(rules: PriorityRules): string[] {
 
 // ---- money at stake -----------------------------------------------------------------------------
 
-/** Amounts per record, keyed by record so a record shared by two decisions counts once. */
-type RecordAmounts = Map<string, CentsAmount>;
-
 function moneyAtStake(books: Books, decisions: Decision[], measure: MoneyAtStakeMeasure): MoneyAtStake {
   if (measure === 'none') {
     return { cents: null, currency: null, otherCurrencies: [], reason: 'moneyAtStake.none.masterDataOnly' satisfies MoneyReasonKey };
@@ -233,55 +271,6 @@ function moneyAtStake(books: Books, decisions: Decision[], measure: MoneyAtStake
     return { cents: null, currency: null, otherCurrencies, reason };
   }
   return { cents: sumCents(base), currency: books.baseCurrency, otherCurrencies, reason: null };
-}
-
-function measureDecision(books: Books, decision: Decision, measure: MoneyAtStakeMeasure): RecordAmounts {
-  const out: RecordAmounts = new Map();
-  const abs = (cents: number) => Math.abs(cents);
-  switch (measure) {
-    case 'bookedNet':
-      for (const i of referencedInvoices(books, decision)) {
-        out.set(`invoice:${i.id}`, { cents: abs(toCents(i.booked.net.amount)), currency: i.booked.net.currency });
-      }
-      break;
-    case 'exportGrossDifference':
-      for (const i of referencedInvoices(books, decision)) {
-        const version = currentVersion(i);
-        if (!version || version.gross_in_export.currency !== i.original.gross.currency) continue;
-        const difference = toCents(version.gross_in_export.amount) - toCents(i.original.gross.amount);
-        out.set(`invoice:${i.id}`, { cents: abs(difference), currency: i.original.gross.currency });
-      }
-      break;
-    case 'transactionExcess':
-      for (const t of referencedTransactions(books, decision)) {
-        const excess = transactionExcess(books, t.id);
-        if (excess !== undefined) out.set(`transaction:${t.id}`, excess);
-      }
-      break;
-    case 'transactionAmount':
-      for (const t of referencedTransactions(books, decision)) {
-        out.set(`transaction:${t.id}`, { cents: abs(toCents(t.amount.amount)), currency: t.amount.currency });
-      }
-      break;
-    case 'partnerInvoiceVolume': {
-      const partnerId = partnerOf(books, decision);
-      for (const i of partnerId === undefined ? [] : (books.invoicesByPartner.get(partnerId) ?? [])) {
-        out.set(`invoice:${i.id}`, { cents: abs(toCents(i.booked.gross.amount)), currency: i.booked.gross.currency });
-      }
-      break;
-    }
-    case 'linkedRecords':
-      for (const i of linkedInvoices(books, decision)) {
-        out.set(`invoice:${i.id}`, { cents: abs(toCents(i.booked.gross.amount)), currency: i.booked.gross.currency });
-      }
-      for (const t of referencedTransactions(books, decision)) {
-        out.set(`transaction:${t.id}`, { cents: abs(toCents(t.amount.amount)), currency: t.amount.currency });
-      }
-      break;
-    case 'none':
-      break;
-  }
-  return out;
 }
 
 // ---- order --------------------------------------------------------------------------------------
@@ -313,6 +302,7 @@ function sortGroups(groups: DecisionGroup[], rules: PriorityRules): DecisionGrou
   return [...groups].sort((a, b) => {
     const byTier = tierIndex(a.tier) - tierIndex(b.tier);
     if (byTier !== 0) return byTier;
+    if (a.topScore !== b.topScore) return b.topScore - a.topScore;
     for (const key of rules.sortWithinTier[a.tier] ?? rules.defaultSort) {
       const result = compareBy(key, a, b);
       if (result !== 0) return result;

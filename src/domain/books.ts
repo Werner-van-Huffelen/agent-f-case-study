@@ -202,6 +202,11 @@ export function partnerOf(books: Books, decision: Decision): string | undefined 
   return referencedPartners(books, decision)[0] ?? linkedInvoices(books, decision)[0]?.partner_id;
 }
 
+/** A supply charged no VAT at all: a 0 % rate and no VAT amount. */
+export function isZeroRated(invoice: Invoice): boolean {
+  return invoice.original.vat_rate_percent === 0 && toCents(invoice.original.vat.amount) === 0;
+}
+
 /**
  * Countries the books treat as domestic: those of partners whose receivables carry VAT. Derived from
  * the data, so no country is assumed.
