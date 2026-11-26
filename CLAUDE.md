@@ -43,11 +43,15 @@ Don't change the PRD, the customer document or the decision log. If you think on
 - Werner decides the UI and UX patterns; your brief lists the ones for your work. Build to them. Don't introduce a new pattern; if you think one is needed, propose it in your report.
 - You write the copy, in the profile's string table, in the voice of `docs/customer-document.md`: plain language for the finance lead, accounting terms for the tax advisor, calm and specific. Werner reviews all of it.
 
-**Plain language (Werner, 27 Nov)**
-- Write for someone with no financial background: they should understand at least 90 % of every screen without help. Werner is the test reader.
-- Say what it means for them, not the accounting term: "money customers still owe you" (not "open receivables"), "bills you still have to pay" (not "payables"), "sold tax-free to an EU customer" (not "zero-rated intra-community supply"), "where this number comes from" (not "lineage"), "the bookings behind it" (not "postings"), "your list of accounts" (not "chart of accounts" or "SKR04").
-- A term that can't be avoided gets a one-line explanation on hover or tap, from a glossary in the profile's strings.
-- The tax advisor's view keeps the accounting terms (account numbers, debit and credit, SKR04): it's written for an accountant.
+**Clear, natural sentences (Werner, 27 Nov)**
+- Use the standard finance terms the users know: receivables, payables, credit note, VAT id, invoice, booking, account. Don't replace them with homemade paraphrases (this replaces the plain-language rule of earlier the same day).
+- Write the way a good colleague would say it out loud: full, ordinary sentences with a clear subject and verb. No telegraphic fragments, no riddles split by semicolons, no vague "we" or "it".
+- Lead with what the reader needs to know or do, then the reason. Concrete beats abstract: name the number, the customer, the invoice.
+- Examples Werner flagged, and how they should read:
+  - "Money went back and we can't tell which credit note it settles" → "8 refunds have no matching credit note. Choose the credit note each one belongs to."
+  - "Until each is matched, what you owe and what is owed to you is off." → "Your receivables and payables stay incorrect until these payments are matched."
+  - "Answers only from your books. It suggests; only you decide." → "The guide only uses your own data. It makes suggestions, but you make the decisions."
+- Read every string aloud before keeping it. If it sounds odd spoken, rewrite it.
 
 **Less text, clear hierarchy (Werner, 26 Nov)**
 - One job per screen. The top of the screen says what that job is in a title and one line, with the one action that does it. Everything else supports it or waits.
