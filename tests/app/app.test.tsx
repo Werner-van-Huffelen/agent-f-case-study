@@ -122,7 +122,7 @@ describe('the shell', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull());
     expect(savedOf(storage).guideOpen).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Ask the guide about your books' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
     expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
   });
 

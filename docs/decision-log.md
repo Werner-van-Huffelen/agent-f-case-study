@@ -99,6 +99,7 @@ Every decision on this project, newest at the bottom. It feeds the agent log and
 | 80 | 26 Nov | Werner | Remove the company name from the breadcrumb. | The breadcrumb started with "Nordlicht Werkzeuge GmbH >". | The company already sits under the logo in the sidebar. | The breadcrumb now starts at the current view. |
 | 81 | 26 Nov | Werner | The guide button moves to the top right, with a descriptive label. | "Guide" in the sidebar footer: not a good call to action. | | Top bar, next to search: "Ask the guide about your books" with a question icon; "Close the guide" while it's open. |
 | 82 | 26 Nov | Werner | Try the guide button with background and foreground swapped. | The black outline (secondary) style. | To see how it looks. | Now the filled off-black primary with cream text. On trial; easy to switch back. |
+| 83 | 26 Nov | Werner | The guide button reads "Ask your guide". | "Ask the guide about your books" (#81). | | Changed in both profiles' strings; "Close the guide" while it's open stays. |
 
 ---
 

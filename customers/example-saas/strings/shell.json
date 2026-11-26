@@ -48,7 +48,7 @@
     "shell.placeholder.decisions.progress": "{done} of {total} questions answered so far",
     "shell.placeholder.readonly": "Your role can read the questions and the answers. It can't answer them.",
     "shell.brand.logoAlt": "Agent F",
-    "shell.guide.open": "Ask the guide about your books",
+    "shell.guide.open": "Ask your guide",
     "shell.guide.close": "Close the guide"
   }
 }
