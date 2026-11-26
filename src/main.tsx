@@ -1,6 +1,7 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
+import '@fontsource/anton';
 import './styles/global.css';
 
 // The component gallery is a development tool: the dynamic import sits behind a constant condition,

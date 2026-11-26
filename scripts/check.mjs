@@ -32,8 +32,8 @@ const COLOUR = /#[0-9a-fA-F]{3,8}\b|rgba?\(\s*\d|hsla?\(\s*\d/g;
 const rules = [
   {
     id: 'colour-css',
-    name: 'No colour values in CSS outside src/styles/colors.css (use the CSS variables)',
-    files: src.filter((f) => f.endsWith('.css') && !f.endsWith('/styles/colors.css')),
+    name: 'No colour values in CSS outside src/styles/colors.css and theme.css (use the CSS variables)',
+    files: src.filter((f) => f.endsWith('.css') && !/\/styles\/(colors|theme)\.css$/.test(f)),
     test: COLOUR,
   },
   {

@@ -12,9 +12,9 @@
   border: none;
   cursor: pointer;
   font-family: var(--ds-font-sans);
-  font-weight: 600;
+  font-weight: 500;
   font-style: normal;
-  letter-spacing: 0;
+  letter-spacing: 0.5px;
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -23,8 +23,15 @@
     color 150ms ease,
     box-shadow 150ms ease;
   box-sizing: border-box;
-  border-radius: 4px;
+  border-radius: 6px;
   outline: none;
+}
+
+/* Agent F style: filled buttons are uppercase with a little tracking; link buttons stay in sentence case. */
+.ds-btn--primary,
+.ds-btn--secondary,
+.ds-btn--brand {
+  text-transform: uppercase;
 }
 
 /* --- Sizes (with text) --- */
@@ -200,11 +207,8 @@
    ========================================================================== */
 .ds-btn--primary {
   background-color: var(--ds-primary);
-  color: var(--ds-white);
-  box-shadow:
-    0 1px 2px 0 var(--ds-c-0a0d12-a050),
-    inset 0 0 0 1px var(--ds-c-0a0d12-a180),
-    inset 0 -2px 0 0 var(--ds-c-0a0d12-a050);
+  color: var(--ds-cream);
+  box-shadow: none;
 }
 
 .ds-btn--primary:hover {
@@ -221,16 +225,16 @@
    Hover: var(--ds-neutral-200)
    ========================================================================== */
 .ds-btn--secondary {
-  background-color: var(--ds-neutral-100);
+  background-color: var(--ds-cream);
   color: var(--ds-primary);
 }
 
 .ds-btn--secondary:hover {
-  background-color: var(--ds-neutral-200);
+  background-color: var(--ds-sand);
 }
 
 .ds-btn--secondary:focus-visible {
-  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-neutral-100);
+  box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary);
 }
 
 /* ==========================================================================

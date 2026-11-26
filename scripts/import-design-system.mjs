@@ -147,6 +147,7 @@ const cssImports = kept
   .join('\n');
 writeFileSync(join(root, 'src/styles/global.css'), `/* Global styles: colour variables first, then the component styles. */
 @import './colors.css';
+@import './theme.css';
 ${cssImports}
 
 *,
