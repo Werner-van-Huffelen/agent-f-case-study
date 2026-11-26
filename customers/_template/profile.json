@@ -1,0 +1,80 @@
+{
+  "id": "new-customer",
+  "displayName": "Company name as it should appear",
+  "locale": "de-DE",
+  "language": "en",
+  "chartOfAccounts": "SKR04",
+  "brand": {
+    "accent": "#4a5568",
+    "accentLight": "#718096",
+    "accentDark": "#2d3748"
+  },
+  "roles": {
+    "finance_lead": {
+      "nameKey": "role.finance_lead.name",
+      "descriptionKey": "role.finance_lead.description",
+      "permissions": {
+        "canDecide": true,
+        "canSignOff": true,
+        "canSeeBankDetails": true,
+        "canSeeContactDetails": true,
+        "view": "full"
+      }
+    },
+    "tax_advisor": {
+      "nameKey": "role.tax_advisor.name",
+      "descriptionKey": "role.tax_advisor.description",
+      "permissions": {
+        "canDecide": false,
+        "canSignOff": false,
+        "canSeeBankDetails": false,
+        "canSeeContactDetails": false,
+        "view": "books"
+      }
+    },
+    "owner": {
+      "nameKey": "role.owner.name",
+      "descriptionKey": "role.owner.description",
+      "permissions": {
+        "canDecide": false,
+        "canSignOff": false,
+        "canSeeBankDetails": false,
+        "canSeeContactDetails": false,
+        "view": "overview"
+      }
+    }
+  },
+  "priorities": {
+    "tierOrder": ["tax", "bookings", "payments", "housekeeping", "safe"],
+    "taxRiskOrder": ["zeroRatedNoVatId", "missingCountry", "malformedVatIdDomestic"],
+    "sortWithinTier": "moneyAtStake"
+  },
+  "vocabulary": {
+    "customer": "customer",
+    "supplier": "supplier",
+    "invoice": "invoice"
+  },
+  "strings": {
+    "en": {
+      "role.finance_lead.name": "Finance lead",
+      "role.finance_lead.description": "Sees everything and makes the decisions.",
+      "role.tax_advisor.name": "Tax advisor",
+      "role.tax_advisor.description": "Reads the books and traces any figure to its source. Can't change anything, and doesn't see bank or contact details.",
+      "role.owner.name": "Managing director",
+      "role.owner.description": "Sees the overview: did the move work, and does anything need you.",
+
+      "onboarding.step0.title": "Welcome",
+      "onboarding.step1.title": "Watch your books arrive",
+      "onboarding.step2.title": "Understand what happened",
+      "onboarding.step3.title": "Decide what only you can decide",
+      "onboarding.step4.title": "See where a number came from",
+      "onboarding.step5.title": "Hand it over",
+
+      "sidebar.section.home": "Your books",
+      "sidebar.section.decisions": "Decisions",
+      "sidebar.section.found": "Found while checking",
+      "sidebar.section.rules": "Rules",
+      "sidebar.section.people": "People"
+    }
+  }
+}
