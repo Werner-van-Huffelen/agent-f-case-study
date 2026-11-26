@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppShell, Avatar, Breadcrumb, Button, CommandPalette, Icon, SidebarNavigation, useCommandPaletteShortcut } from '../components';
+import { AppShell, Breadcrumb, Button, CommandPalette, Icon, SidebarNavigation, useCommandPaletteShortcut } from '../components';
 import type { NavItem } from '../components';
 import { useProfile, useT } from '../profile';
 import agentFLogo from './assets/agent-f-logo.png';
@@ -8,9 +8,10 @@ import { useApp, usePermissions } from './AppState';
 import { useExtraBreadcrumbs } from './Breadcrumb';
 import { useNavigator } from './Navigation';
 import { NotAvailable } from './NotAvailable';
+import { RoleSwitcher } from './RoleSwitcher';
 import { ProfileNoticeAlert } from './ProfileNoticeAlert';
 import { SCREENS } from './screens';
-import { VIEW_TITLE_KEYS, hasString, initialsOf, roleIdToWords } from './titles';
+import { VIEW_TITLE_KEYS, hasString, roleIdToWords } from './titles';
 import { canOpenView, stepOfView, stepsFor, viewOfStep } from './views';
 import type { View } from './views';
 import { GuidePanel } from '../screens/guide';
@@ -31,8 +32,6 @@ export function Shell() {
   useCommandPaletteShortcut(() => setPaletteOpen((open) => !open));
 
   const roleView = permissions.view;
-  const definition = state.role !== null && Object.prototype.hasOwnProperty.call(profile.roles, state.role) ? profile.roles[state.role] : undefined;
-  const roleName = definition ? t(definition.nameKey) : roleIdToWords(state.role ?? '');
   const viewTitle = t(VIEW_TITLE_KEYS[view]);
 
   // Being on a screen means having reached its step.
@@ -153,14 +152,8 @@ export function Shell() {
             }
             footer={
               <div className="ds-app__sidebar-footer">
-                <span className="ds-app__who">
-                  <Avatar size="sm" initials={initialsOf(roleName)} />
-                  <span className="ds-app__who-name">{roleName}</span>
-                </span>
+                <RoleSwitcher />
                 <div className="ds-app__sidebar-links">
-                  <Button hierarchy="link-gray" size="sm" onClick={() => go('welcome')}>
-                    {t('shell.switchRole')}
-                  </Button>
                   <Button hierarchy="link-gray" size="sm" onClick={restart}>
                     {t('shell.restart')}
                   </Button>

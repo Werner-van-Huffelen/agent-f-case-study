@@ -38,3 +38,32 @@
 /* The role and its actions, at the bottom of the sidebar (Werner, 26 Nov). */
 .ds-app__sidebar-footer { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .ds-app__sidebar-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+
+/* Role switcher: the current role at the bottom of the sidebar opens an overlay with the other roles. */
+.ds-app__role { position: relative; width: 100%; }
+.ds-app__role-button {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 6px; border: none; border-radius: 8px; background: transparent;
+  font: inherit; color: var(--ds-primary); cursor: pointer; text-align: left;
+}
+.ds-app__role-button:hover { background-color: var(--ds-neutral-50); }
+.ds-app__role-button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary); }
+.ds-app__role-button .ds-app__who-name { flex: 1; min-width: 0; }
+.ds-app__role-menu {
+  position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 20;
+  width: 100%; padding: 6px; box-sizing: border-box;
+  border: 1px solid var(--ds-neutral-200); border-radius: 12px;
+  background-color: var(--ds-surface);
+  box-shadow: 0 8px 24px var(--ds-c-0a0d12-a080);
+}
+.ds-app__role-menu-title { margin: 4px 8px 6px; font-size: 12px; line-height: 18px; color: var(--ds-c-7f7f79); }
+.ds-app__role-option {
+  display: flex; align-items: flex-start; gap: 10px; width: 100%;
+  padding: 8px; border: none; border-radius: 8px; background: transparent;
+  font: inherit; color: var(--ds-primary); cursor: pointer; text-align: left;
+}
+.ds-app__role-option:hover, .ds-app__role-option:focus-visible { outline: none; background-color: var(--ds-neutral-50); }
+.ds-app__role-option[aria-checked='true'] { background-color: var(--ds-neutral-50); }
+.ds-app__role-option-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ds-app__role-option-name { font-size: 14px; line-height: 20px; font-weight: 500; }
+.ds-app__role-option-description { font-size: 12px; line-height: 18px; color: var(--ds-c-61615b); }

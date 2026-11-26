@@ -126,15 +126,18 @@ describe('the shell', () => {
     expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
   });
 
-  it('switches role from the sidebar in two clicks and keeps the progress', async () => {
+  it('switches role from an overlay on the role in the sidebar, in two clicks, and keeps the progress', async () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2], step: 2 });
     goTo('#/home');
     await renderApp({ storage });
-    fireEvent.click(await button('Switch role'));
-    fireEvent.click(await button(/^Tax advisor/));
-    // The tax advisor's steps are 1, 2 and 4: the next one left is the books.
-    expect(await screen.findByRole('heading', { level: 1, name: 'Books' })).toBeTruthy();
-    expect(savedOf(storage)).toMatchObject({ role: 'tax_advisor', completed: [0, 1, 2] });
+    // The role at the bottom of the sidebar opens an overlay with every role.
+    fireEvent.click(await button(/switch role/));
+    expect(screen.getByRole('menu', { name: 'Switch role' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Tax advisor/ }));
+    expect(screen.queryByRole('menu', { name: 'Switch role' })).toBeNull();
+    // The tax advisor can see home too, so the view stays.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your books' })).toBeTruthy();
+    await waitFor(() => expect(savedOf(storage)).toMatchObject({ role: 'tax_advisor', completed: [0, 1, 2] }));
     expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('Tax advisor')).toBeTruthy();
   });
 
@@ -384,5 +387,20 @@ describe('the breadcrumb slot', () => {
       </BreadcrumbSlotProvider>,
     );
     await waitFor(() => expect(screen.getByTestId('trail').textContent).toBe(''));
+  });
+});
+
+describe('the role switcher', () => {
+  it('closes with Escape and sends a role that cannot see the view to where it picks up', async () => {
+    const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2, 3], step: 3 });
+    goTo('#/decisions');
+    await renderApp({ storage });
+    fireEvent.click(await button(/switch role/));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu', { name: 'Switch role' })).toBeNull();
+    fireEvent.click(await button(/switch role/));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Managing director/ }));
+    // The managing director only sees welcome and home.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your books' })).toBeTruthy();
   });
 });

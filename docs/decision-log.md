@@ -100,6 +100,7 @@ Every decision on this project, newest at the bottom. It feeds the agent log and
 | 81 | 26 Nov | Werner | The guide button moves to the top right, with a descriptive label. | "Guide" in the sidebar footer: not a good call to action. | | Top bar, next to search: "Ask the guide about your books" with a question icon; "Close the guide" while it's open. |
 | 82 | 26 Nov | Werner | Try the guide button with background and foreground swapped. | The black outline (secondary) style. | To see how it looks. | Now the filled off-black primary with cream text. On trial; easy to switch back. |
 | 83 | 26 Nov | Werner | The guide button reads "Ask your guide". | "Ask the guide about your books" (#81). | | Changed in both profiles' strings; "Close the guide" while it's open stays. |
+| 84 | 26 Nov | Werner | Clicking the role at the bottom of the sidebar opens an overlay to pick any other role. | A "Switch role" link that went back to the welcome screen. | | `RoleSwitcher`: a menu above the role, as wide as the sidebar, with every role from the engine's users, its description and a check on the current one. Arrow keys, Escape and a click outside close it; focus returns to the role. The view stays if the new role can see it, otherwise it goes to where that role picks up. Progress is kept. Two app tests. |
 
 ---
 
