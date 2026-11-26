@@ -7,7 +7,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     {
       children,
       size = 'md',
-      hierarchy = 'brand',
+      hierarchy = 'primary',
       iconOnly = false,
       iconLeading,
       iconTrailing,
@@ -97,13 +97,12 @@ function getHierarchyClasses(hierarchy: ButtonProps['hierarchy'], isDisabled: bo
   if (isDisabled) return '';
   const map: Record<string, string> = {
     cta: 'ds-btn--cta',
-    brand: 'ds-btn--brand',
     primary: 'ds-btn--primary',
     secondary: 'ds-btn--secondary',
     'link-color': 'ds-btn--link-color',
     'link-gray': 'ds-btn--link-gray',
   };
-  return map[hierarchy || 'brand'] || '';
+  return map[hierarchy || 'primary'] || '';
 }
 
 function getStateClasses(isDisabled: boolean): string {

@@ -30,8 +30,7 @@
 /* Agent F style: filled buttons are uppercase with a little tracking; link buttons stay in sentence case. */
 .ds-btn--cta,
 .ds-btn--primary,
-.ds-btn--secondary,
-.ds-btn--brand {
+.ds-btn--secondary {
   text-transform: uppercase;
 }
 
@@ -163,71 +162,6 @@
 }
 
 /* ==========================================================================
-   HIERARCHY: Brand
-   Default: gradient fill (Brand color), dark text
-   Figma uses multiple gradient fills — approximated with brand amber/gold
-   ========================================================================== */
-.ds-btn--brand {
-  position: relative;
-  background: linear-gradient(
-    90deg,
-    var(--ds-c-aaaa00-a024) 0%,
-    var(--ds-c-f4dd00-a086) 15.385%,
-    var(--ds-c-ff9101-a290) 45.673%,
-    var(--ds-c-ff0008-a141) 69.712%,
-    var(--ds-c-ff0000-a012) 100%
-  );
-  color: var(--ds-neutral-950);
-  border: 2px solid transparent;
-  background-clip: padding-box;
-  box-shadow: inset 0 0 7px 1px var(--ds-c-ff2000-a030);
-}
-
-/* Gradient border via ::before */
-.ds-btn--brand::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(
-    90deg,
-    var(--ds-c-aaaa00-a024) 0%,
-    var(--ds-c-f4dd00-a086) 15.385%,
-    var(--ds-c-ff9101-a290) 45.673%,
-    var(--ds-c-ff0008-a141) 69.712%,
-    var(--ds-c-ff0000-a012) 100%
-  );
-}
-
-.ds-btn--brand:hover {
-  background: linear-gradient(
-    90deg,
-    var(--ds-c-aaaa00-a024) 0%,
-    var(--ds-c-f4dd00-a086) 15.385%,
-    var(--ds-c-ff8b00-a396) 45.673%,
-    var(--ds-c-f80004-a259) 69.712%,
-    var(--ds-c-ff0000-a012) 100%
-  );
-}
-
-.ds-btn--brand:hover::before {
-  background: linear-gradient(
-    90deg,
-    var(--ds-c-aaaa00-a024) 0%,
-    var(--ds-c-f4dd00-a086) 15.385%,
-    var(--ds-c-ff8b00-a396) 45.673%,
-    var(--ds-c-f80004-a259) 69.712%,
-    var(--ds-c-ff0000-a012) 100%
-  );
-}
-
-.ds-btn--brand:focus-visible {
-  border-color: transparent;
-  box-shadow: inset 0 0 7px 1px var(--ds-c-ff2000-a030);
-}
-
-/* ==========================================================================
    HIERARCHY: Primary
    Default: var(--ds-primary) fill, white text
    Hover: var(--ds-primary-hover)
@@ -300,18 +234,11 @@
 
 /* ==========================================================================
    STATE: Disabled
-   Brand disabled: var(--ds-neutral-100) fill, var(--ds-neutral-200) stroke
    Primary/Secondary disabled: var(--ds-neutral-50) fill
    ========================================================================== */
 .ds-btn--state-disabled {
   cursor: not-allowed;
   opacity: 1;
-}
-
-.ds-btn--brand.ds-btn--state-disabled {
-  background: var(--ds-neutral-100);
-  color: var(--ds-neutral-300);
-  border: 1px solid var(--ds-neutral-200);
 }
 
 .ds-btn--primary.ds-btn--state-disabled {

@@ -72,6 +72,7 @@ Every decision on this project, newest at the bottom. It feeds the agent log and
 | 53 | 26 Nov | Werner | Components hug their content; they shouldn't fill their container. | The gallery stretched buttons, button groups and badges to the full cell width. | | The cause was the gallery layout (flex columns stretch by default), not the components. Gallery cells now hug; only fields, selects, date pickers and tables fill. Rule added to `CLAUDE.md` for the screens. |
 | 54 | 26 Nov | Werner | Use Agent F's coral "Get custom demo" button as the product's CTA, after checking its accessibility. | | | Check: white on coral is 2.48:1 and fails WCAG AA even for large text (needs 3:1). Built as a new `cta` button with off-black text instead: 7.77:1, and 6.40:1 on the hover shade (AAA). Off-black focus ring, because coral against the off-white canvas is 2.35:1. One per screen; rule in `CLAUDE.md`. |
 | 55 | 26 Nov | Werner | Alert backgrounds: a light hue of their signal colour. | Warm off-white, the side effect of the theme (C12). | | `color-mix` of the signal colour (8 %) with white, so a profile's colours carry through. Alerts and loading skeletons fill their container; everything else hugs (#53). |
+| 56 | 26 Nov | Werner | Remove the brand button (the gradient one). | The design system's default button hierarchy, `brand`. | | `brand` is gone from Button's types, classes and the gallery; `primary` is now the default. The cream secondary, coral CTA and off-black primary remain. |
 
 ---
 

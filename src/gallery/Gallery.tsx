@@ -298,7 +298,7 @@ export function Gallery() {
           </p>
         </Section>
         <Section title="Button hierarchies">
-          {(['cta', 'brand', 'primary', 'secondary', 'link-color', 'link-gray'] as const).map((h) => (
+          {(['cta', 'primary', 'secondary', 'link-color', 'link-gray'] as const).map((h) => (
             <Variant key={h} label={h}>
               <Button hierarchy={h}>Confirm</Button>
             </Variant>
