@@ -46,7 +46,7 @@ export function RoleSwitcher() {
         buttonRef.current?.focus();
       }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])];
+        const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"], [role="menuitem"]') ?? [])];
         const index = items.indexOf(document.activeElement as HTMLButtonElement);
         const next = event.key === 'ArrowDown' ? (index + 1) % items.length : (index - 1 + items.length) % items.length;
         items[next]?.focus();
@@ -64,6 +64,12 @@ export function RoleSwitcher() {
       document.removeEventListener('mousedown', onPointer);
     };
   }, [open]);
+
+  const restart = () => {
+    setOpen(false);
+    actions.reset();
+    go('welcome');
+  };
 
   const pick = (roleId: string) => {
     setOpen(false);
@@ -87,7 +93,10 @@ export function RoleSwitcher() {
         onClick={() => setOpen((value) => !value)}
       >
         <Avatar size="sm" initials={initialsOf(nameOf(current))} />
-        <span className="ds-app__who-name">{nameOf(current)}</span>
+        <span className="ds-app__role-button-text">
+          <span className="ds-app__who-name">{nameOf(current)}</span>
+          <span className="ds-app__role-hint">{t('shell.role.hint')}</span>
+        </span>
         <Icon name="chevron-selector-vertical" size={16} />
       </button>
       {open && (
@@ -110,6 +119,10 @@ export function RoleSwitcher() {
               {roleId === current && <Icon name="check" size={16} />}
             </button>
           ))}
+          <hr className="ds-app__role-divider" />
+          <button type="button" role="menuitem" className="ds-app__role-option ds-app__role-option--action" onClick={restart}>
+            {t('shell.restart')}
+          </button>
         </div>
       )}
     </div>

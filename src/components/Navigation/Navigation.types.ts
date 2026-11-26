@@ -12,6 +12,8 @@ export interface NavItem {
   children?: NavItem[];
   /** When true, render a horizontal divider immediately before this item */
   divider?: boolean;
+  /** Heading of the section this item belongs to. Consecutive items with the same section share one heading and one labelled group. */
+  section?: string;
 }
 
 /* ---- Nav Item Button (1165:736) ---- */

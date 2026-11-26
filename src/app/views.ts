@@ -1,7 +1,7 @@
 import type { RoleView } from '../profile';
 
 /** The screens. `welcome` is step 0 and is shown without the shell. */
-export const VIEWS = ['welcome', 'arrival', 'home', 'decisions', 'books', 'handover'] as const;
+export const VIEWS = ['welcome', 'arrival', 'home', 'decisions', 'books', 'handover', 'bank', 'accounts', 'customers', 'suppliers', 'vat'] as const;
 export type View = (typeof VIEWS)[number];
 
 export const isView = (value: unknown): value is View => typeof value === 'string' && (VIEWS as readonly string[]).includes(value);
@@ -14,6 +14,7 @@ export const STEP_VIEWS: readonly View[] = ['welcome', 'arrival', 'home', 'decis
 export const LAST_STEP = STEP_VIEWS.length - 1;
 
 export const viewOfStep = (step: number): View => STEP_VIEWS[Math.min(Math.max(step, 0), LAST_STEP)];
+/** The step a screen belongs to, or -1 for a screen outside the onboarding. */
 export const stepOfView = (view: View): number => STEP_VIEWS.indexOf(view);
 
 /**
@@ -42,7 +43,7 @@ export function nextStep(step: number, roleView: RoleView): number | null {
 
 const VIEW_ACCESS: Record<RoleView, readonly View[]> = {
   full: VIEWS,
-  books: ['welcome', 'arrival', 'home', 'decisions', 'books', 'handover'],
+  books: VIEWS,
   overview: ['welcome', 'home'],
 };
 

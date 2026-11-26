@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppShell, Breadcrumb, Button, CommandPalette, Icon, SidebarNavigation, useCommandPaletteShortcut } from '../components';
 import type { NavItem } from '../components';
-import { useProfile, useT } from '../profile';
+import { useT } from '../profile';
 import agentFLogo from './assets/agent-f-logo.png';
 import { useAppData, useOpenCounts } from './AppData';
 import { useApp, usePermissions } from './AppState';
@@ -11,7 +11,7 @@ import { NotAvailable } from './NotAvailable';
 import { RoleSwitcher } from './RoleSwitcher';
 import { ProfileNoticeAlert } from './ProfileNoticeAlert';
 import { SCREENS } from './screens';
-import { VIEW_TITLE_KEYS, hasString, roleIdToWords } from './titles';
+import { VIEW_TITLE_KEYS } from './titles';
 import { canOpenView, stepOfView, stepsFor, viewOfStep } from './views';
 import type { View } from './views';
 import { GuidePanel } from '../screens/guide';
@@ -20,7 +20,6 @@ import { LineagePanel } from '../screens/lineage';
 /** The product frame around every screen but the welcome: sidebar, top bar, the screen and the right-hand panel. */
 export function Shell() {
   const t = useT();
-  const profile = useProfile();
   const { company, groups } = useAppData();
   const { state, actions } = useApp();
   const permissions = usePermissions();
@@ -37,7 +36,8 @@ export function Shell() {
   // Being on a screen means having reached its step.
   const { reachStep } = actions;
   useEffect(() => {
-    reachStep(stepOfView(view));
+    const step = stepOfView(view);
+    if (step >= 0) reachStep(step);
   }, [view, reachStep]);
 
   // The page's title follows the screen, and focus moves to the content when the screen changes.
@@ -53,47 +53,39 @@ export function Shell() {
     document.querySelector<HTMLElement>('main')?.focus();
   }, [view, groupId]);
 
-  const tierLabel = (tier: string) => (hasString(profile, `shell.tier.${tier}`) ? t(`shell.tier.${tier}`) : roleIdToWords(tier));
+  const doNow = useMemo(() => {
+    let count = 0;
+    for (const group of groups) for (const question of group.questions) if (question.label === 'doNow' && !(question.decisionId in state.decisions)) count += 1;
+    return count;
+  }, [groups, state.decisions]);
+  const decidedCount = Object.keys(state.decisions).length;
 
   const items = useMemo<NavItem[]>(() => {
-    const list: NavItem[] = [{ key: 'home', label: t('sidebar.section.home'), icon: <Icon name="home-01" size={20} /> }];
+    const list: NavItem[] = [{ key: 'home', label: t('shell.nav.home'), icon: <Icon name="home-01" size={20} /> }];
+    const add = (key: View, icon: string, section?: string) => {
+      if (canOpenView(roleView, key)) list.push({ key, label: t(VIEW_TITLE_KEYS[key]), icon: <Icon name={icon} size={20} />, section: section ? t(section) : undefined });
+    };
     if (canOpenView(roleView, 'decisions')) {
+      const canDecide = permissions.canDecide;
       list.push({
         key: 'decisions',
-        label: t('sidebar.section.decisions'),
-        icon: <Icon name="check-done-01" size={20} />,
-        badge: counts.total,
-        children: [
-          { key: 'decisions:all', label: t('shell.nav.decisions.all'), badge: counts.total },
-          ...counts.byTier.map(({ tier, count }) => ({ key: `decisions:tier:${tier}`, label: tierLabel(tier), badge: count })),
-        ],
+        label: t(canDecide ? 'shell.nav.review' : 'shell.nav.record'),
+        icon: <Icon name="inbox-01" size={20} />,
+        badge: canDecide ? (doNow > 0 ? t('shell.nav.review.doNow', { count: doNow }) : t('shell.nav.review.open', { count: counts.total })) : t('shell.nav.record.decided', { count: decidedCount }),
       });
     }
-    if (counts.findings > 0) list.push({ key: 'found', label: t('sidebar.section.found'), icon: <Icon name="flag-01" size={20} />, badge: counts.findings });
-    if (canOpenView(roleView, 'books')) list.push({ key: 'books', label: t('shell.nav.books'), icon: <Icon name="book-open-01" size={20} /> });
-    if (canOpenView(roleView, 'handover')) list.push({ key: 'handover', label: t('shell.nav.handover'), icon: <Icon name="file-check-02" size={20} /> });
+    add('books', 'file-02', 'shell.nav.section.books');
+    add('bank', 'bank', 'shell.nav.section.books');
+    add('accounts', 'list', 'shell.nav.section.books');
+    add('customers', 'users-01', 'shell.nav.section.contacts');
+    add('suppliers', 'truck-01', 'shell.nav.section.contacts');
+    add('vat', 'receipt-check', 'shell.nav.section.reports');
     return list;
-    // tierLabel only reads the profile and t, which t's and profile's identity cover.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [t, profile, roleView, counts]);
+  }, [t, roleView, permissions.canDecide, doNow, decidedCount, counts.total]);
 
-  const currentKey = (() => {
-    if (view === 'home') return 'home';
-    if (view === 'decisions') {
-      const tier = groups.find((group) => group.id === groupId)?.tier;
-      return tier ? `decisions:tier:${tier}` : 'decisions:all';
-    }
-    return view;
-  })();
+  const currentKey = view;
 
-  const onItemClick = (key: string) => {
-    if (key === 'found') go('home');
-    else if (key === 'decisions:all') go('decisions');
-    else if (key.startsWith('decisions:tier:')) {
-      const tier = counts.byTier.find((entry) => `decisions:tier:${entry.tier}` === key);
-      go('decisions', { groupId: tier?.firstGroupId });
-    } else go(key as View);
-  };
+  const onItemClick = (key: string) => go(key as View);
 
   // "Getting started n of N": the steps this role has, and the one to do next.
   const steps = stepsFor(roleView);
@@ -109,11 +101,6 @@ export function Shell() {
       ]}
     />
   );
-
-  const restart = () => {
-    actions.reset();
-    go('welcome');
-  };
 
   const Screen = SCREENS[view];
   const guideShown = panel?.type === 'guide';
@@ -153,11 +140,6 @@ export function Shell() {
             footer={
               <div className="ds-app__sidebar-footer">
                 <RoleSwitcher />
-                <div className="ds-app__sidebar-links">
-                  <Button hierarchy="link-gray" size="sm" onClick={restart}>
-                    {t('shell.restart')}
-                  </Button>
-                </div>
               </div>
             }
           />
@@ -167,7 +149,7 @@ export function Shell() {
         search={{ label: t('shell.search.label'), shortcut: t('shell.search.shortcut'), onOpen: () => setPaletteOpen(true) }}
         actions={
           <Button
-            hierarchy="primary"
+            hierarchy="secondary"
             size="sm"
             aria-pressed={guideShown}
             iconLeading={<Icon name="message-question-circle" size={16} />}

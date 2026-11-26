@@ -720,3 +720,18 @@
   padding: 12px;
   border-top: 1px solid var(--ds-neutral-200);
 }
+
+/* Section headings in the sidebar: small, muted, sentence case. Not focusable. */
+.ds-sidebar__section {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+}
+
+.ds-sidebar__section-heading {
+  padding: 0 12px 4px;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-61615b);
+}

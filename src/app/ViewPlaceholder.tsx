@@ -33,11 +33,13 @@ export function ViewPlaceholder({ view, children }: { view: View; children?: Rea
       </h1>
       <EmptyState
         title={t('shell.placeholder.title')}
-        description={t('shell.placeholder.description', { view: title })}
+        description={t(step < 0 ? 'shell.placeholder.descriptionPlain' : 'shell.placeholder.description', { view: title })}
         action={
-          <Button hierarchy="cta" onClick={carryOn}>
-            {next === null ? t('shell.placeholder.finish') : t('shell.placeholder.continue')}
-          </Button>
+          step < 0 ? undefined : (
+            <Button hierarchy="cta" onClick={carryOn}>
+              {next === null ? t('shell.placeholder.finish') : t('shell.placeholder.continue')}
+            </Button>
+          )
         }
       />
       {children}

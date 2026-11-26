@@ -1,9 +1,14 @@
 import type { ComponentType } from 'react';
 import { ArrivalScreen } from '../screens/arrival';
+import { AccountsScreen } from '../screens/accounts';
+import { BankScreen } from '../screens/bank';
 import { BooksScreen } from '../screens/books';
+import { CustomersScreen } from '../screens/customers';
 import { DecisionsScreen } from '../screens/decisions';
 import { HandoverScreen } from '../screens/handover';
 import { HomeScreen } from '../screens/home';
+import { SuppliersScreen } from '../screens/suppliers';
+import { VatScreen } from '../screens/vat';
 import { WelcomeScreen } from '../screens/welcome';
 import type { View } from './views';
 
@@ -17,4 +22,9 @@ export const SCREENS: Record<View, ComponentType> = {
   decisions: DecisionsScreen,
   books: BooksScreen,
   handover: HandoverScreen,
+  bank: BankScreen,
+  accounts: AccountsScreen,
+  customers: CustomersScreen,
+  suppliers: SuppliersScreen,
+  vat: VatScreen,
 };

@@ -9,6 +9,11 @@ export const VIEW_TITLE_KEYS: Record<View, string> = {
   decisions: 'sidebar.section.decisions',
   books: 'shell.nav.books',
   handover: 'shell.nav.handover',
+  bank: 'shell.nav.bank',
+  accounts: 'shell.nav.accounts',
+  customers: 'shell.nav.customers',
+  suppliers: 'shell.nav.suppliers',
+  vat: 'shell.nav.vat',
 };
 
 /** Whether the profile has a string for the key, in its language or in English. */

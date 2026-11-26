@@ -1,9 +1,20 @@
 import React from 'react';
-import type { SidebarNavigationProps } from './Navigation.types';
+import type { NavItem, SidebarNavigationProps } from './Navigation.types';
 import { NavItemBase } from './NavItemBase';
 import { NavDropdown } from './NavDropdown';
 import { NavAccountCard } from './NavAccountCard';
 import { NavFeaturedCard } from './NavFeaturedCard';
+
+/** Splits the items into runs of the same section; items without one stay in runs of their own. */
+function sectionsOf(items: NavItem[]): { section?: string; items: NavItem[] }[] {
+  const blocks: { section?: string; items: NavItem[] }[] = [];
+  for (const item of items) {
+    const last = blocks[blocks.length - 1];
+    if (last && last.section === item.section) last.items.push(item);
+    else blocks.push({ section: item.section, items: [item] });
+  }
+  return blocks;
+}
 
 const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
   style = 'simple',
@@ -60,25 +71,37 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
 
       {/* Primary nav */}
       <nav className="ds-sidebar__nav">
-        {items.map((item) => (
-          <React.Fragment key={item.key}>
-            {item.divider && <hr className="ds-sidebar__divider" aria-hidden="true" />}
-            {item.children && item.children.length > 0 ? (
-              <NavDropdown
-                item={item}
-                current={isCurrent(item)}
-                defaultOpen={isCurrent(item)}
-                onClick={onItemClick}
-              />
-            ) : (
-              <NavItemBase
-                item={item}
-                current={item.key === currentKey}
-                onClick={onItemClick}
-              />
-            )}
-          </React.Fragment>
-        ))}
+        {sectionsOf(items).map((block, index) => {
+          const rows = block.items.map((item) => (
+            <React.Fragment key={item.key}>
+              {item.divider && <hr className="ds-sidebar__divider" aria-hidden="true" />}
+              {item.children && item.children.length > 0 ? (
+                <NavDropdown
+                  item={item}
+                  current={isCurrent(item)}
+                  defaultOpen={isCurrent(item)}
+                  onClick={onItemClick}
+                />
+              ) : (
+                <NavItemBase
+                  item={item}
+                  current={item.key === currentKey}
+                  onClick={onItemClick}
+                />
+              )}
+            </React.Fragment>
+          ));
+          return block.section === undefined ? (
+            <React.Fragment key={index}>{rows}</React.Fragment>
+          ) : (
+            <div key={index} className="ds-sidebar__section" role="group" aria-label={block.section}>
+              <div className="ds-sidebar__section-heading" aria-hidden="true">
+                {block.section}
+              </div>
+              {rows}
+            </div>
+          );
+        })}
       </nav>
 
       {/* Spacer */}

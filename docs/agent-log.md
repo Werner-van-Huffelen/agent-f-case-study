@@ -133,6 +133,12 @@ Read agent-f.ai's colours, type and button styles in the browser and applied the
 **What it flagged:** two English strings hard-coded in design-system components (the sidebar's landmark label, the progress card's "Dismiss").
 **Caught by the lead:** the dev server kept serving a stale `Navigation.ts` after the agent renamed it to `.tsx`, so the app didn't load in the browser although every test passed; a restart fixed it (C14).
 
+### Run 18 · A5 Sidebar C · 26 Nov · Sonnet 5.5 · medium
+
+**Brief:** [a5-sidebar-c.md](agents/briefs/a5-sidebar-c.md) (decision #85), plus three changes Werner asked for mid-run, passed to the agent because it owned the files (#86, #87).
+**Delivered:** Home, "To review" ("2 do now"; "Decision record" for the tax advisor), sections Books (Invoices, Bank, Accounts), Contacts (Customers, Suppliers), Reports (VAT) with section headings as labelled groups in `SidebarNavigation`; five new placeholder views; the guide button back to outline; "Tap to switch role" under the role; "Start again" in the role overlay. 362 tests. About 116k tokens, 21 tool calls, 2 minutes.
+**Checked by the lead in the browser:** finance lead, tax advisor and the overlay; the VAT icon swapped for a clearer one.
+
 <!--
 Template for each run:
 
