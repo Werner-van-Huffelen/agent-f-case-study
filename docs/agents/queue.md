@@ -60,3 +60,14 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
     - The engine's question text "Zero-rated EU invoices need a valid one" shows only for zero-rated cases; a domestic partner gets its own line.
     - The page itself follows the text budgets (title, badge, one line, the two answers; evidence behind "Show details").
   - Tests: typing a valid id stores it with the value; an invalid format is explained; the draft is editable and "Send" marks the question as waiting without any network request; masking by default; the domestic copy.
+
+- [ ] Q8 · No top bar: each page has its own header, as in Werner's reference (with Q6)
+  - Reference: `~/Documents/Case study/Inspiration/reference-page-header-layout.webp` (an "Account Map" screen). Take its layout, not its colours or content.
+  - **Remove the shell's top bar.** The content area becomes one card on the canvas, like the sidebar.
+  - **Page header inside the card:** on the left, the page title (the screen's job) with one muted line under it; on the right, search (the ⌘K command palette, as a search field), and the page's actions: "Ask your guide", and where a screen has one, its primary action. A thin divider under the header, then the content.
+  - **The breadcrumb goes.** Where a screen has a level below it (a group on To review, an invoice), a small "← All groups"-style back link sits above the title, as the group detail already does.
+  - **Sidebar edge:** a small collapse chevron on the sidebar's edge (the reference's "<"), which is the collapse button of Q6.
+  - Keep from earlier decisions: the role switcher stays at the bottom of the sidebar (#79), the logo at the top (#78), one coral CTA per screen, the text budgets.
+  - Tables follow the reference: quiet column headers, generous row height, amounts right-aligned, row actions behind "…", pagination with "Show per page" at the bottom.
+  - Leave out from the reference: the promotional card, the purple, the dark-mode toggle (not in scope).
+  - Tests: no `banner` landmark in the shell; each screen renders its title, subtitle and actions in its own header; the command palette opens from the header's search.
