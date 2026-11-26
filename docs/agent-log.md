@@ -103,6 +103,12 @@ Opened the gallery in the browser: no console errors; Timeline keeps the failed 
 
 Read agent-f.ai's colours, type and button styles in the browser and applied them as a generated theme layer (decision #51).
 
+### Run 13 · Reviewer · 26 Nov · Opus 5.5 · high · wave 2
+
+**Output:** [reviews/wave2.md](agents/reviews/wave2.md). About 158k tokens, 26 tool calls, 5 minutes.
+**What it caught:** one must-fix that only a reviewer could see, because it sits between two agents' work: the profile's priority rules and the domain's rules had different shapes, built in parallel worktrees. A naive mapping in wave 3 would have sorted Tax by money and lost "VAT first". Plus 11 should-fixes, mostly edge cases for the next customer's data (a locale typo crashing every amount, effects claimed as derived that were guessed, keys that tie copy to tiers).
+**Followed by:** two fix runs in parallel (A3 on the domain, A4 on the profile), and the lead making `npm run check` verify the generated theme.
+
 <!--
 Template for each run:
 
