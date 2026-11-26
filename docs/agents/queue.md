@@ -89,3 +89,13 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Suggestions are computed by domain functions (new, tested), never by the guide inventing values. Every suggestion carries its evidence (record ids), so its source can be opened in the lineage panel.
   - **Outside lookups are designed, not run** (Werner, 27 Nov): for a VAT id the guide also offers "Look up on the company's website or in the EU VIES register", explained as needing a connected service and the customer's OK; it doesn't run in the prototype, because customer data mustn't leave the machine. The design rationale says so.
   - Tests: each suggestion comes with its evidence; a suggestion accepted in the guide is stored like any decision; nothing is fetched from the network.
+
+- [ ] Q11 · Shell and page style after Werner's second reference (do together with Q8)
+  - Reference: `~/Documents/Case study/Inspiration/reference-employee-table-layout.webp` (an "Employee" list screen). Take its structure and calm, not its brand or content.
+  - **Sidebar:** no border and no card: it sits directly on the light sand canvas (`--ds-canvas`). Logo with the collapse icon beside it (Q6), nav with grouped sections and small indented children, the role switcher at the bottom (#79).
+  - **Content area: a white card with a hairline border and rounded corners** (Werner, 27 Nov). This overrides #62 (no full white) for the content card only: the card is `#ffffff`; panels and fields inside it keep their tokens. Add a `--ds-content` token for it in the theme so it isn't a hard-coded colour.
+  - **Page header in the card** (as in Q8): title on the left; on the right icon buttons (the guide) and the page's actions (outline secondary, filled primary or the coral CTA). Under it, where a screen has views, a segmented control (e.g. To review: "By urgency" / "By category"; Books: "Invoices" / "Credit notes") on the left and search, filter and sort on the right.
+  - **Figure cards** like the reference's: a small icon tile, the number large with a change beside it where there is one, the label under it. Our figures open their lineage.
+  - **Tables** like the reference's: a quiet header row with sort icons, two-line first column (title and a muted second line), status pills in signal colours (Q5), a "⋮" row action, and the footer with "10 records" on the left, pages in the middle and "1–10 of N" on the right.
+  - Spacing: generous padding inside the card, aligned left edges between header, filters, cards and table.
+  - Tests: the sidebar has no border; the content card renders on the white token; pages render their header and controls.
