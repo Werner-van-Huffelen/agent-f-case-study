@@ -47,6 +47,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Smooth width transition, off under `prefers-reduced-motion`. The collapsed rail stays keyboard-operable (each icon a labelled button, focus visible).
   - Touches `AppShell`, `SidebarNavigation` (a `collapsed` mode), `src/app/Shell.tsx` and the store. Gallery: the collapsed shell as a fifth template.
   - Tests: collapse and expand; auto-collapse at 1919px with the guide open and not at 1920px; the manual choice wins; reload keeps it.
+- Design tickets (Q1, Q4–Q11) use the newly installed `interface-design` skill: one focal point per view, weight and colour before size for hierarchy, one accent, quiet borders, every state designed; run its `design-review` command on the result before committing.
 - General direction for Q1, Q4, Q5 and Q6 (Werner, 27 Nov): **make it look clean**: generous whitespace, fewer borders and boxes, aligned edges, one accent per area, nothing that doesn't help the task.
 
 - [ ] Q7 · Answer in the guide: type the VAT id, or send the customer an e-mail (after Q1)
