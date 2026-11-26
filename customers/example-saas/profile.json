@@ -1,0 +1,67 @@
+{
+  "id": "example-saas",
+  "displayName": "Isarwerk Software GmbH",
+  "locale": "de-DE",
+  "language": "en",
+  "chartOfAccounts": "SKR03",
+  "brand": {
+    "accent": "#2f7d6d",
+    "accentLight": "#4a9a89",
+    "accentDark": "#1f5c50"
+  },
+  "roles": {
+    "finance_lead": {
+      "nameKey": "role.finance_lead.name",
+      "descriptionKey": "role.finance_lead.description",
+      "permissions": {
+        "canDecide": true,
+        "canSignOff": true,
+        "canSeeBankDetails": true,
+        "canSeeContactDetails": true,
+        "view": "full"
+      }
+    },
+    "tax_advisor": {
+      "nameKey": "role.tax_advisor.name",
+      "descriptionKey": "role.tax_advisor.description",
+      "permissions": {
+        "canDecide": false,
+        "canSignOff": false,
+        "canSeeBankDetails": false,
+        "canSeeContactDetails": false,
+        "view": "books"
+      }
+    }
+  },
+  "priorities": {
+    "tierOrder": ["tax", "payments", "bookings", "housekeeping", "safe"],
+    "taxRiskOrder": ["zeroRatedNoVatId", "malformedVatIdDomestic", "missingCountry"],
+    "sortWithinTier": "moneyAtStake"
+  },
+  "vocabulary": {
+    "customer": "client",
+    "supplier": "vendor",
+    "invoice": "invoice"
+  },
+  "strings": {
+    "en": {
+      "role.finance_lead.name": "Founder",
+      "role.finance_lead.description": "Sees everything and makes the decisions.",
+      "role.tax_advisor.name": "Outside accountant",
+      "role.tax_advisor.description": "Reads the books and traces any figure to its source. Can't change anything, and doesn't see bank or contact details.",
+
+      "onboarding.step0.title": "Welcome",
+      "onboarding.step1.title": "Watch your books arrive",
+      "onboarding.step2.title": "Understand what happened",
+      "onboarding.step3.title": "Decide what only you can decide",
+      "onboarding.step4.title": "See where a number came from",
+      "onboarding.step5.title": "Hand it over",
+
+      "sidebar.section.home": "Your books",
+      "sidebar.section.decisions": "Decisions",
+      "sidebar.section.found": "Found while checking",
+      "sidebar.section.rules": "Rules",
+      "sidebar.section.people": "People"
+    }
+  }
+}
