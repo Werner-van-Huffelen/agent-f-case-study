@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 import type { TextareaFieldProps } from './Input.types';
 
 const TextareaField = forwardRef<HTMLTextAreaElement, TextareaFieldProps>(
@@ -14,10 +14,13 @@ const TextareaField = forwardRef<HTMLTextAreaElement, TextareaFieldProps>(
       resizable = true,
       className = '',
       disabled = false,
+      id,
       ...props
     },
     ref
   ) => {
+    const generatedId = useId();
+    const textareaId = id ?? generatedId;
     const showHint = destructive ? errorMessage : hintText;
 
     return (
@@ -34,7 +37,7 @@ const TextareaField = forwardRef<HTMLTextAreaElement, TextareaFieldProps>(
         <div className="ds-textarea-field__input-with-label">
           {label && (
             <div className="ds-textarea-field__label-wrapper">
-              <label className="ds-textarea-field__label">
+              <label className="ds-textarea-field__label" htmlFor={textareaId}>
                 {label}
                 {required && <span className="ds-textarea-field__required">*</span>}
               </label>
@@ -52,6 +55,7 @@ const TextareaField = forwardRef<HTMLTextAreaElement, TextareaFieldProps>(
           >
             <textarea
               ref={ref}
+              id={textareaId}
               disabled={disabled}
               className="ds-textarea-field__native"
               {...props}

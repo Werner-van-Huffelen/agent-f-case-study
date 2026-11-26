@@ -17,6 +17,9 @@ import type { View } from './views';
 import { GuidePanel } from '../screens/guide';
 import { LineagePanel } from '../screens/lineage';
 
+/** The views where the guide floats over the content instead of sitting beside it. */
+const FLOATING_GUIDE_VIEWS: readonly View[] = ['home', 'welcome'];
+
 /** The product frame around every screen but the welcome: sidebar, top bar, the screen and the right-hand panel. */
 export function Shell() {
   const t = useT();
@@ -104,6 +107,9 @@ export function Shell() {
 
   const Screen = SCREENS[view];
   const guideShown = panel?.type === 'guide';
+  // Where the panel sits, per view (decision #75): the guide floats over the content on the home and the
+  // welcome, and sits beside it everywhere else. The lineage always sits beside it.
+  const panelPlacement = guideShown && FLOATING_GUIDE_VIEWS.includes(view) ? 'floating' : 'side';
 
   return (
     <>
@@ -159,6 +165,7 @@ export function Shell() {
           </Button>
         }
         skipLabel={t('shell.skip')}
+        panelPlacement={panelPlacement}
         panelLabel={panel?.type === 'lineage' ? t('shell.panel.lineage') : t('shell.panel.guide')}
         panel={
           panel?.type === 'lineage' ? <LineagePanel target={panel.target} onClose={closePanel} /> : panel?.type === 'guide' ? <GuidePanel onClose={closePanel} /> : undefined

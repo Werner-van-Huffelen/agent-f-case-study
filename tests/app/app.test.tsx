@@ -7,7 +7,8 @@ import { BreadcrumbSlotProvider, useBreadcrumb, useExtraBreadcrumbs } from '../.
 import { storageKey } from '../../src/app/state';
 import type { AppState } from '../../src/app/state';
 import { AppStateProvider, useApp } from '../../src/app/AppState';
-import { ProfileProvider, loadProfile } from '../../src/profile';
+import { groupDecisions } from '../../src/domain';
+import { ProfileProvider, createTranslator, loadProfile, resolvePriorityRules } from '../../src/profile';
 import { fakeStorage, loadBooksOnce, savedAs } from './helpers';
 
 const NORDLICHT = 'nordlicht';
@@ -16,6 +17,7 @@ const goTo = (hash: string) => window.history.replaceState(null, '', hash || win
 beforeEach(() => {
   goTo('');
   document.documentElement.removeAttribute('style');
+  window.localStorage.clear(); // the arrival remembers that it was seen, and plays again from a clean start
 });
 afterEach(cleanup);
 
@@ -27,6 +29,18 @@ async function renderApp(props: Partial<Parameters<typeof App>[0]> = {}) {
 }
 
 const button = (name: RegExp | string) => screen.findByRole('button', { name });
+
+/** The customer's own words for a key, so a test says "the text of this key" where the words are not the point. */
+const copy = (key: string, params?: Record<string, string | number>) => createTranslator(loadProfile(NORDLICHT), { dev: false }).t(key, params);
+
+const NOW = '2026-11-26T10:00:00.000Z';
+const profileRules = () => resolvePriorityRules(loadProfile(NORDLICHT));
+/** Every question in the books answered with its first option, as the finance lead. */
+const everythingAnswered = async (): Promise<AppState['decisions']> => {
+  const books = await loadBooksOnce();
+  return Object.fromEntries(books.decisions.map((d) => [d.id, { option: d.options[0].id, by: 'finance_lead', at: NOW }]));
+};
+const groupHash = (id: string) => `#/decisions/${encodeURIComponent(id)}`;
 
 describe('the welcome (step 0)', () => {
   it('greets the company by its profile name and offers one card per role the engine has', async () => {
@@ -70,7 +84,7 @@ describe('the shell', () => {
     expect(screen.getByRole('complementary', { name: 'Sidebar navigation' })).toBeTruthy(); // the sidebar's own landmark
     expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull(); // the guide opens after the arrival
     expect(screen.getByText('Getting started')).toBeTruthy();
-    expect(screen.getByText('0 of 5 done')).toBeTruthy();
+    expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('0 of 5 done')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^To review/ }).textContent).toMatch(/2 do now/);
     expect(screen.getByText('⌘K')).toBeTruthy();
     expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('Finance lead')).toBeTruthy();
@@ -147,22 +161,62 @@ describe('the shell', () => {
     expect(await screen.findByRole('dialog', { name: 'Search' })).toBeTruthy();
   });
 
-  it('moves through the six onboarding steps with Continue, the guide opens after the arrival, and progress counts', async () => {
+  it('moves through the onboarding with the screens\' own buttons, the guide opens after the arrival, and progress counts', async () => {
     const storage = fakeStorage();
-    await renderApp({ storage });
+    const first = await renderApp({ storage });
     fireEvent.click(await button(/^Finance lead/));
-    const titles = ['Watch your books arrive', 'Your books', 'Decisions', 'Invoices', 'Hand it over'];
-    for (const [index, title] of titles.entries()) {
-      expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy();
-      if (index === 0) expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
-      const last = index === titles.length - 1;
-      fireEvent.click(screen.getByRole('button', { name: last ? 'Finish' : 'Continue' }));
-      if (index === 0) expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
-      if (index === 1) expect(await screen.findByText('2 of 5 done')).toBeTruthy();
-    }
-    await waitFor(() => expect(savedOf(storage).completed).toEqual([0, 1, 2, 3, 4, 5]));
-    expect(window.location.hash).toBe('#/home');
+
+    // 1 the arrival plays the engine's steps; Skip shows the outcome, and Continue carries on
+    expect(await screen.findByRole('heading', { level: 1, name: 'Watch your books arrive' })).toBeTruthy();
+    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull(); // not until the steps have been shown
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    fireEvent.click(await button('Continue'));
+    expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
+
+    // 2 the home: what happened, and the way on to the questions
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your books' })).toBeTruthy();
+    expect(await screen.findByText('1 of 5 done')).toBeTruthy();
+    fireEvent.click(await button('Start on the questions'));
+
+    // 3 the questions: a finance lead with open questions sees the inbox, and the step is reached, not done
+    expect(await screen.findByRole('heading', { level: 1, name: 'To review' })).toBeTruthy();
+    await waitFor(() => expect(savedOf(storage).completed).toEqual([0, 1, 2]));
+    expect(await screen.findByText('2 of 5 done')).toBeTruthy();
+    first.unmount();
+
+    // 3 to 5, after the questions were answered (a reload with the answers saved)
+    const answered = await everythingAnswered();
+    const second = fakeStorage({ [storageKey(NORDLICHT)]: JSON.stringify({ ...savedOf(storage), decisions: answered }) });
+    goTo('#/decisions');
+    await renderApp({ storage: second });
+    fireEvent.click(await button('Continue'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Invoices' })).toBeTruthy(); // 4 the books (not built yet)
+    fireEvent.click(await button('Continue'));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hand it over' })).toBeTruthy(); // 5 the hand-over
+    fireEvent.click(screen.getByRole('button', { name: 'Sign off the books' }));
+    await waitFor(() => expect(savedOf(second).completed).toEqual([0, 1, 2, 3, 4, 5]));
+    expect(savedOf(second).signedOff).toMatchObject({ by: 'finance_lead' });
     expect(screen.queryByText('Getting started')).toBeNull(); // all done: the card goes away
+  });
+
+  it('puts the guide over the content on the home and beside it on every other screen, and the lineage always beside it', async () => {
+    const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1], guideOpen: true });
+    goTo('#/home');
+    await renderApp({ storage });
+    const guide = await screen.findByRole('complementary', { name: 'Guide' });
+    expect(guide.className).toContain('ds-shell__panel--floating');
+
+    // a number opens its lineage in the side column, and the guide comes back floating when it is closed
+    fireEvent.click((await screen.findAllByRole('button', { name: /^Open receivables/ }))[0]);
+    const lineage = await screen.findByRole('complementary', { name: 'Where this number comes from' });
+    expect(lineage.className).toContain('ds-shell__panel--side');
+    fireEvent.click(within(lineage).getByRole('button', { name: 'Close' }));
+    expect((await screen.findByRole('complementary', { name: 'Guide' })).className).toContain('ds-shell__panel--floating');
+
+    fireEvent.click(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByRole('button', { name: /^To review/ }));
+    await screen.findByRole('heading', { level: 1, name: 'To review' });
+    expect(screen.getByRole('complementary', { name: 'Guide' }).className).toContain('ds-shell__panel--side');
   });
 
   it('closes and reopens the guide, and remembers it', async () => {
@@ -214,7 +268,7 @@ describe('resuming', () => {
   it('lands on the next step left when the address names no screen, and writes it to the address', async () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] });
     await renderApp({ storage });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Decisions' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'To review' })).toBeTruthy();
     expect(window.location.hash).toBe('#/decisions');
   });
 
@@ -222,6 +276,7 @@ describe('resuming', () => {
     const storage = fakeStorage();
     const first = await renderApp({ storage });
     fireEvent.click(await button(/^Finance lead/));
+    fireEvent.click(await button('Skip'));
     fireEvent.click(await button('Continue')); // arrival done
     await screen.findByText('1 of 5 done');
     first.unmount();
@@ -259,36 +314,47 @@ describe('decisions and who can take them', () => {
     await renderApp({ storage });
     expect((await button(/^To review/)).textContent).toContain('2 do now');
 
-    fireEvent.click(screen.getByRole('button', { name: /Accept the suggested answer/ }));
-    await waitFor(() => expect(Object.keys(savedOf(storage).decisions).length).toBeGreaterThan(0));
-    const answered = Object.keys(savedOf(storage).decisions).length;
-    expect(Object.values(savedOf(storage).decisions)[0]).toMatchObject({ by: 'finance_lead', option: expect.any(String), at: expect.any(String), groupId: expect.any(String) });
-    expect(screen.getByText(new RegExp(`^${answered} of 168 questions answered`))).toBeTruthy();
+    // the first group is a question with no suggestion: choose, then confirm
+    fireEvent.click(await button(copy('decisions.start')));
+    const groupAddress = window.location.hash;
+    expect(groupAddress).toMatch(/^#\/decisions\//);
+    fireEvent.click(await screen.findByRole('radio', { name: /germany/i }));
+    fireEvent.click(await button(copy('decisions.confirm')));
+    await waitFor(() => expect(Object.keys(savedOf(storage).decisions)).toHaveLength(1));
+    expect(Object.values(savedOf(storage).decisions)[0]).toMatchObject({ by: 'finance_lead', option: 'DE', at: expect.any(String), groupId: expect.any(String) });
+    expect(screen.getByRole('button', { name: /^To review/ }).textContent).toContain('1 do now');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Undo the last answer' }));
+    // back in the answered group, the answer can be taken back until sign-off
+    window.history.back();
+    fireEvent.click(await button(copy('decisions.undo')));
     await waitFor(() => expect(savedOf(storage).decisions).toEqual({}));
-    expect(screen.queryByRole('button', { name: 'Undo the last answer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: copy('decisions.undo') })).toBeNull();
+    expect(screen.getByRole('button', { name: /^To review/ }).textContent).toContain('2 do now');
   });
 
   it('shows no undo once the books are signed off', async () => {
-    goTo('#/decisions');
-    const storage = preloaded('finance_lead', {
-      decisions: { 'some-decision': { option: 'accept', by: 'finance_lead', at: '2026-11-26T10:00:00.000Z' } },
-      signedOff: { by: 'finance_lead', at: '2026-11-26T11:00:00.000Z' },
-    });
+    const books = await loadBooksOnce();
+    const group = groupDecisions(books, profileRules()).find((g) => g.kind === 'overpayment')!;
+    const answered = Object.fromEntries(group.decisionIds.map((id) => [id, { option: 'keep_as_credit', by: 'finance_lead', at: NOW }]));
+    goTo(groupHash(group.id));
+    const storage = preloaded('finance_lead', { decisions: answered, signedOff: { by: 'finance_lead', at: '2026-11-26T11:00:00.000Z' } });
     await renderApp({ storage });
-    await screen.findByRole('heading', { level: 1, name: 'Decisions' });
-    expect(screen.queryByRole('button', { name: 'Undo the last answer' })).toBeNull();
+    expect(await screen.findByText(copy('decisions.answered.title', { count: group.count }))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy('decisions.undo') })).toBeNull();
+    expect(screen.getByText(copy('decisions.signedOff'))).toBeTruthy();
   });
 
-  it('gives the tax advisor the screen to read and no decide controls', async () => {
+  it('gives the tax advisor the decision record to read and no decide controls', async () => {
     goTo('#/decisions');
     const storage = preloaded('tax_advisor');
     await renderApp({ storage });
-    await screen.findByRole('heading', { level: 1, name: 'Decisions' });
-    expect(screen.getByText(/can read the questions and the answers\. It can't answer them/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Accept the suggested answer/ })).toBeNull();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Decision record' })).toBeTruthy();
+    expect(screen.getByText(/A read-only record of what was decided, by whom and when/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy('decisions.start') })).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('button', { name: copy('decisions.confirm') })).toBeNull();
     expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull();
+    expect(savedOf(storage).decisions).toEqual({});
   });
 
   it('keeps the store from recording a decision or a sign-off for a role that cannot make one', () => {

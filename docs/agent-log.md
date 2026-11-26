@@ -139,6 +139,18 @@ Read agent-f.ai's colours, type and button styles in the browser and applied the
 **Delivered:** Home, "To review" ("2 do now"; "Decision record" for the tax advisor), sections Books (Invoices, Bank, Accounts), Contacts (Customers, Suppliers), Reports (VAT) with section headings as labelled groups in `SidebarNavigation`; five new placeholder views; the guide button back to outline; "Tap to switch role" under the role; "Start again" in the role overlay. 362 tests. About 116k tokens, 21 tool calls, 2 minutes.
 **Checked by the lead in the browser:** finance lead, tax advisor and the overlay; the VAT icon swapped for a clearer one.
 
+### Runs 19–24 · Wave 3b screens · 26 Nov · Sonnet 5.5 · six agents in parallel
+
+**Briefs:** [common](agents/briefs/a5-screens-common.md), [arrival](agents/briefs/a5-screen-arrival.md), [home](agents/briefs/a5-screen-home.md), [decisions](agents/briefs/a5-screen-decisions.md) (high), [lineage](agents/briefs/a5-screen-lineage.md), [hand-over](agents/briefs/a5-screen-handover.md), [guide](agents/briefs/a6-guide.md) (high).
+**Delivered:** the replay of the loads; the home screen with figure cards, what needs you, findings and the quick check; the To review screen with groups by urgency, evidence, effect before confirming, batch confirm, undo and the tax advisor's decision record; the lineage panel; hand-over and sign-off; the scripted guide (`nextTurn`) and its panel. Each agent owned one folder and one string file. 488 of 493 tests passed after the six; about 1.2M tokens in total, the decisions screen (304k) and the guide (273k) the largest.
+**What parallel work left to integrate:** nine different lineage target shapes across the screens; old app tests clicking placeholder buttons; a float-maths hit; keys and exports the screens share. A lead question surfaced a decision for Werner: sign-off never blocks in the demo (#89).
+
+### Run 25 · A5 Integration · 26 Nov · Sonnet 5.5 · high
+
+**Brief:** [a5-integration.md](agents/briefs/a5-integration.md).
+**Delivered:** one typed lineage target (`invoice`, `transaction`, `account`, `finding`, `total`) used by every screen, and lineage views for each; sign-off never blocks (#89); the guide floats on home and welcome (#75); the five old app tests rewritten against the real screens; the guide's keys in `emittedStringKeys()` and a key-coverage test across both profiles (no missing strings); labels linked to inputs in the design system's text fields. 533 tests.
+**Not done:** no browser end-to-end test exists yet (no Playwright set up).
+
 <!--
 Template for each run:
 

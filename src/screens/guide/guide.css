@@ -1,0 +1,68 @@
+/* The guide: a conversation in the right-hand panel. Calm, no bubbles for the guide, a quiet one for the person. */
+.ds-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 20px;
+  font-family: var(--ds-font-sans);
+  color: var(--ds-neutral-950);
+}
+
+.ds-guide__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ds-guide__name { font-size: 16px; line-height: 24px; font-weight: 600; }
+.ds-guide__trust { margin-top: -8px; font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+
+/* Context cards: where things stand. The design system's figure cards, smaller and in a grid. */
+.ds-guide__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ds-guide__cards .ds-figure { padding: 12px; gap: 4px; }
+.ds-guide__cards .ds-figure__value { font-size: 20px; line-height: 28px; }
+.ds-guide__cards .ds-figure__label,
+.ds-guide__cards .ds-figure__context { font-size: 12px; line-height: 16px; }
+.ds-guide__card--wide { grid-column: 1 / -1; }
+
+.ds-guide__conversation { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+.ds-guide__turn { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ds-guide__turn:focus { outline: none; }
+.ds-guide__turn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary); border-radius: 8px; }
+.ds-guide__turn--past { color: var(--ds-c-61615b); }
+
+.ds-guide__tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ds-guide__lead { font-size: 14px; line-height: 20px; font-weight: 600; }
+.ds-guide__turn--past .ds-guide__lead { font-weight: 500; }
+.ds-guide__line { font-size: 14px; line-height: 20px; }
+.ds-guide__line--quote { padding-left: 10px; border-left: 2px solid var(--ds-neutral-200); color: var(--ds-c-61615b); }
+
+.ds-guide__amounts { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 12px; box-sizing: border-box; border: 1px solid var(--ds-neutral-200); border-radius: 12px; }
+.ds-guide__amount { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ds-guide__amount-label { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+.ds-guide__amount-value { margin: 0; display: flex; justify-content: flex-end; text-align: right; font-size: 14px; line-height: 20px; font-weight: 600; }
+.ds-guide__amount-figure { display: inline-flex; flex-direction: column; align-items: flex-end; }
+.ds-guide__amount-note { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ds-c-7f7f79); }
+
+.ds-guide__options { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ds-guide__suggested { margin-left: 8px; font-size: 12px; font-weight: 400; opacity: 0.75; }
+
+.ds-guide__you {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background-color: var(--ds-neutral-50);
+  font-size: 14px;
+  line-height: 20px;
+}
+.ds-guide__you-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The ask box stays at the bottom of the panel while the conversation scrolls. */
+.ds-guide__ask {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -20px -20px;
+  padding: 12px 20px 20px;
+  background-color: var(--ds-surface);
+}
+.ds-guide .ds-askbox { display: flex; width: 100%; }
+.ds-guide .ds-askbox__field { min-width: 0; }

@@ -43,6 +43,13 @@ Don't change the PRD, the customer document or the decision log. If you think on
 - Werner decides the UI and UX patterns; your brief lists the ones for your work. Build to them. Don't introduce a new pattern; if you think one is needed, propose it in your report.
 - You write the copy, in the profile's string table, in the voice of `docs/customer-document.md`: plain language for the finance lead, accounting terms for the tax advisor, calm and specific. Werner reviews all of it.
 
+**Less text, clear hierarchy (Werner, 26 Nov)**
+- One job per screen. The top of the screen says what that job is in a title and one line, with the one action that does it. Everything else supports it or waits.
+- Word budgets: a screen's intro line at most 15 words; a list row is a title plus at most one short line (6 words); a paragraph at most two sentences. If it needs more, put it behind "Show details".
+- Show, then explain on request: details, reasons and evidence open on demand (disclosure, the lineage panel, "Why?"), they don't sit on the page.
+- Never say the same thing twice on one screen: the guide doesn't repeat the screen's figures or text; it adds the next step.
+- Three levels of type at most in view: the page title, section titles, and body; muted grey only for secondary detail, never for whole paragraphs.
+
 ## Stack and commands
 
 Vite + React 19 + TypeScript + Vitest + Playwright. No Tailwind, no backend.

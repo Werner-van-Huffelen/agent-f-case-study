@@ -1,0 +1,45 @@
+/* The lineage panel: it sits in the shell's right-hand column instead of floating over the screen. */
+.ds-lineage.ds-slideout {
+  position: static;
+  width: auto;
+  height: 100%;
+  border-left: none;
+  box-shadow: none;
+  animation: none;
+}
+
+.ds-lineage__content { display: flex; flex-direction: column; gap: 16px; padding: 0 20px 24px; }
+.ds-lineage__content:focus { outline: none; }
+
+.ds-lineage__section { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.ds-lineage__section > .ds-alert,
+.ds-lineage__section > .ds-table-wrapper { align-self: stretch; }
+.ds-lineage__heading { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ds-neutral-950); }
+.ds-lineage__note { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+
+.ds-lineage__rows { display: flex; flex-direction: column; align-self: stretch; margin: 0; }
+.ds-lineage__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ds-neutral-200);
+}
+.ds-lineage__label { flex-shrink: 0; font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+.ds-lineage__value { margin: 0; min-width: 0; font-size: 14px; line-height: 20px; text-align: right; overflow-wrap: anywhere; color: var(--ds-neutral-950); }
+
+.ds-lineage__list { display: flex; flex-direction: column; gap: 4px; align-self: stretch; margin: 0; padding: 0; list-style: none; }
+.ds-lineage__item { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; }
+
+.ds-lineage__group { display: flex; flex-direction: column; gap: 8px; align-self: stretch; padding: 12px; border: 1px solid var(--ds-neutral-200); border-radius: 8px; }
+.ds-lineage__group-head { display: flex; align-items: baseline; gap: 8px; }
+.ds-lineage__group-title { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+
+.ds-lineage__versions { display: flex; flex-direction: column; gap: 12px; align-self: stretch; margin: 0; padding: 0; list-style: none; }
+.ds-lineage__version { padding: 12px; border: 1px solid var(--ds-neutral-200); border-radius: 8px; }
+.ds-lineage__version--current { border-color: var(--ds-neutral-950); }
+.ds-lineage__version-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ds-lineage__version-title { font-size: 14px; line-height: 20px; font-weight: 600; }
+
+.ds-lineage__quote { font-style: italic; }

@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 import type { InputFieldProps } from './Input.types';
 
 const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
@@ -19,10 +19,14 @@ const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
       htmlType = 'text',
       className = '',
       disabled = false,
+      id,
       ...props
     },
     ref
   ) => {
+    // The label points at the input, so a screen reader names the field and a click on the label focuses it.
+    const generatedId = useId();
+    const inputId = id ?? generatedId;
     const showHint = destructive ? errorMessage : hintText;
 
     return (
@@ -40,7 +44,7 @@ const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
         <div className="ds-input-field__input-with-label">
           {label && (
             <div className="ds-input-field__label-wrapper">
-              <label className="ds-input-field__label">
+              <label className="ds-input-field__label" htmlFor={inputId}>
                 {label}
                 {required && <span className="ds-input-field__required">*</span>}
               </label>
@@ -70,6 +74,7 @@ const InputField = forwardRef<HTMLInputElement, InputFieldProps>(
                 )}
                 <input
                   ref={ref}
+                  id={inputId}
                   type={htmlType}
                   disabled={disabled}
                   className="ds-input-field__native"

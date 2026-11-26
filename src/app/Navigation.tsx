@@ -3,13 +3,11 @@ import type { ReactNode } from 'react';
 import { useApp } from './AppState';
 import { formatHash, parseHash } from './hash';
 import type { Location } from './hash';
+import type { LineageTarget } from '../domain';
 import type { View } from './views';
 
-/** What a lineage panel is opened on. `kind` and `id` are for the lineage screen to define ("invoice", "INV-1", ...). */
-export interface LineageTarget {
-  kind: string;
-  id: string;
-}
+// What a lineage panel is opened on is one type for every screen and the guide: it lives in the domain.
+export type { LineageTarget } from '../domain';
 
 /** The right-hand panel: the guide, or the lineage of one thing. */
 export type Panel = { type: 'guide' } | { type: 'lineage'; target: LineageTarget } | null;
