@@ -167,18 +167,22 @@
 }
 
 /* A compact sidebar inside the shell: smaller type and spacing, so labels such as
-   "Found while checking" fit in a quarter of the width (Werner, 26 Nov). */
+   "Found while checking" fit in a quarter of the width; on narrow screens a label wraps rather than
+   being cut off (Werner, 26 Nov). */
 .ds-shell__sidebar .ds-sidebar__header { padding: 16px 12px 0; gap: 8px; }
-.ds-shell__sidebar .ds-nav-item__content { padding: 6px 8px; gap: 8px; background: transparent; }
+.ds-shell__sidebar .ds-sidebar__nav { padding-left: 6px; padding-right: 6px; }
+.ds-shell__sidebar .ds-nav-item__content { padding: 6px; gap: 6px; background: transparent; }
+.ds-shell__sidebar .ds-nav-item__text-and-icon { gap: 8px; min-width: 0; }
 .ds-shell__sidebar .ds-nav-item:hover .ds-nav-item__content,
 .ds-shell__sidebar .ds-nav-item--current .ds-nav-item__content { background-color: var(--ds-neutral-50); }
 .ds-shell__sidebar .ds-nav-item__label {
   font-size: 14px;
-  line-height: 20px;
+  line-height: 18px;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Never cut a label off: if it doesn't fit on one line, it wraps to a second. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 .ds-shell__sidebar .ds-nav-item__icon,
 .ds-shell__sidebar .ds-nav-item__icon > svg { width: 18px; height: 18px; }
