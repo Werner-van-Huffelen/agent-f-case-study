@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppShell, Avatar, Breadcrumb, Button, CommandPalette, Icon, SidebarNavigation, useCommandPaletteShortcut } from '../components';
 import type { NavItem } from '../components';
 import { useProfile, useT } from '../profile';
+import agentFLogo from './assets/agent-f-logo.png';
 import { useAppData, useOpenCounts } from './AppData';
 import { useApp, usePermissions } from './AppState';
 import { useExtraBreadcrumbs } from './Breadcrumb';
@@ -126,7 +127,12 @@ export function Shell() {
         sidebarLabel={t('shell.sidebar.label')}
         sidebar={
           <SidebarNavigation
-            logo={<span className="ds-app__brand">{company}</span>}
+            logo={
+              <span className="ds-app__brand">
+                <img className="ds-app__brand-logo" src={agentFLogo} alt={t('shell.brand.logoAlt')} />
+                <span className="ds-app__brand-company">{company}</span>
+              </span>
+            }
             items={items}
             currentKey={currentKey}
             onItemClick={onItemClick}
