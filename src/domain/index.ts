@@ -1,0 +1,8 @@
+// The product's core logic, no UI: grouping and order (F4), effect before confirming (F4),
+// found while checking (F5) and lineage (F7). Every function takes the books as built by `loadBooks`.
+export * from './books';
+export * from './priority';
+export * from './grouping';
+export * from './effect';
+export * from './findings';
+export * from './lineage';

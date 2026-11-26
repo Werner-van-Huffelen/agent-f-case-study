@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest';
+import { fromCents } from '../../src/data/money';
+import { groupDecisions } from '../../src/domain/grouping';
+import { DEFAULT_PRIORITY_RULES, type PriorityRules } from '../../src/domain/priority';
+import { books, booksWith, STRING_KEY, unknownDecision } from './fixtures';
+
+const rulesWith = (change: (rules: PriorityRules) => void): PriorityRules => {
+  const rules = structuredClone(DEFAULT_PRIORITY_RULES);
+  change(rules);
+  return rules;
+};
+
+describe('grouping: 168 questions become 11 groups', () => {
+  it('makes exactly 11 groups that hold every decision once', async () => {
+    const b = await books();
+    const groups = groupDecisions(b, DEFAULT_PRIORITY_RULES);
+    expect(groups.length).toBe(11);
+    const ids = groups.flatMap((g) => g.decisionIds);
+    expect(ids.length).toBe(168);
+    expect(new Set(ids).size).toBe(168);
+    expect(groups.every((g) => g.count === g.decisionIds.length)).toBe(true);
+  });
+
+  it('has the counts per decision type from the rules table', async () => {
+    const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
+    const byType = (type: string) => groups.filter((g) => g.decisionType === type);
+    expect(byType('malformed_vat_id').map((g) => g.count)).toEqual([1, 1]);
+    expect(byType('missing_country').map((g) => g.count)).toEqual([1]);
+    expect(byType('uncertain_classification').length).toBe(3);
+    expect(byType('uncertain_classification').reduce((n, g) => n + g.count, 0)).toBe(89);
+    expect(byType('overpayment').map((g) => g.count)).toEqual([18]);
+    expect(byType('unmatched_receipt').map((g) => g.count)).toEqual([25]);
+    expect(byType('unexplained_refund').map((g) => g.count)).toEqual([8]);
+    expect(byType('possible_duplicate_partner').map((g) => g.count)).toEqual([1]);
+    expect(byType('rounding_difference').map((g) => g.count)).toEqual([24]);
+  });
+
+  it('one malformed-VAT-id group per partner', async () => {
+    const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES).filter(
+      (g) => g.decisionType === 'malformed_vat_id',
+    );
+    expect(groups.map((g) => g.params.partnerId).sort()).toEqual(['K00043', 'K00059']);
+  });
+
+  it('one classification group per invoice description: 37, 27 and 25 questions', async () => {
+    const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES).filter(
+      (g) => g.decisionType === 'uncertain_classification',
+    );
+    expect(groups.map((g) => g.count).sort((a, b) => b - a)).toEqual([37, 27, 25]);
+    expect(new Set(groups.map((g) => g.params.description)).size).toBe(3);
+  });
+});
+
+describe('order: by consequence, never by amount_affected', () => {
+  it('tiers run Tax, Bookings, Payments, Housekeeping, Safe to accept', async () => {
+    const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
+    expect(groups.map((g) => g.tier)).toEqual([
+      'tax', 'tax', 'tax',
+      'bookings', 'bookings', 'bookings',
+      'payments', 'payments', 'payments',
+      'housekeeping',
+      'safe',
+    ]);
+    expect(groups.map((g) => g.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  });
+
+  it('the first group is the zero-rated supply to a partner without a valid VAT id', async () => {
+    const [first] = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
+    expect(first.tier).toBe('tax');
+    expect(first.taxRisk).toBe('zeroRatedNoVatId');
+    expect(first.decisionIds).toEqual(['D0168']);
+    expect(first.params.partnerId).toBe('K00059');
+    expect(first.titleKey).toBe('group.tax.zeroRatedNoVatId.title');
+  });
+
+  it('within Tax: zero-rated without VAT id, then missing country, then malformed VAT id on a domestic partner', async () => {
+    const tax = groupDecisions(await books(), DEFAULT_PRIORITY_RULES).filter((g) => g.tier === 'tax');
+    expect(tax.map((g) => g.taxRisk)).toEqual(['zeroRatedNoVatId', 'missingCountry', 'malformedVatIdDomestic']);
+    expect(tax.map((g) => g.decisionIds)).toEqual([['D0168'], ['D0166'], ['D0167']]);
+  });
+
+  it('the first group has no amount_affected at all: ordering on it would put it last', async () => {
+    const b = await books();
+    const [first] = groupDecisions(b, DEFAULT_PRIORITY_RULES);
+    expect(first.decisionIds.every((id) => b.decisionById.get(id)?.amount_affected === null)).toBe(true);
+  });
+
+  it('within Bookings and Payments: largest money at stake first, computed from the linked records', async () => {
+    const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
+    const bookings = groups.filter((g) => g.tier === 'bookings');
+    expect(bookings.map((g) => g.moneyAtStake.cents)).toEqual([41231213, 37295480, 28680660]);
+    expect(bookings.map((g) => g.decisionIds[0])).toEqual(['D0002', 'D0033', 'D0027']);
+    const payments = groups.filter((g) => g.tier === 'payments');
+    expect(payments.map((g) => g.decisionType)).toEqual(['unmatched_receipt', 'unexplained_refund', 'overpayment']);
+    expect(payments.map((g) => g.moneyAtStake.cents)).toEqual([1445720, 238517, 16000]);
+  });
+});
+
+describe('the order is data: the rules are a parameter', () => {
+  it('moving a tier changes the order', async () => {
+    const rules = rulesWith((r) => {
+      r.tiers = ['safe', ...r.tiers.filter((t) => t !== 'safe')];
+    });
+    const [first] = groupDecisions(await books(), rules);
+    expect(first.decisionType).toBe('rounding_difference');
+  });
+
+  it('reversing the tax risk order changes the order within Tax', async () => {
+    const rules = rulesWith((r) => {
+      r.taxRiskOrder = [...r.taxRiskOrder].reverse();
+    });
+    const tax = groupDecisions(await books(), rules).filter((g) => g.tier === 'tax');
+    expect(tax.map((g) => g.decisionIds[0])).toEqual(['D0167', 'D0166', 'D0168']);
+  });
+
+  it('sorting Payments by count instead of money changes the order within Payments', async () => {
+    const rules = rulesWith((r) => {
+      r.sortWithinTier.payments = ['count'];
+    });
+    const payments = groupDecisions(await books(), rules).filter((g) => g.tier === 'payments');
+    expect(payments.map((g) => g.count)).toEqual([25, 18, 8]);
+  });
+
+  it('moving a decision type to another tier moves its group and its string keys', async () => {
+    const rules = rulesWith((r) => {
+      r.decisionTypes.overpayment.tier = 'housekeeping';
+    });
+    const group = groupDecisions(await books(), rules).find((g) => g.decisionType === 'overpayment');
+    expect(group?.tier).toBe('housekeeping');
+    expect(group?.titleKey).toBe('group.housekeeping.overpayment.title');
+  });
+
+  it('the default rules are plain data (survive a JSON round trip unchanged)', () => {
+    expect(JSON.parse(JSON.stringify(DEFAULT_PRIORITY_RULES))).toEqual(DEFAULT_PRIORITY_RULES);
+  });
+});
+
+describe('unknown decision types', () => {
+  it('land in a generic group per type, after Payments and before Housekeeping', async () => {
+    const b = await booksWith((data) => {
+      data.decisions.push(unknownDecision('DX001', 'future_question'));
+      data.decisions.push(unknownDecision('DX002', 'future_question'));
+      data.decisions.push(unknownDecision('DX003', 'other_future_question'));
+    });
+    const groups = groupDecisions(b, DEFAULT_PRIORITY_RULES);
+    expect(groups.length).toBe(13);
+    const unknown = groups.filter((g) => g.tier === 'other');
+    expect(unknown.map((g) => [g.decisionType, g.count]).sort()).toEqual([
+      ['future_question', 2],
+      ['other_future_question', 1],
+    ]);
+    expect(unknown.every((g) => g.titleKey === 'group.other.generic.title')).toBe(true);
+    expect(unknown.every((g) => g.params.decisionType === g.decisionType)).toBe(true);
+    const tiers = groups.map((g) => g.tier);
+    expect(tiers.lastIndexOf('payments')).toBeLessThan(tiers.indexOf('other'));
+    expect(tiers.lastIndexOf('other')).toBeLessThan(tiers.indexOf('housekeeping'));
+    expect(unknown.every((g) => g.moneyAtStake.cents === null && g.moneyAtStake.reason !== null)).toBe(true);
+  });
+});
+
+describe('what each group carries', () => {
+  it('string keys only, no text: title and why are keys, params are ids, numbers or data values', async () => {
+    const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
+    for (const g of groups) {
+      expect(g.titleKey, g.id).toMatch(STRING_KEY);
+      expect(g.whyKey, g.id).toMatch(STRING_KEY);
+      expect(g.titleKey.endsWith('.title')).toBe(true);
+      expect(g.whyKey.endsWith('.why')).toBe(true);
+      if (g.moneyAtStake.reason !== null) expect(g.moneyAtStake.reason).toMatch(STRING_KEY);
+      expect(Object.keys(g).sort()).not.toContain('title');
+    }
+  });
+
+  it('ids are unique', async () => {
+    const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
+    expect(new Set(groups.map((g) => g.id)).size).toBe(groups.length);
+  });
+
+  it('money at stake: in cents and base currency, other currencies kept apart, null with a reason when there is none', async () => {
+    const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
+    const overpayments = groups.find((g) => g.decisionType === 'overpayment')!;
+    expect(overpayments.moneyAtStake.currency).toBe('EUR');
+    expect(fromCents(overpayments.moneyAtStake.cents!)).toBe('160.00');
+    expect(overpayments.moneyAtStake.otherCurrencies).toEqual([{ cents: 2001, currency: 'USD' }]);
+
+    const rounding = groups.find((g) => g.decisionType === 'rounding_difference')!;
+    expect(fromCents(rounding.moneyAtStake.cents!)).toBe('0.23');
+    expect(rounding.moneyAtStake.otherCurrencies).toEqual([{ cents: 1, currency: 'USD' }]);
+
+    const duplicate = groups.find((g) => g.decisionType === 'possible_duplicate_partner')!;
+    expect(duplicate.moneyAtStake.cents).toBeNull();
+    expect(duplicate.moneyAtStake.currency).toBeNull();
+    expect(duplicate.moneyAtStake.reason).toBe('moneyAtStake.none.masterDataOnly');
+
+    const zeroRated = groups[0];
+    expect(fromCents(zeroRated.moneyAtStake.cents!)).toBe('116086.71');
+  });
+
+  it('the suggested option when all decisions share one, otherwise null', async () => {
+    const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
+    const by = (type: string) => groups.filter((g) => g.decisionType === type);
+    expect(by('rounding_difference')[0].suggestedOption).toBe('use_net_plus_vat');
+    expect(by('overpayment')[0].suggestedOption).toBe('keep_as_credit');
+    expect(by('missing_country')[0].suggestedOption).toBeNull();
+    // the engine suggests different accounts within each description
+    expect(by('uncertain_classification').map((g) => g.suggestedOption)).toEqual([null, null, null]);
+  });
+
+  it('one answer can apply to all: rounding, overpayments and each description; not to per-record choices', async () => {
+    const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
+    const batch = Object.fromEntries(groups.map((g) => [g.id, g.canApplyToAll]));
+    const of = (type: string) => groups.filter((g) => g.decisionType === type).map((g) => batch[g.id]);
+    expect(of('rounding_difference')).toEqual([true]);
+    expect(of('overpayment')).toEqual([true]);
+    expect(of('uncertain_classification')).toEqual([true, true, true]);
+    expect(of('unmatched_receipt')).toEqual([false]);
+    expect(of('unexplained_refund')).toEqual([false]);
+    expect(of('malformed_vat_id')).toEqual([false, false]);
+  });
+});
