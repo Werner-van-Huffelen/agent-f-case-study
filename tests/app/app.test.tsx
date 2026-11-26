@@ -75,7 +75,7 @@ describe('the shell', () => {
     expect(screen.getByRole('button', { name: /Found while checking/ }).textContent).toMatch(/\d/);
     expect(screen.getByText('⌘K')).toBeTruthy();
     expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('Finance lead')).toBeTruthy();
-    expect(screen.getByRole('navigation', { name: 'You are here' }).textContent).toContain('Nordlicht Werkzeuge GmbH');
+    expect(screen.getByRole('navigation', { name: 'You are here' }).textContent).not.toContain('Nordlicht Werkzeuge GmbH'); // the company is in the sidebar, not the breadcrumb
   });
 
   it('lists the open questions per tier under Decisions', async () => {

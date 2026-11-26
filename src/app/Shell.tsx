@@ -105,7 +105,6 @@ export function Shell() {
     <Breadcrumb
       ariaLabel={t('shell.breadcrumb.label')}
       items={[
-        { key: 'company', label: company, onClick: () => go('home') },
         { key: 'view', label: viewTitle, onClick: () => go(view, { groupId }) },
         ...extraCrumbs,
       ]}
