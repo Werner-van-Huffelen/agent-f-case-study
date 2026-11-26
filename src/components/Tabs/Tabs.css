@@ -1,0 +1,55 @@
+/* Tabs: underline style, greys and one primary line for the selected tab. */
+.ds-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--ds-neutral-200);
+  font-family: var(--ds-font-sans);
+}
+
+.ds-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ds-c-7f7f79);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.ds-tabs__tab:hover:not(:disabled) {
+  color: var(--ds-c-61615b);
+}
+
+.ds-tabs__tab--selected {
+  color: var(--ds-primary);
+  border-bottom-color: var(--ds-primary);
+}
+
+.ds-tabs__tab:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+.ds-tabs__tab:disabled {
+  color: var(--ds-c-c3c2c2);
+  cursor: not-allowed;
+}
+
+.ds-tabs__count {
+  padding: 0 6px;
+  border-radius: 9999px;
+  background-color: var(--ds-neutral-50);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-61615b);
+}

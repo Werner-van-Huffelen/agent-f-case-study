@@ -1,0 +1,110 @@
+import React from 'react';
+import type { SidebarNavigationProps } from './Navigation.types';
+import { NavItemBase } from './NavItemBase';
+import { NavDropdown } from './NavDropdown';
+import { NavAccountCard } from './NavAccountCard';
+import { NavFeaturedCard } from './NavFeaturedCard';
+
+const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
+  style = 'simple',
+  open = true,
+  logo,
+  items,
+  secondaryItems,
+  featuredCard,
+  accountCard,
+  searchPlaceholder,
+  searchShortcut,
+  onSearch,
+  currentKey,
+  onItemClick,
+  className = '',
+}) => {
+  const isCurrent = (item: { key: string; children?: { key: string }[] }): boolean =>
+    item.key === currentKey || !!item.children?.some((c) => c.key === currentKey);
+
+  return (
+    <aside
+      className={[
+        'ds-sidebar',
+        `ds-sidebar--${style}`,
+        open ? 'ds-sidebar--open' : 'ds-sidebar--closed',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-label="Sidebar navigation"
+    >
+      {/* Header */}
+      <div className="ds-sidebar__header">
+        {logo && <div className="ds-sidebar__logo">{logo}</div>}
+        {onSearch && (
+          <div className="ds-sidebar__search">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round">
+              <circle cx="9.17" cy="9.17" r="5.83" />
+              <path d="M17.5 17.5l-3.63-3.63" />
+            </svg>
+            <input
+              type="text"
+              placeholder={searchPlaceholder || 'Search'}
+              className="ds-sidebar__search-input"
+              onChange={(e) => onSearch(e.target.value)}
+            />
+            {searchShortcut && (
+              <span className="ds-sidebar__search-shortcut">{searchShortcut}</span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Primary nav */}
+      <nav className="ds-sidebar__nav">
+        {items.map((item) => (
+          <React.Fragment key={item.key}>
+            {item.divider && <hr className="ds-sidebar__divider" aria-hidden="true" />}
+            {item.children && item.children.length > 0 ? (
+              <NavDropdown
+                item={item}
+                current={isCurrent(item)}
+                defaultOpen={isCurrent(item)}
+                onClick={onItemClick}
+              />
+            ) : (
+              <NavItemBase
+                item={item}
+                current={item.key === currentKey}
+                onClick={onItemClick}
+              />
+            )}
+          </React.Fragment>
+        ))}
+      </nav>
+
+      {/* Spacer */}
+      <div className="ds-sidebar__spacer" />
+
+      {/* Secondary nav */}
+      {secondaryItems && secondaryItems.length > 0 && (
+        <nav className="ds-sidebar__secondary">
+          {secondaryItems.map((item) => (
+            <NavItemBase
+              key={item.key}
+              item={item}
+              current={item.key === currentKey}
+              onClick={onItemClick}
+            />
+          ))}
+        </nav>
+      )}
+
+      {/* Featured card */}
+      {featuredCard && <NavFeaturedCard {...featuredCard} />}
+
+      {/* Account card */}
+      {accountCard && <NavAccountCard {...accountCard} />}
+    </aside>
+  );
+};
+
+SidebarNavigation.displayName = 'SidebarNavigation';
+export { SidebarNavigation };

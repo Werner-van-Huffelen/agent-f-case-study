@@ -1,0 +1,26 @@
+.ds-tooltip {
+  position: relative;
+  display: inline-flex;
+}
+
+.ds-tooltip__bubble {
+  position: absolute;
+  left: 50%;
+  z-index: 70;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background-color: var(--ds-primary);
+  color: var(--ds-white);
+  font-family: var(--ds-font-sans);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.ds-tooltip__bubble[hidden] { display: none; }
+.ds-tooltip__bubble--top { bottom: calc(100% + 6px); }
+.ds-tooltip__bubble--bottom { top: calc(100% + 6px); }

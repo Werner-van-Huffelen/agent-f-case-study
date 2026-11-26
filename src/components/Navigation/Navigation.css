@@ -1,0 +1,740 @@
+/* ==========================================================================
+   Design system: Navigation Components
+   Extracted from Figma:
+     _Nav item button        (1165:736)
+     _Nav item base          (1152:89220)
+     _Application nav menu   (1161:14070)
+     _Nav item dropdown base (1152:90366)
+     _Nav account card menu  (7891:71338)
+     _Nav account card       (7891:87996)
+     _Nav featured card      (1157:90307)
+     Sidebar navigation      (1158:90768)
+     Header navigation       (1207:1678)
+
+   Font: TT Interphases Pro
+   ========================================================================== */
+
+/* ==========================================================================
+   NAV ITEM BASE — (1152:89220)
+   Outer: p:2/0, inner Content: p:8/12 gap:12 r:6
+   Not current: fill white, text var(--ds-c-61615b) SemiBold 16/24
+   Current: fill var(--ds-neutral-50), text var(--ds-primary-hover)
+   Hover: fill var(--ds-neutral-50)
+   ========================================================================== */
+.ds-nav-item {
+  display: flex;
+  width: 100%;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--ds-font-sans);
+  text-decoration: none;
+  color: inherit;
+  box-sizing: border-box;
+}
+
+.ds-nav-item__content {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 8px 12px;
+  gap: 12px;
+  border-radius: 6px;
+  background: var(--ds-white);
+  transition: background-color 150ms ease;
+}
+
+.ds-nav-item:hover .ds-nav-item__content {
+  background-color: var(--ds-neutral-50);
+}
+
+.ds-nav-item--current .ds-nav-item__content {
+  background-color: var(--ds-neutral-50);
+}
+
+.ds-nav-item:focus-visible .ds-nav-item__content {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+/* Indented (sub-item in dropdown) */
+.ds-nav-item--indented .ds-nav-item__content {
+  padding-left: 40px;
+}
+
+.ds-nav-item__text-and-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-nav-item__icon {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: var(--ds-c-61615b);
+}
+
+.ds-nav-item--current .ds-nav-item__icon {
+  color: var(--ds-primary-hover);
+}
+
+.ds-nav-item__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--ds-c-17b169);
+  flex-shrink: 0;
+}
+
+.ds-nav-item__label {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ds-c-61615b);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-nav-item--current .ds-nav-item__label {
+  color: var(--ds-primary-hover);
+}
+
+.ds-nav-item__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background-color: var(--ds-neutral-50);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-61615b);
+  flex-shrink: 0;
+}
+
+.ds-nav-item__chevron {
+  flex-shrink: 0;
+  color: var(--ds-c-61615b);
+  transition: transform 150ms ease;
+}
+
+.ds-nav-item__chevron--up {
+  transform: rotate(180deg);
+}
+
+/* ==========================================================================
+   NAV ITEM BUTTON — (1165:736)
+   md: 40x40 p:8 r:6    lg: 48x48 p:8 r:6
+   Current: fill var(--ds-neutral-50)
+   Hover: fill var(--ds-neutral-50)
+   ========================================================================== */
+.ds-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 8px;
+  color: var(--ds-c-61615b);
+  transition: background-color 150ms ease;
+}
+
+.ds-nav-btn--md { width: 40px; height: 40px; }
+.ds-nav-btn--lg { width: 48px; height: 48px; }
+
+.ds-nav-btn:hover { background-color: var(--ds-neutral-50); }
+.ds-nav-btn--current { background-color: var(--ds-neutral-50); }
+
+.ds-nav-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+.ds-nav-btn > svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ==========================================================================
+   NAV MENU BUTTON — hamburger/close (1161:14070)
+   40x40 p:8 r:8
+   Default: fill white   Hover: fill var(--ds-primary-hover) + white icon
+   Opened hover: fill white
+   ========================================================================== */
+.ds-nav-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: var(--ds-white);
+  cursor: pointer;
+  color: var(--ds-c-61615b);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ds-nav-menu-btn:hover {
+  background-color: var(--ds-primary-hover);
+  color: var(--ds-white);
+}
+
+.ds-nav-menu-btn--opened:hover {
+  background-color: var(--ds-white);
+  color: var(--ds-c-61615b);
+}
+
+.ds-nav-menu-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+/* ==========================================================================
+   NAV DROPDOWN — (1152:90366)
+   Sub-items: Content p:8/12/8/40 (indented)
+   Menu: p-bottom:4
+   ========================================================================== */
+.ds-nav-dropdown {
+  display: flex;
+  flex-direction: column;
+  background: var(--ds-white);
+}
+
+.ds-nav-dropdown__menu {
+  padding-bottom: 4px;
+}
+
+/* ==========================================================================
+   NAV ACCOUNT CARD — (7891:87996)
+   Card: p:12 gap:16 r:12 fill:white stroke:var(--ds-neutral-200)
+   Simple: p:20/8/0/8 gap:16 border-top:var(--ds-neutral-200)
+   ========================================================================== */
+.ds-nav-account {
+  font-family: var(--ds-font-sans);
+  position: relative;
+}
+
+.ds-nav-account__trigger {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+}
+
+.ds-nav-account--card .ds-nav-account__trigger {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--ds-white);
+  border: 1px solid var(--ds-neutral-200);
+}
+
+.ds-nav-account--simple .ds-nav-account__trigger {
+  padding: 20px 8px 0 8px;
+  border-top: 1px solid var(--ds-neutral-200);
+}
+
+.ds-nav-account__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--ds-neutral-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ds-nav-account__avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ds-nav-account__initials {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ds-c-61615b);
+}
+
+.ds-nav-account__info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-nav-account__name {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-neutral-950);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-nav-account__email {
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-7f7f79);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-nav-account__chevron {
+  flex-shrink: 0;
+  color: var(--ds-c-61615b);
+}
+
+/* Account menu popup */
+.ds-nav-account__menu {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  margin-bottom: 8px;
+  background: var(--ds-white);
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 12px;
+  padding: 4px 0;
+  z-index: 50;
+}
+
+/* Menu items — (7891:71338) p:6 outer, Content p:8 gap:12 r:6 */
+.ds-nav-account__menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+
+.ds-nav-account__menu-item-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  flex: 1;
+  transition: background-color 100ms ease;
+}
+
+.ds-nav-account__menu-item:hover .ds-nav-account__menu-item-left {
+  background-color: var(--ds-neutral-50);
+}
+
+.ds-nav-account__menu-item-icon {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  color: var(--ds-c-61615b);
+  flex-shrink: 0;
+}
+
+.ds-nav-account__menu-item-label {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-61615b);
+}
+
+.ds-nav-account__menu-item-shortcut {
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-7f7f79);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+   NAV FEATURED CARD — (1157:90307)
+   p:16 gap:16 r:12 fill:var(--ds-neutral-50)
+   ========================================================================== */
+.ds-nav-featured {
+  padding: 16px;
+  border-radius: 12px;
+  background-color: var(--ds-neutral-50);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+  font-family: var(--ds-font-sans);
+}
+
+.ds-nav-featured__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ds-c-7f7f79);
+  border-radius: 4px;
+}
+
+.ds-nav-featured__close:hover {
+  background-color: var(--ds-neutral-200);
+}
+
+.ds-nav-featured__image {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ds-nav-featured__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ds-nav-featured__title {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-neutral-950);
+}
+
+.ds-nav-featured__description {
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-7f7f79);
+}
+
+.ds-nav-featured__progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ds-nav-featured__progress-bar {
+  flex: 1;
+  height: 8px;
+  background: var(--ds-neutral-200);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.ds-nav-featured__progress-fill {
+  height: 100%;
+  background: var(--ds-primary);
+  border-radius: 4px;
+  transition: width 300ms ease;
+}
+
+.ds-nav-featured__progress-text {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-61615b);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   SIDEBAR NAVIGATION — (1158:90768)
+   Desktop: 280px (simple) / 552px (dual-tier), fill white, border-right
+   Mobile: full width with overlay
+   ========================================================================== */
+.ds-sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  background: var(--ds-white);
+  border-right: 1px solid var(--ds-neutral-200);
+  font-family: var(--ds-font-sans);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.ds-sidebar--dual-tier {
+  width: 552px;
+}
+
+.ds-sidebar--slim {
+  width: 72px;
+}
+
+.ds-sidebar--closed {
+  display: none;
+}
+
+.ds-sidebar__header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 16px 0;
+}
+
+.ds-sidebar__logo {
+  display: flex;
+  align-items: center;
+  height: 32px;
+}
+
+.ds-sidebar__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--ds-neutral-200);
+  color: var(--ds-c-999995);
+  background: var(--ds-white);
+  box-shadow: 0 1px 2px 0 var(--ds-c-0a0d12-a050);
+}
+
+.ds-sidebar__search > svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.ds-sidebar__search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ds-neutral-950);
+}
+
+.ds-sidebar__search-input::placeholder {
+  color: var(--ds-c-999995);
+}
+
+.ds-sidebar__search-shortcut {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid var(--ds-neutral-200);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--ds-c-999995);
+  flex-shrink: 0;
+}
+
+.ds-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  /* No gap — items have their own py-2px internal padding (Figma py-xxs).
+     The 16px breathing room between nav GROUPS lives on the divider's margin. */
+  gap: 0;
+  padding: 12px 16px;
+}
+
+.ds-sidebar__divider {
+  height: 1px;
+  border: 0;
+  background-color: var(--ds-neutral-200);
+  /* Break out of the nav container's 16px horizontal padding so the
+     divider spans the full sidebar width (edge-to-edge). 16px vertical
+     gap above and below to separate nav groups (Figma spacing-xl). */
+  margin: 16px -16px;
+  width: auto;
+}
+
+.ds-sidebar__spacer {
+  flex: 1;
+}
+
+.ds-sidebar__secondary {
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px 8px;
+}
+
+.ds-sidebar > .ds-nav-featured {
+  margin: 0 16px 16px;
+}
+
+.ds-sidebar > .ds-nav-account {
+  padding: 0 16px 20px;
+}
+
+/* ==========================================================================
+   HEADER NAVIGATION — (1207:1678)
+   Desktop: 1440px, h:72, fill white, border-bottom var(--ds-neutral-200)
+   Mobile: h:64, hamburger menu
+   ========================================================================== */
+.ds-header-nav {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--ds-white);
+  border-bottom: 1px solid var(--ds-neutral-200);
+  font-family: var(--ds-font-sans);
+  box-sizing: border-box;
+}
+
+.ds-header-nav__container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+  padding: 0 32px;
+  max-width: 1440px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ds-header-nav__left {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+
+.ds-header-nav__logo {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.ds-header-nav__links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ds-header-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ds-c-61615b);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ds-header-nav__link:hover {
+  background-color: var(--ds-neutral-50);
+  color: var(--ds-primary-hover);
+}
+
+.ds-header-nav__link--current {
+  background-color: var(--ds-neutral-100);
+  color: var(--ds-primary);
+}
+
+.ds-header-nav__link-icon {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+}
+
+.ds-header-nav__right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ds-header-nav__menu-btn {
+  display: none;
+}
+
+/* Mobile menu */
+.ds-header-nav__mobile-menu {
+  display: none;
+  flex-direction: column;
+  padding: 16px;
+  border-top: 1px solid var(--ds-neutral-200);
+}
+
+.ds-header-nav__mobile-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ds-header-nav__mobile-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ds-c-61615b);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ds-header-nav__mobile-link:hover {
+  background-color: var(--ds-neutral-50);
+}
+
+.ds-header-nav__mobile-link-icon {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+}
+
+.ds-header-nav__mobile-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ds-neutral-200);
+  margin-top: 16px;
+}
+
+/* Responsive: show menu button, hide desktop links on mobile */
+@media (max-width: 768px) {
+  .ds-header-nav__container { height: 64px; padding: 0 16px; }
+  .ds-header-nav__links { display: none; }
+  .ds-header-nav__menu-btn { display: inline-flex; }
+  .ds-header-nav--open .ds-header-nav__mobile-menu { display: flex; }
+}

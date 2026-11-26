@@ -1,0 +1,68 @@
+.ds-timeline {
+  list-style: none;
+  font-family: var(--ds-font-sans);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ds-timeline__step {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 20px;
+}
+
+.ds-timeline__step:last-child { padding-bottom: 0; }
+
+/* Connecting line */
+.ds-timeline__step::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 22px;
+  bottom: 2px;
+  width: 1px;
+  background-color: var(--ds-neutral-200);
+}
+.ds-timeline__step:last-child::before { display: none; }
+
+.ds-timeline__marker {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 1px solid var(--ds-neutral-300);
+  background-color: var(--ds-white);
+  color: var(--ds-white);
+}
+
+.ds-timeline__marker--done { background-color: var(--ds-success); border-color: var(--ds-success); }
+.ds-timeline__marker--failed { background-color: var(--ds-error); border-color: var(--ds-error); }
+.ds-timeline__marker--running {
+  border-color: var(--ds-primary);
+  background-color: var(--ds-primary);
+  animation: ds-timeline-pulse 1.4s ease-in-out infinite;
+}
+.ds-timeline__marker--waiting { border-style: dashed; }
+
+@keyframes ds-timeline-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--ds-c-060500-a100); }
+  50% { box-shadow: 0 0 0 5px var(--ds-c-060500-a060); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-timeline__marker--running { animation: none; }
+}
+
+.ds-timeline__content { flex: 1; min-width: 0; }
+.ds-timeline__row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.ds-timeline__title { font-weight: 500; color: var(--ds-neutral-950); }
+.ds-timeline__step--failed .ds-timeline__title { color: var(--ds-error); }
+.ds-timeline__step--waiting .ds-timeline__title { color: var(--ds-c-7f7f79); }
+.ds-timeline__status { font-size: 12px; line-height: 18px; color: var(--ds-c-7f7f79); }
+.ds-timeline__status--failed { color: var(--ds-error); font-weight: 500; }
+.ds-timeline__meta { margin-left: auto; font-size: 12px; color: var(--ds-c-999995); }
+.ds-timeline__description { margin-top: 2px; color: var(--ds-c-61615b); }

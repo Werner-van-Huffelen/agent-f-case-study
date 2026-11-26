@@ -1,0 +1,317 @@
+/* ==========================================================================
+   Design system: Button Component
+   Extracted from Figma: Buttons/Button (node 3287:427074)
+   Font: TT Interphases Pro, DemiBold (600)
+   ========================================================================== */
+
+/* --- Base --- */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  font-family: var(--ds-font-sans);
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: 0;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+  box-sizing: border-box;
+  border-radius: 4px;
+  outline: none;
+}
+
+/* --- Sizes (with text) --- */
+/* sm: 36px height, padding 8/12, gap 4, font 14/20 */
+.ds-btn--sm {
+  padding: 8px 12px;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  min-height: 36px;
+}
+
+/* md: 40px height, padding 10/14, gap 4, font 14/20 */
+.ds-btn--md {
+  padding: 10px 14px;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  min-height: 40px;
+}
+
+/* lg: 44px height, padding 10/16, gap 6, font 16/24 */
+.ds-btn--lg {
+  padding: 10px 16px;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 24px;
+  min-height: 44px;
+}
+
+/* xl: 48px height, padding 12/18, gap 6, font 16/24 */
+.ds-btn--xl {
+  padding: 12px 18px;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 24px;
+  min-height: 48px;
+}
+
+/* --- Icon-only squares --- */
+.ds-btn--icon-only { justify-content: center; }
+.ds-btn--sq-36 { width: 36px; height: 36px; padding: 8px; }
+.ds-btn--sq-40 { width: 40px; height: 40px; padding: 10px; }
+.ds-btn--sq-44 { width: 44px; height: 44px; padding: 12px; }
+.ds-btn--sq-48 { width: 48px; height: 48px; padding: 14px; }
+
+/* --- Link variants (no padding/bg) --- */
+.ds-btn--link {
+  padding: 0;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  min-height: auto;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+}
+
+/* lg/xl links use 16/24 */
+.ds-btn--lg.ds-btn--link,
+.ds-btn--xl.ds-btn--link {
+  font-size: 16px;
+  line-height: 24px;
+  gap: 6px;
+}
+
+/* --- Text padding (inner wrapper matching Figma "Text padding" frame) --- */
+.ds-btn__text-padding {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+.ds-btn__text {
+  display: inline-block;
+}
+
+/* --- Icon wrapper --- */
+.ds-btn__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ds-btn__icon > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* --- Loading spinner --- */
+.ds-btn__spinner {
+  flex-shrink: 0;
+  animation: ds-spin 1s linear infinite;
+}
+
+@keyframes ds-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   HIERARCHY: Brand
+   Default: gradient fill (Brand color), dark text
+   Figma uses multiple gradient fills — approximated with brand amber/gold
+   ========================================================================== */
+.ds-btn--brand {
+  position: relative;
+  background: linear-gradient(
+    90deg,
+    var(--ds-c-aaaa00-a024) 0%,
+    var(--ds-c-f4dd00-a086) 15.385%,
+    var(--ds-c-ff9101-a290) 45.673%,
+    var(--ds-c-ff0008-a141) 69.712%,
+    var(--ds-c-ff0000-a012) 100%
+  );
+  color: var(--ds-neutral-950);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 7px 1px var(--ds-c-ff2000-a030);
+}
+
+/* Gradient border via ::before */
+.ds-btn--brand::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--ds-c-aaaa00-a024) 0%,
+    var(--ds-c-f4dd00-a086) 15.385%,
+    var(--ds-c-ff9101-a290) 45.673%,
+    var(--ds-c-ff0008-a141) 69.712%,
+    var(--ds-c-ff0000-a012) 100%
+  );
+}
+
+.ds-btn--brand:hover {
+  background: linear-gradient(
+    90deg,
+    var(--ds-c-aaaa00-a024) 0%,
+    var(--ds-c-f4dd00-a086) 15.385%,
+    var(--ds-c-ff8b00-a396) 45.673%,
+    var(--ds-c-f80004-a259) 69.712%,
+    var(--ds-c-ff0000-a012) 100%
+  );
+}
+
+.ds-btn--brand:hover::before {
+  background: linear-gradient(
+    90deg,
+    var(--ds-c-aaaa00-a024) 0%,
+    var(--ds-c-f4dd00-a086) 15.385%,
+    var(--ds-c-ff8b00-a396) 45.673%,
+    var(--ds-c-f80004-a259) 69.712%,
+    var(--ds-c-ff0000-a012) 100%
+  );
+}
+
+.ds-btn--brand:focus-visible {
+  border-color: transparent;
+  box-shadow: inset 0 0 7px 1px var(--ds-c-ff2000-a030);
+}
+
+/* ==========================================================================
+   HIERARCHY: Primary
+   Default: var(--ds-primary) fill, white text
+   Hover: var(--ds-primary-hover)
+   ========================================================================== */
+.ds-btn--primary {
+  background-color: var(--ds-primary);
+  color: var(--ds-white);
+  box-shadow:
+    0 1px 2px 0 var(--ds-c-0a0d12-a050),
+    inset 0 0 0 1px var(--ds-c-0a0d12-a180),
+    inset 0 -2px 0 0 var(--ds-c-0a0d12-a050);
+}
+
+.ds-btn--primary:hover {
+  background-color: var(--ds-primary-hover);
+}
+
+.ds-btn--primary:focus-visible {
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-primary);
+}
+
+/* ==========================================================================
+   HIERARCHY: Secondary
+   Default: var(--ds-neutral-100) fill, dark text
+   Hover: var(--ds-neutral-200)
+   ========================================================================== */
+.ds-btn--secondary {
+  background-color: var(--ds-neutral-100);
+  color: var(--ds-primary);
+}
+
+.ds-btn--secondary:hover {
+  background-color: var(--ds-neutral-200);
+}
+
+.ds-btn--secondary:focus-visible {
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-neutral-100);
+}
+
+/* ==========================================================================
+   HIERARCHY: Link color (brand-colored link)
+   ========================================================================== */
+.ds-btn--link-color {
+  background: transparent;
+  color: var(--ds-brand-dark);
+}
+
+.ds-btn--link-color:hover {
+  text-decoration: underline;
+}
+
+.ds-btn--link-color:focus-visible {
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand-dark);
+}
+
+/* ==========================================================================
+   HIERARCHY: Link gray
+   ========================================================================== */
+.ds-btn--link-gray {
+  background: transparent;
+  color: var(--ds-primary-hover);
+}
+
+.ds-btn--link-gray:hover {
+  text-decoration: underline;
+}
+
+.ds-btn--link-gray:focus-visible {
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-primary-hover);
+}
+
+/* ==========================================================================
+   STATE: Disabled
+   Brand disabled: var(--ds-neutral-100) fill, var(--ds-neutral-200) stroke
+   Primary/Secondary disabled: var(--ds-neutral-50) fill
+   ========================================================================== */
+.ds-btn--state-disabled {
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.ds-btn--brand.ds-btn--state-disabled {
+  background: var(--ds-neutral-100);
+  color: var(--ds-neutral-300);
+  border: 1px solid var(--ds-neutral-200);
+}
+
+.ds-btn--primary.ds-btn--state-disabled {
+  background-color: var(--ds-neutral-50);
+  color: var(--ds-neutral-300);
+}
+
+.ds-btn--secondary.ds-btn--state-disabled {
+  background-color: var(--ds-neutral-50);
+  color: var(--ds-neutral-300);
+}
+
+.ds-btn--link-color.ds-btn--state-disabled {
+  color: var(--ds-neutral-300);
+}
+
+.ds-btn--link-gray.ds-btn--state-disabled {
+  color: var(--ds-neutral-300);
+}
+
+/* ==========================================================================
+   STATE: Loading
+   Reuses hierarchy colors; spinner replaces leading icon
+   Secondary loading: var(--ds-primary-hover) fill, white text
+   Primary loading: keeps its default fill
+   ========================================================================== */
+.ds-btn--loading {
+  cursor: wait;
+}
+
+.ds-btn--secondary.ds-btn--loading {
+  background-color: var(--ds-primary-hover);
+  color: var(--ds-white);
+}

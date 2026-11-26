@@ -1,0 +1,432 @@
+/* ==========================================================================
+   Design system: Input Components
+   Extracted from Figma:
+     Input field              (1090:57817) — 98 variants
+     Textarea input field     (1238:278)   — 14 variants
+     Verification code field  (1106:66757) — 6 variants
+     _Mega input field base   (1106:66560) — 12 variants
+
+   Font: TT Interphases Pro
+   ========================================================================== */
+
+/* ==========================================================================
+   SHARED STYLES
+   ========================================================================== */
+.ds-input-field,
+.ds-textarea-field,
+.ds-verification-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--ds-font-sans);
+  width: 320px;
+}
+
+/* --- Label --- */
+.ds-input-field__label-wrapper,
+.ds-textarea-field__label-wrapper,
+.ds-verification-field__label-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ds-input-field__label,
+.ds-textarea-field__label,
+.ds-verification-field__label {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-61615b);
+}
+
+.ds-input-field__required,
+.ds-textarea-field__required {
+  color: var(--ds-neutral-950);
+  margin-left: 1px;
+}
+
+.ds-input-field__input-with-label,
+.ds-textarea-field__input-with-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* --- Hint text --- */
+.ds-input-field__hint,
+.ds-textarea-field__hint,
+.ds-verification-field__hint {
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-7f7f79);
+  margin: 0;
+}
+
+.ds-input-field__hint--error,
+.ds-textarea-field__hint--error {
+  color: var(--ds-c-d92c20);
+}
+
+/* ==========================================================================
+   INPUT FIELD — from Input field (1090:57817)
+   md: Input p:10/14, r:4, font 16/24
+   sm: Input p:8/12, r:4, font 14/20
+   Border: 1px solid var(--ds-c-0c0e12)
+   Destructive border: var(--ds-c-fca19b)
+   ========================================================================== */
+
+.ds-input-field__input-row {
+  display: flex;
+  width: 100%;
+}
+
+.ds-input-field__input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: var(--ds-white);
+  border: 1px solid var(--ds-c-0c0e12);
+  border-radius: 4px;
+  box-sizing: border-box;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ds-input-field__input::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--ds-c-aaaa00-a024) 0%,
+    var(--ds-c-f4dd00-a086) 15.385%,
+    var(--ds-c-ff9101-a290) 45.673%,
+    var(--ds-c-ff0008-a141) 69.712%,
+    var(--ds-c-ff0000-a012) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.ds-input-field__input:focus-within {
+  border-color: transparent;
+  background-clip: padding-box;
+}
+
+.ds-input-field__input--md {
+  padding: 10px 14px;
+  gap: 8px;
+}
+
+.ds-input-field__input--sm {
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+/* Focused */
+.ds-input-field__input:focus-within {
+  border-color: transparent;
+  box-shadow: 0 1px 2px 0 var(--ds-c-0a0d12-a050);
+}
+
+.ds-input-field__input:focus-within::before {
+  opacity: 1;
+}
+
+/* Destructive */
+.ds-input-field--destructive .ds-input-field__input {
+  border-color: var(--ds-c-fca19b);
+}
+
+.ds-input-field--destructive .ds-input-field__input:focus-within {
+  border-color: var(--ds-c-d92c20);
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-c-fca19b);
+}
+
+/* Disabled */
+.ds-input-field--disabled .ds-input-field__input {
+  background: var(--ds-neutral-50);
+  border-color: var(--ds-neutral-200);
+  cursor: not-allowed;
+}
+
+/* Content row */
+.ds-input-field__content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Native input */
+.ds-input-field__native {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-weight: 400;
+  color: var(--ds-neutral-950);
+}
+
+.ds-input-field--md .ds-input-field__native {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.ds-input-field--sm .ds-input-field__native {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ds-input-field__native::placeholder {
+  color: var(--ds-c-999995);
+}
+
+.ds-input-field--disabled .ds-input-field__native {
+  color: var(--ds-neutral-300);
+  cursor: not-allowed;
+}
+
+/* Icons */
+.ds-input-field__icon-leading {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--ds-c-61615b);
+}
+
+.ds-input-field__help-icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--ds-neutral-300);
+}
+
+.ds-input-field__error-icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* --- Leading text add-on --- */
+.ds-input-field__addon {
+  display: flex;
+  align-items: center;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ds-c-7f7f79);
+  white-space: nowrap;
+  border: 1px solid var(--ds-c-0c0e12);
+  background: transparent;
+}
+
+.ds-input-field__addon--leading {
+  padding: 10px 12px 10px 14px;
+  border-right: none;
+  border-radius: 4px 0 0 4px;
+}
+
+.ds-input-field__input--with-leading-text {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* --- Trailing button --- */
+.ds-input-field__trailing-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 16px;
+  border: 1px solid var(--ds-c-0c0e12);
+  border-left: none;
+  border-radius: 0 4px 4px 0;
+  background: var(--ds-white);
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-61615b);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ds-input-field__trailing-btn:hover {
+  background-color: var(--ds-neutral-100);
+}
+
+.ds-input-field__input--with-trailing-btn {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* ==========================================================================
+   TEXTAREA — from Textarea input field (1238:278)
+   Input: p:12/14, r:4, font 16/24
+   ========================================================================== */
+.ds-textarea-field__input {
+  display: flex;
+  flex-direction: column;
+  background: var(--ds-white);
+  border: 1px solid var(--ds-c-0c0e12);
+  border-radius: 4px;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ds-textarea-field__input:focus-within {
+  border-color: var(--ds-brand);
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+.ds-textarea-field--destructive .ds-textarea-field__input {
+  border-color: var(--ds-c-fca19b);
+}
+
+.ds-textarea-field--destructive .ds-textarea-field__input:focus-within {
+  border-color: var(--ds-c-d92c20);
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-c-fca19b);
+}
+
+.ds-textarea-field--disabled .ds-textarea-field__input {
+  background: var(--ds-neutral-50);
+  border-color: var(--ds-neutral-200);
+}
+
+.ds-textarea-field__native {
+  width: 100%;
+  min-height: 100px;
+  padding: 12px 14px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ds-neutral-950);
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.ds-textarea-field__native::placeholder {
+  color: var(--ds-c-999995);
+}
+
+.ds-textarea-field__input--no-resize .ds-textarea-field__native {
+  resize: none;
+}
+
+.ds-textarea-field--disabled .ds-textarea-field__native {
+  color: var(--ds-neutral-300);
+  cursor: not-allowed;
+  resize: none;
+}
+
+.ds-textarea-field__help-icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--ds-neutral-300);
+}
+
+/* ==========================================================================
+   VERIFICATION CODE / MEGA INPUT — from (1106:66757) & (1106:66560)
+   sm: 64x64 p:2/8 r:4  fontSize:48/60
+   md: 80x80 p:8/8 r:12 fontSize:48/60
+   lg: 96x96 p:12/8 r:12 fontSize:60/72
+   Gap between inputs: 12px
+   Border: 1px solid var(--ds-c-0c0e12)
+   Disabled: fill var(--ds-neutral-50), stroke var(--ds-c-cdcdcd)
+   Focused: stroke var(--ds-neutral-200), box-shadow brand
+   ========================================================================== */
+.ds-verification-field {
+  width: auto;
+}
+
+.ds-verification-field__inputs {
+  display: flex;
+  gap: 12px;
+}
+
+.ds-mega-input {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: var(--ds-white);
+  border: 1px solid var(--ds-c-0c0e12);
+  font-family: var(--ds-font-sans);
+  font-weight: 500;
+  color: var(--ds-neutral-950);
+  caret-color: var(--ds-brand);
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ds-mega-input::placeholder {
+  color: var(--ds-c-cdcdcd);
+}
+
+/* sm: 64x64 */
+.ds-mega-input--sm {
+  width: 64px;
+  height: 64px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 48px;
+  line-height: 60px;
+}
+
+/* md: 80x80 */
+.ds-mega-input--md {
+  width: 80px;
+  height: 80px;
+  padding: 8px;
+  border-radius: 12px;
+  font-size: 48px;
+  line-height: 60px;
+}
+
+/* lg: 96x96 */
+.ds-mega-input--lg {
+  width: 96px;
+  height: 96px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  font-size: 60px;
+  line-height: 72px;
+}
+
+/* Focused */
+.ds-mega-input:focus {
+  border-color: var(--ds-neutral-200);
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+/* Filled */
+.ds-mega-input--filled {
+  border-color: var(--ds-c-0c0e12);
+}
+
+/* Disabled */
+.ds-mega-input--disabled {
+  background: var(--ds-neutral-50);
+  border-color: var(--ds-c-cdcdcd);
+  color: var(--ds-neutral-300);
+  cursor: not-allowed;
+}

@@ -1,0 +1,613 @@
+/* ==========================================================================
+   Design system: Full Calendar Components
+   Extracted from Figma:
+     Calendar              (8022:24550) — 6 variants (month/week/day × desktop/mobile)
+     _Calendar header      (7991:53152) — desktop/mobile
+     _Calendar column hdr  (7997:11141) — default/selected/today × desktop/mobile
+     _Calendar cell date   (7991:56363) — 24px r:9999, 3 types
+     _Calendar cell/Month  (7991:104484) — 6 variants
+     _Calendar cell/Day+Wk (7996:12741) — 10 variants (empty/30/60/90/120 × state)
+     _Calendar event/Month (7991:78181) — 27 variants (9 colors × state × breakpoint)
+     _Calendar event/Day+Wk(7996:12700) — 18 variants
+     _Calendar date icon   (8044:126959) — month+date stacked
+     _Calendar time marker (8003:31690) — current time red line
+     _Calendar row label   (7999:12176) — time gutter label
+     _Calendar view dropdown(7991:21267)— view selector
+
+   Wrapper: r:12 fill:white stroke:var(--ds-neutral-200)
+   Cell date: Default w=600 sz=12 var(--ds-c-61615b)
+              Today: fill var(--ds-neutral-50)
+              Selected: fill var(--ds-primary) color white
+   Column header: Medium 12/18 var(--ds-c-999995), date SemiBold 12/18 var(--ds-c-61615b)
+   Event: SemiBold 12/18 text, Regular 12/18 time
+   Row label: Regular 12/18 var(--ds-c-999995)
+   ========================================================================== */
+
+/* ==========================================================================
+   FULL CALENDAR WRAPPER
+   ========================================================================== */
+.ds-full-calendar {
+  border-radius: 12px;
+  border: 1px solid var(--ds-neutral-200);
+  background: var(--ds-white);
+  overflow: hidden;
+  font-family: var(--ds-font-sans);
+}
+
+/* ==========================================================================
+   CALENDAR HEADER — (7991:53152)
+   p:20 gap:20, border-bottom var(--ds-neutral-200)
+   ========================================================================== */
+.ds-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--ds-neutral-200);
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.ds-cal-header__left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ds-cal-header__title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ds-cal-header__title {
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--ds-neutral-950);
+  margin: 0;
+}
+
+.ds-cal-header__supporting {
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-7f7f79);
+  margin: 0;
+}
+
+.ds-cal-header__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ds-cal-header__nav {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ds-cal-header__nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: var(--ds-white);
+  cursor: pointer;
+  color: var(--ds-c-61615b);
+  border-right: 1px solid var(--ds-neutral-200);
+}
+
+.ds-cal-header__nav-btn:last-child {
+  border-right: none;
+  border-left: 1px solid var(--ds-neutral-200);
+}
+
+.ds-cal-header__nav-btn:hover {
+  background-color: var(--ds-neutral-50);
+}
+
+.ds-cal-header__today-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: none;
+  background: var(--ds-white);
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-61615b);
+}
+
+.ds-cal-header__today-btn:hover {
+  background-color: var(--ds-neutral-50);
+}
+
+/* View switcher */
+.ds-cal-header__view-switcher {
+  display: flex;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ds-cal-header__view-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: none;
+  border-right: 1px solid var(--ds-neutral-200);
+  background: var(--ds-white);
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-61615b);
+}
+
+.ds-cal-header__view-btn:last-child {
+  border-right: none;
+}
+
+.ds-cal-header__view-btn:hover {
+  background-color: var(--ds-neutral-50);
+}
+
+.ds-cal-header__view-btn--active {
+  background-color: var(--ds-neutral-50);
+  color: var(--ds-primary-hover);
+}
+
+/* ==========================================================================
+   COLUMN HEADERS — (7997:11141)
+   Desktop: 160px h:40, p:8 gap:4
+   Day name: Medium 12/18 var(--ds-c-999995)
+   Date number: SemiBold 12/18 var(--ds-c-61615b)
+   Today bg: —, Selected bg: —
+   ========================================================================== */
+.ds-full-calendar__col-headers {
+  display: flex;
+  border-bottom: 1px solid var(--ds-neutral-200);
+}
+
+.ds-full-calendar__col-header {
+  flex: 1 1 0%;
+  width: 0;
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  gap: 4px;
+  border-right: 1px solid var(--ds-neutral-200);
+  background: var(--ds-white);
+}
+
+.ds-full-calendar__col-header:last-child {
+  border-right: none;
+}
+
+.ds-full-calendar__col-header-text {
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-999995);
+}
+
+.ds-full-calendar__time-gutter-header {
+  width: 56px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--ds-neutral-200);
+}
+
+/* ==========================================================================
+   DATE NUMBER — (7991:56363)
+   24x24 r:9999
+   Default: SemiBold 12 var(--ds-c-61615b)
+   Today: fill var(--ds-neutral-50)
+   Selected: fill var(--ds-primary) color white
+   ========================================================================== */
+.ds-full-calendar__date-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-61615b);
+  flex-shrink: 0;
+}
+
+.ds-full-calendar__date-num--today {
+  background-color: var(--ds-neutral-50);
+}
+
+.ds-full-calendar__date-num--selected {
+  background-color: var(--ds-primary);
+  color: var(--ds-white);
+}
+
+/* ==========================================================================
+   MONTH VIEW — grid of cells
+   ========================================================================== */
+.ds-full-calendar__month-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-full-calendar__month-row {
+  display: flex;
+}
+
+/* Month cell — (7991:104484) p:8 gap:4, border */
+.ds-full-calendar__month-cell {
+  flex: 1 1 0%;
+  width: 0;
+  height: 120px;
+  padding: 8px;
+  border-right: 1px solid var(--ds-neutral-200);
+  border-bottom: 1px solid var(--ds-neutral-200);
+  background: var(--ds-white);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.ds-full-calendar__month-cell:last-child {
+  border-right: none;
+}
+
+.ds-full-calendar__month-row:last-child .ds-full-calendar__month-cell {
+  border-bottom: none;
+}
+
+.ds-full-calendar__month-cell:hover {
+  background-color: var(--ds-neutral-100);
+}
+
+.ds-full-calendar__month-cell--disabled {
+  background-color: var(--ds-c-f3f3f1);
+}
+
+.ds-full-calendar__month-cell--disabled:hover {
+  background-color: var(--ds-c-f3f3f1);
+}
+
+.ds-full-calendar__month-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.ds-full-calendar__more-events {
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-7f7f79);
+  padding: 2px 4px;
+}
+
+/* Month badges — grouped type counts per day */
+.ds-full-calendar__month-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.ds-full-calendar__month-badge {
+  display: block;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 14px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-left: 3px solid transparent;
+}
+
+/* Badge colors — matching calendar event color palette */
+.ds-full-calendar__month-badge--gray {
+  background-color: var(--ds-neutral-50);
+  border-left-color: var(--ds-neutral-300);
+  color: var(--ds-c-61615b);
+}
+
+.ds-full-calendar__month-badge--brand {
+  background-color: var(--ds-c-f9f5ff);
+  border-left-color: var(--ds-c-9d76ed);
+  color: var(--ds-c-6840c6);
+}
+
+.ds-full-calendar__month-badge--green {
+  background-color: var(--ds-c-ecfcf1);
+  border-left-color: var(--ds-c-17b169);
+  color: var(--ds-c-067647);
+}
+
+.ds-full-calendar__month-badge--blue {
+  background-color: var(--ds-c-eff5ff);
+  border-left-color: var(--ds-c-538aea);
+  color: var(--ds-c-245aba);
+}
+
+.ds-full-calendar__month-badge--indigo {
+  background-color: var(--ds-c-eef1ff);
+  border-left-color: var(--ds-c-6474cc);
+  color: var(--ds-c-3848a0);
+}
+
+.ds-full-calendar__month-badge--purple {
+  background-color: var(--ds-c-f4f0ff);
+  border-left-color: var(--ds-c-8774cd);
+  color: var(--ds-c-5b48a1);
+}
+
+.ds-full-calendar__month-badge--pink {
+  background-color: var(--ds-c-fef0f9);
+  border-left-color: var(--ds-c-e95da5);
+  color: var(--ds-c-bd3179);
+}
+
+.ds-full-calendar__month-badge--orange {
+  background-color: var(--ds-c-fff4e8);
+  border-left-color: var(--ds-c-dc6803);
+  color: var(--ds-c-b05000);
+}
+
+.ds-full-calendar__month-badge--yellow {
+  background-color: var(--ds-c-fef9e3);
+  border-left-color: var(--ds-warning);
+  color: var(--ds-c-9e5e00);
+}
+
+/* ==========================================================================
+   CALENDAR EVENT — Month (7991:78181) & Day/Week (7996:12700)
+   Month: p:4/8 gap:4 r:6, SemiBold 12/18 + Regular 12/18
+   Day/Week: p:6/8 gap:4 r:6
+   9 colors: gray, brand, green, blue, indigo, purple, pink, orange, yellow
+   ========================================================================== */
+.ds-cal-event {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 6px;
+  border: 1px solid;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+  transition: opacity 100ms ease;
+}
+
+.ds-cal-event:hover { opacity: 0.85; }
+
+.ds-cal-event--month { padding: 4px 8px; }
+.ds-cal-event--day-week {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-cal-event__title {
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-cal-event__time {
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* Colors */
+.ds-cal-event--gray { background: var(--ds-neutral-50); border-color: var(--ds-neutral-200); }
+.ds-cal-event--gray .ds-cal-event__title { color: var(--ds-c-61615b); }
+.ds-cal-event--gray .ds-cal-event__time { color: var(--ds-c-7f7f79); }
+
+.ds-cal-event--brand { background: var(--ds-c-f9f5ff); border-color: var(--ds-c-e9d7fe); }
+.ds-cal-event--brand .ds-cal-event__title { color: var(--ds-c-6840c6); }
+.ds-cal-event--brand .ds-cal-event__time { color: var(--ds-c-9d76ed); }
+
+.ds-cal-event--green { background: var(--ds-c-ecfcf1); border-color: var(--ds-c-aaefc3); }
+.ds-cal-event--green .ds-cal-event__title { color: var(--ds-c-067647); }
+.ds-cal-event--green .ds-cal-event__time { color: var(--ds-c-17b169); }
+
+.ds-cal-event--blue { background: var(--ds-c-eff8ff); border-color: var(--ds-c-b2ddff); }
+.ds-cal-event--blue .ds-cal-event__title { color: var(--ds-c-175cd3); }
+.ds-cal-event--blue .ds-cal-event__time { color: var(--ds-c-538aea); }
+
+.ds-cal-event--indigo { background: var(--ds-c-eef3ff); border-color: var(--ds-c-c6d7fe); }
+.ds-cal-event--indigo .ds-cal-event__title { color: var(--ds-c-364093); }
+.ds-cal-event--indigo .ds-cal-event__time { color: var(--ds-c-6474cc); }
+
+.ds-cal-event--purple { background: var(--ds-c-f3f3ff); border-color: var(--ds-c-d9d5fe); }
+.ds-cal-event--purple .ds-cal-event__title { color: var(--ds-c-4f38a3); }
+.ds-cal-event--purple .ds-cal-event__time { color: var(--ds-c-8774cd); }
+
+.ds-cal-event--pink { background: var(--ds-c-fdf1f9); border-color: var(--ds-c-fbceee); }
+.ds-cal-event--pink .ds-cal-event__title { color: var(--ds-c-c11574); }
+.ds-cal-event--pink .ds-cal-event__time { color: var(--ds-c-e95da5); }
+
+.ds-cal-event--orange { background: var(--ds-c-fef5ed); border-color: var(--ds-c-f8dbaf); }
+.ds-cal-event--orange .ds-cal-event__title { color: var(--ds-c-b54708); }
+.ds-cal-event--orange .ds-cal-event__time { color: var(--ds-c-dc6803); }
+
+.ds-cal-event--yellow { background: var(--ds-c-fffceb); border-color: var(--ds-c-fef082); }
+.ds-cal-event--yellow .ds-cal-event__title { color: var(--ds-c-a17407); }
+.ds-cal-event--yellow .ds-cal-event__time { color: var(--ds-warning); }
+
+/* Mobile dots */
+.ds-cal-event-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.ds-cal-event-dot--gray { background: var(--ds-neutral-300); }
+.ds-cal-event-dot--brand { background: var(--ds-c-9d76ed); }
+.ds-cal-event-dot--green { background: var(--ds-c-17b169); }
+.ds-cal-event-dot--blue { background: var(--ds-c-538aea); }
+.ds-cal-event-dot--indigo { background: var(--ds-c-6474cc); }
+.ds-cal-event-dot--purple { background: var(--ds-c-8774cd); }
+.ds-cal-event-dot--pink { background: var(--ds-c-e95da5); }
+.ds-cal-event-dot--orange { background: var(--ds-c-dc6803); }
+.ds-cal-event-dot--yellow { background: var(--ds-warning); }
+
+/* ==========================================================================
+   WEEK / DAY TIME GRID
+   ========================================================================== */
+.ds-full-calendar__time-view {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  max-height: 720px;
+}
+
+.ds-full-calendar__time-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-full-calendar__time-row {
+  display: flex;
+  min-height: 48px;
+  border-bottom: 1px solid var(--ds-neutral-50);
+}
+
+/* Time label — (7999:12176) */
+.ds-full-calendar__time-label {
+  width: 56px;
+  flex-shrink: 0;
+  padding: 4px 8px 0 0;
+  text-align: right;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-999995);
+  border-right: 1px solid var(--ds-neutral-200);
+}
+
+/* Time cell */
+.ds-full-calendar__time-cell {
+  flex: 1 1 0%;
+  width: 0;
+  border-right: 1px solid var(--ds-neutral-200);
+  padding: 2px;
+  cursor: pointer;
+  min-height: 48px;
+  box-sizing: border-box;
+  transition: background-color 100ms ease;
+}
+
+.ds-full-calendar__time-cell:last-child {
+  border-right: none;
+}
+
+.ds-full-calendar__time-cell:hover {
+  background-color: var(--ds-c-fafaf9);
+}
+
+.ds-full-calendar__time-cell--day {
+  flex: 1;
+}
+
+/* ---- Positioned event layout (week/day) ---- */
+.ds-full-calendar__time-positioned {
+  position: relative;
+}
+
+.ds-full-calendar__time-columns {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.ds-full-calendar__time-gutter-spacer {
+  width: 56px;
+  flex-shrink: 0;
+  border-right: 1px solid transparent;
+}
+
+.ds-full-calendar__time-column {
+  flex: 1 1 0%;
+  width: 0;
+  position: relative;
+  pointer-events: auto;
+}
+
+.ds-full-calendar__positioned-event {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 1px 2px;
+  z-index: 1;
+}
+
+.ds-full-calendar__positioned-event .ds-cal-event {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 4px 6px;
+  gap: 2px;
+}
+
+.ds-full-calendar__positioned-event .ds-cal-event__title,
+.ds-full-calendar__positioned-event .ds-cal-event__time {
+  font-size: 11px;
+  line-height: 14px;
+  flex-shrink: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .ds-cal-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .ds-cal-header__right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .ds-full-calendar__month-cell {
+    height: 80px;
+    padding: 6px;
+  }
+
+  .ds-full-calendar__col-header {
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 4px;
+    gap: 6px;
+  }
+}

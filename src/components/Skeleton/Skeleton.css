@@ -1,0 +1,42 @@
+.ds-skeleton { position: relative; display: flex; flex-direction: column; gap: 8px; }
+
+.ds-skeleton__shape {
+  display: block;
+  border-radius: 4px;
+  background-color: var(--ds-neutral-100);
+  animation: ds-skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+.ds-skeleton__shape--text { width: 100%; }
+.ds-skeleton__shape--text.ds-skeleton__shape--sm { height: 10px; }
+.ds-skeleton__shape--text.ds-skeleton__shape--md { height: 14px; }
+.ds-skeleton__shape--text.ds-skeleton__shape--lg { height: 20px; }
+.ds-skeleton__shape--short { width: 60%; }
+
+.ds-skeleton__shape--block { width: 100%; }
+.ds-skeleton__shape--block.ds-skeleton__shape--sm { height: 32px; }
+.ds-skeleton__shape--block.ds-skeleton__shape--md { height: 64px; }
+.ds-skeleton__shape--block.ds-skeleton__shape--lg { height: 128px; }
+
+.ds-skeleton__shape--circle { border-radius: 9999px; }
+.ds-skeleton__shape--circle.ds-skeleton__shape--sm { width: 32px; height: 32px; }
+.ds-skeleton__shape--circle.ds-skeleton__shape--md { width: 64px; height: 64px; }
+.ds-skeleton__shape--circle.ds-skeleton__shape--lg { width: 128px; height: 128px; }
+
+.ds-skeleton__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes ds-skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-skeleton__shape { animation: none; }
+}

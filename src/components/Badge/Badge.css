@@ -1,0 +1,383 @@
+/* ==========================================================================
+   Design system: Badge & BadgeGroup Components
+   Extracted from Figma:
+     Badge          (node 1046:3819)
+     _Badge close X (node 4824:404158)
+     Badge group    (node 1046:8088)
+
+   Font: TT Interphases Pro Medium (500)
+   ========================================================================== */
+
+/* --- Base Badge --- */
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  font-family: var(--ds-font-sans);
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 4px;
+  border: 1px solid;
+}
+
+/* ==========================================================================
+   SIZES
+   sm: 22px height, font 12/18, padding 2/8 (pill) or 2/6 (badge)
+   md: 24px height, font 14/20, padding 2/10 (pill) or 2/8 (badge)
+   lg: 28px height, font 14/20, padding 4/12 (pill) or 4/10 (badge)
+   ========================================================================== */
+.ds-badge--sm {
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.ds-badge--md {
+  padding: 2px 10px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ds-badge--lg {
+  padding: 4px 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Badge-color type: tighter horizontal padding */
+.ds-badge--badge-color.ds-badge--sm { padding: 2px 6px; }
+.ds-badge--badge-color.ds-badge--md { padding: 2px 8px; }
+.ds-badge--badge-color.ds-badge--lg { padding: 4px 10px; }
+
+/* Badge-modern type: same as badge-color padding */
+.ds-badge--badge-modern.ds-badge--sm { padding: 2px 6px; }
+.ds-badge--badge-modern.ds-badge--md { padding: 2px 8px; }
+.ds-badge--badge-modern.ds-badge--lg { padding: 4px 10px; }
+
+/* --- Icon-only: square with equal padding --- */
+.ds-badge--icon-only.ds-badge--sm { padding: 5px; }
+.ds-badge--icon-only.ds-badge--md { padding: 5px; }
+.ds-badge--icon-only.ds-badge--lg { padding: 7px; }
+
+/* --- Dot variant: tighter left padding --- */
+.ds-badge--has-dot { gap: 4px; }
+.ds-badge--has-dot.ds-badge--sm { padding-left: 6px; }
+.ds-badge--has-dot.ds-badge--md { padding-left: 8px; }
+.ds-badge--has-dot.ds-badge--lg { padding-left: 10px; }
+
+/* --- X close variant: tighter right padding --- */
+.ds-badge--has-close { gap: 2px; }
+.ds-badge--has-close.ds-badge--sm { padding-right: 3px; }
+.ds-badge--has-close.ds-badge--md { padding-right: 4px; }
+.ds-badge--has-close.ds-badge--lg { padding-right: 5px; }
+
+/* --- Leading/trailing icon variants --- */
+.ds-badge--has-leading { gap: 2px; }
+.ds-badge--has-leading.ds-badge--sm { padding-left: 6px; }
+.ds-badge--has-trailing { gap: 2px; }
+.ds-badge--has-trailing.ds-badge--sm { padding-right: 6px; }
+
+/* ==========================================================================
+   COLORS — Pill color & Badge color
+   Each color has: fill (bg), stroke (border), and text color
+   ========================================================================== */
+
+/* Gray */
+.ds-badge--gray {
+  background-color: var(--ds-neutral-50);
+  border-color: var(--ds-neutral-200);
+  color: var(--ds-c-61615b);
+}
+
+/* Brand  */
+.ds-badge--brand {
+  background-color: var(--ds-c-f9f5ff);
+  border-color: var(--ds-c-e9d7fe);
+  color: var(--ds-c-6840c6);
+}
+
+/* Error */
+.ds-badge--error {
+  background-color: var(--ds-c-fef2f1);
+  border-color: var(--ds-c-fecdc9);
+  color: var(--ds-c-b42318);
+}
+
+/* Warning */
+.ds-badge--warning {
+  background-color: var(--ds-c-fff9eb);
+  border-color: var(--ds-c-fede88);
+  color: var(--ds-c-b54708);
+}
+
+/* Success */
+.ds-badge--success {
+  background-color: var(--ds-c-ecfcf2);
+  border-color: var(--ds-c-aaefc6);
+  color: var(--ds-c-067647);
+}
+
+/* Gray blue */
+.ds-badge--gray-blue {
+  background-color: var(--ds-c-f8f8fb);
+  border-color: var(--ds-c-d5d8eb);
+  color: var(--ds-c-3e4784);
+}
+
+/* Blue light */
+.ds-badge--blue-light {
+  background-color: var(--ds-c-f0f9ff);
+  border-color: var(--ds-c-b9e5fd);
+  color: var(--ds-c-026aa2);
+}
+
+/* Blue */
+.ds-badge--blue {
+  background-color: var(--ds-c-eff8ff);
+  border-color: var(--ds-c-b2ddff);
+  color: var(--ds-c-175cd3);
+}
+
+/* Indigo */
+.ds-badge--indigo {
+  background-color: var(--ds-c-eef3ff);
+  border-color: var(--ds-c-c6d7fe);
+  color: var(--ds-c-364093);
+}
+
+/* Purple */
+.ds-badge--purple {
+  background-color: var(--ds-c-f3f3ff);
+  border-color: var(--ds-c-d9d5fe);
+  color: var(--ds-c-4f38a3);
+}
+
+/* Pink */
+.ds-badge--pink {
+  background-color: var(--ds-c-fdf1f9);
+  border-color: var(--ds-c-fbceee);
+  color: var(--ds-c-c11574);
+}
+
+/* Orange */
+.ds-badge--orange {
+  background-color: var(--ds-c-fef5ed);
+  border-color: var(--ds-c-f8dbaf);
+  color: var(--ds-c-b54708);
+}
+
+/* ==========================================================================
+   Badge modern — white bg, dark border
+   ========================================================================== */
+.ds-badge--badge-modern {
+  background-color: var(--ds-white);
+  border-color: var(--ds-c-0c0e12);
+}
+
+/* Badge modern inherits text color from the color variant */
+.ds-badge--badge-modern.ds-badge--gray { color: var(--ds-c-61615b); }
+.ds-badge--badge-modern.ds-badge--brand { color: var(--ds-c-6840c6); }
+.ds-badge--badge-modern.ds-badge--error { color: var(--ds-c-b42318); }
+.ds-badge--badge-modern.ds-badge--warning { color: var(--ds-c-b54708); }
+.ds-badge--badge-modern.ds-badge--success { color: var(--ds-c-067647); }
+
+/* ==========================================================================
+   INNER ELEMENTS
+   ========================================================================== */
+
+/* Dot indicator */
+.ds-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.ds-badge--sm .ds-badge__dot { width: 6px; height: 6px; }
+.ds-badge--md .ds-badge__dot { width: 6px; height: 6px; }
+.ds-badge--lg .ds-badge__dot { width: 8px; height: 8px; }
+
+/* Icon */
+.ds-badge__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ds-badge--sm .ds-badge__icon { width: 12px; height: 12px; }
+.ds-badge--md .ds-badge__icon { width: 14px; height: 14px; }
+.ds-badge--lg .ds-badge__icon { width: 14px; height: 14px; }
+
+.ds-badge__icon > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Avatar */
+.ds-badge__avatar {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ds-badge__avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Flag */
+.ds-badge__flag {
+  display: inline-flex;
+  width: 16px;
+  height: 12px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+/* Close button */
+.ds-badge__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  color: currentColor;
+  cursor: pointer;
+  border-radius: 3px;
+  opacity: 0.7;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.ds-badge__close:hover {
+  opacity: 1;
+}
+
+/* Close X hover backgrounds per color — from _Badge close X (4824:404158) */
+.ds-badge--gray .ds-badge__close:hover { background-color: var(--ds-neutral-100); }
+.ds-badge--brand .ds-badge__close:hover { background-color: var(--ds-c-f4ebff); }
+.ds-badge--error .ds-badge__close:hover { background-color: var(--ds-c-fee3e1); }
+.ds-badge--warning .ds-badge__close:hover { background-color: var(--ds-c-feefc6); }
+.ds-badge--success .ds-badge__close:hover { background-color: var(--ds-c-dbf9e6); }
+.ds-badge--gray-blue .ds-badge__close:hover { background-color: var(--ds-c-eaebf5); }
+.ds-badge--blue-light .ds-badge__close:hover { background-color: var(--ds-c-dff2fe); }
+.ds-badge--blue .ds-badge__close:hover { background-color: var(--ds-c-d1e9ff); }
+.ds-badge--indigo .ds-badge__close:hover { background-color: var(--ds-c-dfeaff); }
+.ds-badge--purple .ds-badge__close:hover { background-color: var(--ds-c-eae8fe); }
+.ds-badge--pink .ds-badge__close:hover { background-color: var(--ds-c-fce6f5); }
+.ds-badge--orange .ds-badge__close:hover { background-color: var(--ds-c-fcead7); }
+
+/* Rounded close button */
+.ds-badge--pill-color .ds-badge__close { border-radius: 3px; }
+
+/* Text */
+.ds-badge__text {
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   BADGE GROUP
+   Container: pill/modern with embedded badge + text
+   md: 30px height, padding 4/8/4/4 (leading) or 4/4/4/12 (trailing), gap 8
+   lg: 32px height, same padding pattern, gap 8
+   ========================================================================== */
+.ds-badge-group {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  font-family: var(--ds-font-sans);
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 4px;
+  border: 1px solid;
+  gap: 8px;
+}
+
+/* Sizes */
+.ds-badge-group--md {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ds-badge-group--lg {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Position: leading badge → padding 4/8/4/4 */
+.ds-badge-group--leading.ds-badge-group--md { padding: 4px 8px 4px 4px; }
+.ds-badge-group--leading.ds-badge-group--lg { padding: 4px 8px 4px 4px; }
+
+/* Position: trailing badge → padding 4/4/4/12 */
+.ds-badge-group--trailing.ds-badge-group--md { padding: 4px 4px 4px 12px; }
+.ds-badge-group--trailing.ds-badge-group--lg { padding: 4px 4px 4px 12px; }
+
+/* Colors — pill color */
+.ds-badge-group--pill-color.ds-badge-group--gray { background-color: var(--ds-neutral-50); border-color: var(--ds-neutral-200); color: var(--ds-c-61615b); }
+.ds-badge-group--pill-color.ds-badge-group--brand { background-color: var(--ds-c-f9f5ff); border-color: var(--ds-c-e9d7fe); color: var(--ds-c-6840c6); }
+.ds-badge-group--pill-color.ds-badge-group--error { background-color: var(--ds-c-fef2f1); border-color: var(--ds-c-fecdc9); color: var(--ds-c-b42318); }
+.ds-badge-group--pill-color.ds-badge-group--warning { background-color: var(--ds-c-fff9eb); border-color: var(--ds-c-fede88); color: var(--ds-c-b54708); }
+.ds-badge-group--pill-color.ds-badge-group--success { background-color: var(--ds-c-ecfcf2); border-color: var(--ds-c-aaefc6); color: var(--ds-c-067647); }
+
+/* Hover */
+.ds-badge-group--pill-color.ds-badge-group--gray:hover { background-color: var(--ds-neutral-100); }
+.ds-badge-group--pill-color.ds-badge-group--brand:hover { background-color: var(--ds-c-f4ebff); }
+.ds-badge-group--pill-color.ds-badge-group--error:hover { background-color: var(--ds-c-fee3e1); }
+.ds-badge-group--pill-color.ds-badge-group--warning:hover { background-color: var(--ds-c-feefc6); }
+.ds-badge-group--pill-color.ds-badge-group--success:hover { background-color: var(--ds-c-dbf9e6); }
+
+/* Badge modern */
+.ds-badge-group--badge-modern {
+  background-color: var(--ds-white);
+  border-color: var(--ds-c-0c0e12);
+}
+
+.ds-badge-group--badge-modern.ds-badge-group--gray { color: var(--ds-c-61615b); }
+.ds-badge-group--badge-modern.ds-badge-group--brand { color: var(--ds-c-6840c6); }
+.ds-badge-group--badge-modern.ds-badge-group--error { color: var(--ds-c-b42318); }
+.ds-badge-group--badge-modern.ds-badge-group--warning { color: var(--ds-c-b54708); }
+.ds-badge-group--badge-modern.ds-badge-group--success { color: var(--ds-c-067647); }
+
+/* Inner badge chip */
+.ds-badge-group__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.ds-badge-group--md .ds-badge-group__badge { font-size: 12px; line-height: 22px; }
+.ds-badge-group--lg .ds-badge-group__badge { font-size: 12px; line-height: 24px; }
+
+/* Inner badge colors — slightly darker than the group bg */
+.ds-badge-group--pill-color.ds-badge-group--gray .ds-badge-group__badge { background-color: var(--ds-neutral-100); }
+.ds-badge-group--pill-color.ds-badge-group--brand .ds-badge-group__badge { background-color: var(--ds-c-f4ebff); }
+.ds-badge-group--pill-color.ds-badge-group--error .ds-badge-group__badge { background-color: var(--ds-c-fee3e1); }
+.ds-badge-group--pill-color.ds-badge-group--warning .ds-badge-group__badge { background-color: var(--ds-c-feefc6); }
+.ds-badge-group--pill-color.ds-badge-group--success .ds-badge-group__badge { background-color: var(--ds-c-dbf9e6); }
+
+.ds-badge-group--badge-modern .ds-badge-group__badge { background-color: var(--ds-neutral-50); }
+
+.ds-badge-group__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  opacity: 0.7;
+}
+
+.ds-badge-group__text {
+  white-space: nowrap;
+}

@@ -1,0 +1,25 @@
+.ds-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  text-align: center;
+  font-family: var(--ds-font-sans);
+}
+
+.ds-empty-state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 8px;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 9999px;
+  color: var(--ds-c-7f7f79);
+}
+
+.ds-empty-state__title { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ds-neutral-950); }
+.ds-empty-state__description { max-width: 360px; font-size: 14px; line-height: 20px; color: var(--ds-c-7f7f79); }
+.ds-empty-state__action { margin-top: 8px; }

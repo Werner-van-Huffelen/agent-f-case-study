@@ -1,0 +1,137 @@
+import type { ReactNode } from 'react';
+
+/* ---- Nav Item Base (1152:89220) ---- */
+export interface NavItem {
+  key: string;
+  label: string;
+  icon?: ReactNode;
+  badge?: string | number;
+  dot?: boolean;
+  disabled?: boolean;
+  href?: string;
+  children?: NavItem[];
+  /** When true, render a horizontal divider immediately before this item */
+  divider?: boolean;
+}
+
+/* ---- Nav Item Button (1165:736) ---- */
+export type NavItemButtonSize = 'md' | 'lg';
+
+export interface NavItemButtonProps {
+  icon: ReactNode;
+  size?: NavItemButtonSize;
+  current?: boolean;
+  onClick?: () => void;
+  'aria-label'?: string;
+  className?: string;
+}
+
+/* ---- Nav Item Base (1152:89220) ---- */
+export interface NavItemBaseProps {
+  item: NavItem;
+  current?: boolean;
+  showIcon?: boolean;
+  showBadge?: boolean;
+  showDot?: boolean;
+  showChevron?: boolean;
+  indented?: boolean;
+  onClick?: (key: string) => void;
+  className?: string;
+}
+
+/* ---- Nav Dropdown (1152:90366) ---- */
+export interface NavDropdownProps {
+  item: NavItem;
+  current?: boolean;
+  defaultOpen?: boolean;
+  onClick?: (key: string) => void;
+  className?: string;
+}
+
+/* ---- Menu Button (1161:14070) ---- */
+export interface NavMenuButtonProps {
+  opened?: boolean;
+  onClick?: () => void;
+  className?: string;
+}
+
+/* ---- Account Card (7891:87996) ---- */
+export type NavAccountCardType = 'card' | 'simple';
+
+export interface NavAccountCardProps {
+  type?: NavAccountCardType;
+  name: string;
+  email: string;
+  avatarSrc?: string;
+  avatarInitials?: string;
+  menuItems?: NavAccountMenuItem[];
+  onMenuItemClick?: (key: string) => void;
+  className?: string;
+}
+
+/* ---- Account Card Menu Item (7891:71338) ---- */
+export interface NavAccountMenuItem {
+  key: string;
+  label: string;
+  icon?: ReactNode;
+  shortcut?: string;
+  type?: 'menu-item' | 'account';
+  avatarSrc?: string;
+  name?: string;
+  email?: string;
+}
+
+/* ---- Featured Card (1157:90307) ---- */
+export type NavFeaturedCardType =
+  | 'progress-bar' | 'progress-circle' | 'image' | 'cookie-preferences'
+  | 'referral-link' | 'onboarding-steps' | 'upgrade-cta' | 'support-cta'
+  | 'event-cta' | 'message' | 'current-projects' | 'free-trial-cta' | 'qr-code';
+
+export interface NavFeaturedCardProps {
+  title?: string;
+  description?: string;
+  showCloseButton?: boolean;
+  onClose?: () => void;
+  progress?: number;
+  image?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}
+
+/* ---- Sidebar Navigation (1158:90768) ---- */
+export type SidebarStyle = 'simple' | 'dual-tier' | 'slim' | 'sections-dividers' | 'sections-subheadings';
+export type SidebarBreakpoint = 'desktop' | 'mobile';
+
+export interface SidebarNavigationProps {
+  style?: SidebarStyle;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  logo?: ReactNode;
+  items: NavItem[];
+  secondaryItems?: NavItem[];
+  featuredCard?: NavFeaturedCardProps;
+  accountCard?: NavAccountCardProps;
+  searchPlaceholder?: string;
+  searchShortcut?: string;
+  onSearch?: (query: string) => void;
+  /** Key of the currently active item (matches NavItem.key, including children) */
+  currentKey?: string;
+  /** Click handler fired with the activated item key */
+  onItemClick?: (key: string) => void;
+  className?: string;
+}
+
+/* ---- Header Navigation (1207:1678) ---- */
+export type HeaderStyle = 'simple' | 'dual-tier';
+
+export interface HeaderNavigationProps {
+  style?: HeaderStyle;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  logo?: ReactNode;
+  items: NavItem[];
+  currentKey?: string;
+  onItemClick?: (key: string) => void;
+  actions?: ReactNode;
+  className?: string;
+}

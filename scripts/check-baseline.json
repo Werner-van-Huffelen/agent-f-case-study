@@ -1,0 +1,19 @@
+{
+  "colour-tsx:src/components/Avatar/Avatar.tsx": 1,
+  "colour-tsx:src/components/Avatar/AvatarProfilePhoto.tsx": 1,
+  "colour-tsx:src/components/Chart/ActivityGauge.tsx": 1,
+  "colour-tsx:src/components/Chart/LineBarChart.tsx": 6,
+  "colour-tsx:src/components/Chart/PieChart.tsx": 6,
+  "colour-tsx:src/components/Chart/RadarChart.tsx": 6,
+  "colour-tsx:src/components/Icons/Icon.tsx": 1,
+  "colour-tsx:src/components/Input/InputField.tsx": 2,
+  "colour-tsx:src/components/Metric/ChartMini.tsx": 3,
+  "inline-style:src/components/Button/Button.tsx": 3,
+  "inline-style:src/components/Calendar/FullCalendar.tsx": 4,
+  "inline-style:src/components/Chart/ChartLegend.tsx": 1,
+  "inline-style:src/components/Chart/ChartMarker.tsx": 1,
+  "inline-style:src/components/Chart/LineBarChart.tsx": 1,
+  "inline-style:src/components/Dropdown/Select.tsx": 2,
+  "inline-style:src/components/Navigation/NavFeaturedCard.tsx": 1,
+  "inline-style:src/components/Table/Table.tsx": 2
+}

@@ -1,0 +1,310 @@
+/* ==========================================================================
+   Design system: Metric Components
+   Extracted from Figma:
+     Metric item  (1560:266217) — 36 variants
+     _Change      (1563:260319) — 6 variants
+     _Chart mini  (1561:265493) — 24 variants
+
+   Card: p:20 gap:8 r:4 fill:white stroke:var(--ds-neutral-200)
+   Font: TT Interphases Pro
+   ========================================================================== */
+
+/* ==========================================================================
+   CHANGE INDICATOR — (1563:260319)
+   Type 01: text + arrow, gap:2
+   Type 02: arrow + text, gap:4
+   Type 03: badge with border, p:2/8/2/6 gap:4 r:6 stroke:var(--ds-c-0c0e12)
+   Positive: var(--ds-c-069454)    Negative: var(--ds-c-d92c20)
+   Badge text: var(--ds-c-61615b)
+   ========================================================================== */
+.ds-change {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--ds-font-sans);
+  white-space: nowrap;
+}
+
+.ds-change--01 { gap: 2px; }
+.ds-change--02 { gap: 4px; }
+
+.ds-change__value {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ds-change--positive .ds-change__value { color: var(--ds-c-069454); }
+.ds-change--negative .ds-change__value { color: var(--ds-c-d92c20); }
+
+.ds-change--positive > svg { color: var(--ds-c-069454); }
+.ds-change--negative > svg { color: var(--ds-c-d92c20); }
+
+.ds-change > svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* Badge variant (type 03) */
+.ds-change--badge {
+  padding: 2px 8px 2px 6px;
+  gap: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--ds-c-0c0e12);
+  background: var(--ds-white);
+  box-shadow: 0 1px 2px 0 var(--ds-c-0a0d12-a050);
+}
+
+.ds-change--badge .ds-change__value {
+  color: var(--ds-c-61615b);
+}
+
+.ds-change--badge > svg {
+  width: 12px;
+  height: 12px;
+}
+
+.ds-change--badge.ds-change--positive > svg { color: var(--ds-c-069454); }
+.ds-change--badge.ds-change--negative > svg { color: var(--ds-c-d92c20); }
+
+/* ==========================================================================
+   CHART MINI — (1561:265493)
+   112x56, sparkline with optional area fill and markers
+   Positive stroke: var(--ds-c-069454)
+   Negative stroke: var(--ds-c-d92c20)
+   ========================================================================== */
+.ds-chart-mini {
+  flex-shrink: 0;
+  width: 100%;
+  height: 56px;
+  display: block;
+}
+
+.ds-chart-mini__clip-rect {
+  animation: ds-chart-reveal 700ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes ds-chart-reveal {
+  from { width: 0; }
+  to   { width: 248; }
+}
+
+.ds-chart-mini__area {
+  animation: ds-chart-fade-in 400ms 300ms ease both;
+}
+
+@keyframes ds-chart-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.ds-chart-mini__marker {
+  animation: ds-chart-fade-in 200ms 600ms ease both;
+}
+
+/* ==========================================================================
+   METRIC ITEM — (1560:266217)
+   Card: p:20 r:4 fill:white stroke:var(--ds-neutral-200)
+   Label: Medium 14/20 var(--ds-c-7f7f79)
+   Chart label: SemiBold 16/24 var(--ds-neutral-950)
+   Value: SemiBold 30/38 var(--ds-neutral-950)
+   ========================================================================== */
+.ds-metric {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--ds-white);
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 4px;
+  font-family: var(--ds-font-sans);
+  box-sizing: border-box;
+}
+
+/* --- Chart types: two-tier card --- */
+.ds-metric--chart-01,
+.ds-metric--chart-02,
+.ds-metric--chart-03,
+.ds-metric--chart-04 {
+  background: var(--ds-c-f3f3f1);
+  gap: 2px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px 0 var(--ds-c-0a0d12-a050);
+}
+
+.ds-metric__tier-header {
+  padding: 12px 16px 8px;
+}
+
+.ds-metric__tier-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px;
+  background: var(--ds-white);
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px 0 var(--ds-c-0a0d12-a050);
+  margin: 0 -1px -1px;
+}
+
+.ds-metric__content {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  gap: 8px;
+}
+
+/* Icon types: more gap */
+.ds-metric--icon-01 .ds-metric__content,
+.ds-metric--icon-02 .ds-metric__content,
+.ds-metric--icon-03 .ds-metric__content { gap: 20px; }
+
+.ds-metric--icon-04 .ds-metric__content { gap: 16px; }
+
+/* Chart types: more gap */
+.ds-metric--chart-01 .ds-metric__content,
+.ds-metric--chart-02 .ds-metric__content,
+.ds-metric--chart-03 .ds-metric__content,
+.ds-metric--chart-04 .ds-metric__content { gap: 20px; }
+
+/* --- Header / Label --- */
+.ds-metric__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ds-metric__label {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-7f7f79);
+}
+
+.ds-metric__label--chart {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-neutral-950);
+}
+
+/* --- Body: number + chart side by side for chart types --- */
+.ds-metric__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ds-metric__body--chart {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ds-metric__number-group {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+/* Chart types: stack number/change vertically */
+.ds-metric__body--chart .ds-metric__number-group {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.ds-metric__value {
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 38px;
+  color: var(--ds-neutral-950);
+  white-space: nowrap;
+}
+
+.ds-metric__unit {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-neutral-950);
+}
+
+.ds-metric__comparison {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-61615b);
+  white-space: nowrap;
+}
+
+/* --- Featured icon (icon-01, icon-03) --- */
+.ds-metric__featured-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+/* --- Inline icon (icon-04, next to label) --- */
+.ds-metric__inline-icon {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: var(--ds-c-61615b);
+}
+
+/* --- Side icon (icon-02, to the right) --- */
+.ds-metric--icon-02 .ds-metric__content {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.ds-metric__side-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+/* --- Dropdown menu button (top-right) --- */
+.ds-metric__dropdown {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--ds-c-c3c2c2);
+  border-radius: 4px;
+  transition: color 150ms ease;
+}
+
+.ds-metric__dropdown:hover {
+  color: var(--ds-c-61615b);
+}
+
+/* --- Actions footer --- */
+.ds-metric__actions {
+  padding: 16px 20px;
+  border-top: 1px solid var(--ds-neutral-200);
+}
+
+/* Has actions: content padding doesn't include bottom since actions adds it */
+.ds-metric--has-actions .ds-metric__content {
+  padding-bottom: 16px;
+}

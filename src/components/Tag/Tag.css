@@ -1,0 +1,260 @@
+/* ==========================================================================
+   Design system: Tag Component
+   Extracted from Figma:
+     Tag            (node 3307:417515) — main tag
+     _Tag close X   (node 3307:417672) — close button
+     _Tag count     (node 3307:417827) — count badge
+     _Tag checkbox  (node 3308:406033) — inline checkbox
+
+   Font: TT Interphases Pro Medium (500), 12/18
+   Fill: white, stroke: var(--ds-c-0c0e12), radius: 6px
+   ========================================================================== */
+
+/* --- Base Tag --- */
+.ds-tag {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  font-family: var(--ds-font-sans);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-61615b);
+  background-color: var(--ds-white);
+  border: 1px solid var(--ds-c-0c0e12);
+  border-radius: 6px;
+  gap: 3px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.ds-tag[role="button"] {
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   SIZES
+   sm: h24, p:3/8/3/8         md: h24, p:2/9/2/9         lg: h28, p:4/10/4/10
+   ========================================================================== */
+.ds-tag--sm { padding: 3px 8px; }
+.ds-tag--md { padding: 2px 9px; }
+.ds-tag--lg { padding: 4px 10px; }
+
+/* With X close → tighter right padding */
+.ds-tag--action-x-close.ds-tag--sm { padding-right: 4px; }
+.ds-tag--action-x-close.ds-tag--md { padding-right: 4px; }
+.ds-tag--action-x-close.ds-tag--lg { padding-right: 4px; }
+
+/* With count → tighter right padding */
+.ds-tag--action-count.ds-tag--sm { padding-right: 4px; }
+.ds-tag--action-count.ds-tag--md { padding-right: 3px; }
+.ds-tag--action-count.ds-tag--lg { padding-right: 4px; }
+
+/* With checkbox → tighter left padding */
+.ds-tag--has-checkbox.ds-tag--sm { padding-left: 5px; }
+.ds-tag--has-checkbox.ds-tag--md { padding-left: 4px; }
+.ds-tag--has-checkbox.ds-tag--lg { padding-left: 4px; }
+
+/* ==========================================================================
+   DISABLED STATE
+   ========================================================================== */
+.ds-tag--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   INNER ELEMENTS
+   ========================================================================== */
+
+/* Dot indicator */
+.ds-tag__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--ds-c-61615b);
+  flex-shrink: 0;
+}
+
+.ds-tag--lg .ds-tag__dot {
+  width: 8px;
+  height: 8px;
+}
+
+/* Avatar */
+.ds-tag__avatar {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ds-tag--lg .ds-tag__avatar {
+  width: 18px;
+  height: 18px;
+}
+
+.ds-tag__avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Country flag */
+.ds-tag__flag {
+  display: inline-flex;
+  width: 16px;
+  height: 12px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.ds-tag--lg .ds-tag__flag {
+  width: 20px;
+  height: 14px;
+}
+
+/* Content wrapper */
+.ds-tag__content {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ds-tag__text {
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   TAG CLOSE X — from _Tag close X (3307:417672)
+   sm: 14x14 p:2 r:3    md: 16x16 p:2 r:3    lg: 20x20 p:3 r:3
+   Hover: fill var(--ds-primary-hover), icon turns white
+   ========================================================================== */
+.ds-tag-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--ds-c-61615b);
+  cursor: pointer;
+  flex-shrink: 0;
+  border-radius: 3px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ds-tag-close > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ds-tag-close--sm { width: 14px; height: 14px; padding: 2px; }
+.ds-tag-close--md { width: 16px; height: 16px; padding: 2px; }
+.ds-tag-close--lg { width: 20px; height: 20px; padding: 3px; }
+
+.ds-tag-close:hover {
+  background-color: var(--ds-primary-hover);
+  color: var(--ds-white);
+  border-radius: 4px;
+}
+
+.ds-tag-close:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ==========================================================================
+   TAG COUNT — from _Tag count (3307:417827)
+   sm: 16x16 px:4 r:4    md: 18h px:5 r:4    lg: 20h px:6 r:4
+   fill: var(--ds-neutral-100), font: 12/18 Medium
+   ========================================================================== */
+.ds-tag-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ds-neutral-100);
+  border-radius: 4px;
+  font-family: var(--ds-font-sans);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-61615b);
+  flex-shrink: 0;
+}
+
+.ds-tag-count--sm { min-width: 16px; height: 16px; padding: 0 4px; }
+.ds-tag-count--md { min-width: 18px; height: 18px; padding: 0 5px; }
+.ds-tag-count--lg { min-width: 20px; height: 20px; padding: 0 6px; }
+
+/* ==========================================================================
+   TAG CHECKBOX — from _Tag checkbox (3308:406033)
+   sm: 14x14 r:4    md: 16x16 r:4    lg: 18x18 r:5
+
+   Unchecked: fill white, stroke var(--ds-c-0c0e12)
+   Checked:   fill var(--ds-primary), no stroke, white checkmark
+   Hover unchecked: stroke var(--ds-c-0c0e12)  (same)
+   Hover checked:   fill var(--ds-primary-hover)
+   Focused: focus ring
+   Disabled unchecked: fill var(--ds-neutral-50), stroke var(--ds-c-cdcdcd)
+   Disabled checked:   fill var(--ds-neutral-50), stroke var(--ds-c-cdcdcd)
+   ========================================================================== */
+.ds-tag-checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ds-white);
+  border: 1px solid var(--ds-c-0c0e12);
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, border-color 150ms ease;
+  color: transparent;
+}
+
+.ds-tag-checkbox--sm { width: 14px; height: 14px; }
+.ds-tag-checkbox--md { width: 16px; height: 16px; }
+.ds-tag-checkbox--lg { width: 18px; height: 18px; border-radius: 5px; }
+
+/* Checked */
+.ds-tag-checkbox--checked {
+  background-color: var(--ds-primary);
+  border-color: var(--ds-primary);
+  color: var(--ds-white);
+}
+
+.ds-tag-checkbox--checked:hover {
+  background-color: var(--ds-primary-hover);
+  border-color: var(--ds-primary-hover);
+}
+
+/* Focus */
+.ds-tag-checkbox:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+/* Disabled */
+.ds-tag-checkbox--disabled {
+  background-color: var(--ds-neutral-50);
+  border-color: var(--ds-c-cdcdcd);
+  cursor: not-allowed;
+  color: var(--ds-c-cdcdcd);
+}
+
+.ds-tag-checkbox--disabled.ds-tag-checkbox--checked {
+  background-color: var(--ds-neutral-50);
+  border-color: var(--ds-c-cdcdcd);
+  color: var(--ds-c-cdcdcd);
+}
+
+.ds-tag-checkbox > svg {
+  width: 10px;
+  height: 10px;
+}
+
+.ds-tag-checkbox--lg > svg {
+  width: 12px;
+  height: 12px;
+}

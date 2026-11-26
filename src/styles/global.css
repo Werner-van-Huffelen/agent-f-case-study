@@ -1,0 +1,46 @@
+/* Global styles: colour variables first, then the component styles. */
+@import './colors.css';
+@import '../components/Amount/Amount.css';
+@import '../components/Avatar/Avatar.css';
+@import '../components/Badge/Badge.css';
+@import '../components/Button/Button.css';
+@import '../components/ButtonGroup/ButtonGroup.css';
+@import '../components/Calendar/Calendar.css';
+@import '../components/Chart/Chart.css';
+@import '../components/DatePicker/DatePicker.css';
+@import '../components/Dropdown/Dropdown.css';
+@import '../components/Icons/Icon.css';
+@import '../components/Input/Input.css';
+@import '../components/Metric/Metric.css';
+@import '../components/Navigation/Navigation.css';
+@import '../components/Radio/Radio.css';
+@import '../components/Table/Table.css';
+@import '../components/Tag/Tag.css';
+@import '../components/Alert/Alert.css';
+@import '../components/Breadcrumb/Breadcrumb.css';
+@import '../components/Checkbox/Checkbox.css';
+@import '../components/CommandPalette/CommandPalette.css';
+@import '../components/EmptyState/EmptyState.css';
+@import '../components/Modal/Modal.css';
+@import '../components/Skeleton/Skeleton.css';
+@import '../components/SlideoutPanel/SlideoutPanel.css';
+@import '../components/Tabs/Tabs.css';
+@import '../components/Timeline/Timeline.css';
+@import '../components/Tooltip/Tooltip.css';
+@import '../components/Toggle/Toggle.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--ds-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--ds-neutral-950);
+  overflow-y: scroll;
+}

@@ -1,0 +1,24 @@
+/* Layout for the review page only. */
+.ds-gallery {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 16px 96px;
+  font-family: var(--ds-font-sans);
+  color: var(--ds-neutral-950);
+}
+
+.ds-gallery__title { font-size: 24px; line-height: 32px; font-weight: 600; }
+.ds-gallery__intro { margin-top: 4px; color: var(--ds-c-7f7f79); }
+.ds-gallery__section { margin-top: 40px; }
+
+.ds-gallery__heading {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ds-neutral-200);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.ds-gallery__row { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 16px; align-items: flex-start; }
+.ds-gallery__variant { display: flex; flex-direction: column; gap: 8px; min-width: 240px; flex: 1 1 240px; }
+.ds-gallery__label { font-size: 12px; line-height: 18px; color: var(--ds-c-999995); }

@@ -1,0 +1,96 @@
+# Agent log
+
+How I used AI agents on this case: how I split the work, what context I gave them, what they got wrong and how I caught it. The method is in the [agent framework](agents/framework.md); the decisions and corrections are in the [decision log](decision-log.md). Transcripts are in [`agents/transcripts/`](agents/transcripts/).
+
+---
+
+## Summary
+
+*Written at the end, from the runs below.*
+
+- **How I split the work:** [[ ]]
+- **What context I gave them:** [[ ]]
+- **What they got wrong, and how I caught it:** [[ ]]
+- **What I'd do differently:** [[ ]]
+
+---
+
+## Runs
+
+### Run 0 · Planning · 25–26 Nov · lead agent (Claude Code, Opus)
+
+**Brief:** read the brief and every file in the engine output, research Agent F, and come up with a plan as a senior staff product designer; interview me where things were unclear.
+
+**Context given:** the brief, the Drive folder, my migration experience from a previous role, my design system, a Dribbble reference video, and my answers to its questions.
+
+**Delivered:** `PLAN.md` (data findings, journey, design system mapping, the guide), the [customer document](customer-document.md), the [PRD](prd.md), the [decision log](decision-log.md), this framework and `CLAUDE.md`.
+
+**What I decided myself, against or beyond the agent:** using my own design system (#5), adding a conversational guide that the agent's plan had rejected (#10), keeping a PRD (#13), the any-company stretch goal (#14), dropping the agent's setup-time target (#15). Full list in the decision log.
+
+**What went wrong, and how it was caught:** C1–C4 in the decision log. The most useful: the agent said the 168 questions came down to "9 decisions" before counting properly (C1), and data analysis found 4 overpayments the engine never asked about (C4), which became a feature (F5).
+
+**Transcript:** [[ to export, redacted ]]
+
+### Run 1 · Lead · 26 Nov · Opus 5.5 (planning session)
+
+**What:** scaffolded the project (Vite 8, React 19, TypeScript, Vitest 5), wrote the rule checks (`scripts/check.mjs`) and imported the design system with a script (`scripts/import-design-system.mjs`): 16 component folders, `galvany-` renamed to `ds-`, 842 colour values replaced by 116 CSS variables, Inter as the font. No agent and no credits for the import.
+**What went wrong, and how it was caught:** C5 (a Vitest version that bundled an older Vite; caught by the type check).
+
+### Run 2 · A1 Data · 26 Nov · Sonnet 5.5 · high
+
+**Brief:** [a1-data.md](agents/briefs/a1-data.md). **Features:** F15.
+**Delivered:** `src/data/` (types, the API functions, the money module in integer cents via BigInt) and 6 reconciliation test files, 54 tests, written before the code. About 100k tokens, 18 tool calls, 3 minutes.
+**Gates:** tests and `npm run check` passed, rerun by the lead. Reviewer and Werner's review still to come.
+**What it found:** the brief itself was wrong about receivables (C6): the lead's analysis said the €5.2M was net of credit notes, and A1's tests showed it leaves them out. It also refined C3 (three decisions about USD invoices with amounts labelled EUR), and found that postings live only on invoices and bank transactions come only from the retried load.
+**What I changed after review:** [[Werner]]
+**Transcript:** [[to export, redacted]]
+
+### Run 3 · A2b Components · 26 Nov · Sonnet 5.5 · medium
+
+**Brief:** [a2b-components.md](agents/briefs/a2b-components.md). **Features:** F16.
+**Delivered:** the 8 type errors in the imported components fixed; 11 new components (Tabs, SlideoutPanel, CommandPalette, Breadcrumb, Alert, Timeline, Modal, Checkbox, Tooltip, EmptyState, Skeleton), each with a test; a shared dialog hook; a gallery at `?gallery`. 83 tests in total. About 124k tokens, 14 tool calls, 4 minutes.
+**Gates:** tests and `npm run check` passed, rerun by the lead. Not yet looked at in a browser; reviewer and Werner's review still to come.
+**Choices it made where the patterns were silent:** the Modal opens on Cancel so Enter never confirms by accident; the SlideoutPanel doesn't trap focus, so the content beside it stays usable; Timeline steps always carry a text status, never colour alone.
+**What went wrong, and how it was caught:** C7 (edited a file outside its folders, and reported it).
+**Transcript:** [[to export, redacted]]
+
+### Run 4 · A2b Amount · 26 Nov · Sonnet 5.5 · medium
+
+**Brief:** [a2b-amount.md](agents/briefs/a2b-amount.md). **Features:** F7, F16.
+**Delivered:** `Amount`, the only way an amount appears on screen: currency always shown, a button only when it can open its lineage, `provisional` and `unknown` states (unknown never shows 0), tabular figures. 8 tests; 91 in total. About 82k tokens, 9 tool calls, 1 minute.
+**What it found:** the lead's move of the project broke `npm run check` (C8). It reported it instead of editing a file outside its brief.
+**Open point for the reviewer:** with an accessible `label`, a provisional amount may not announce that it is provisional.
+**Transcript:** [[to export, redacted]]
+
+### Run 5 · Lead · 26 Nov · visual check
+
+Opened the gallery in the browser: no console errors; Timeline keeps the failed load visible with a text status; Alerts, Tabs and Breadcrumb render; ⌘K opens the command palette and Esc closes it.
+
+### Run 6 · Reviewer · 26 Nov · Opus 5.5 · high
+
+**Brief:** the review prompt asked for what looks right and isn't, in money, tests, data exposure, neutrality, accessibility, the rules and the check script; diff only. **Output:** [reviews/wave1.md](agents/reviews/wave1.md). About 131k tokens, 23 tool calls, 4 minutes.
+**What it caught:** 3 must-fixes and 8 should-fixes that tests and checks had passed (C9). Nothing serious in the money maths or personal data; it verified the money exactness test really catches a float path.
+
+### Run 7 · A2b and A1 fix runs · 26 Nov · Sonnet 5.5 · medium, in parallel
+
+**Delivered:** all components findings (accessible names, a dialog stack so Esc closes only the top dialog, Modal safe while confirming, alignment, unknown states, palette amounts through `Amount`, a development-only gallery with made-up values, tab and tooltip fixes) and the data findings (receivables test states the three real figures, postings equal booked gross for all 1,770 invoices, the API returns copies). 107 tests. About 101k and 72k tokens.
+**Gap left:** an `Amount` with an invalid currency and no `stateLabel`, bypassing the types, shows a silent dash.
+
+### Run 8 · Lead · 26 Nov · check script and Werner's change
+
+**What:** widened `npm run check` (finding 8) with a baseline for imported code; Werner asked for alert outlines in their icon colour (decision #39).
+**Gates for wave 1:** 1 tests, 2 checks, 3 reviewer and 5 browser check passed. Gate 4, Werner's review, open.
+
+<!--
+Template for each run:
+
+### Run <n> · <agent id> <name> · <date> · <model>
+
+**Brief:** link to docs/agents/briefs/<file>.
+**Features:** F<n>.
+**Delivered:** what changed.
+**Gates:** which passed first time, which failed.
+**What went wrong, and how it was caught:** C<n> in the decision log.
+**What I changed after review:**
+**Transcript:** link.
+-->

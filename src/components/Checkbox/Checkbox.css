@@ -1,0 +1,66 @@
+/* Checkbox: native input (keyboard and screen readers for free), drawn box on top. */
+.ds-checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-family: var(--ds-font-sans);
+  cursor: pointer;
+}
+
+.ds-checkbox--md { gap: 12px; }
+.ds-checkbox--disabled { cursor: not-allowed; }
+
+.ds-checkbox__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+}
+
+.ds-checkbox__box {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--ds-neutral-300);
+  border-radius: 4px;
+  background-color: var(--ds-white);
+  color: var(--ds-white);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.ds-checkbox--sm .ds-checkbox__box { width: 16px; height: 16px; }
+.ds-checkbox:hover .ds-checkbox__box { border-color: var(--ds-primary); }
+.ds-checkbox__box--on { background-color: var(--ds-primary); border-color: var(--ds-primary); }
+
+.ds-checkbox__mark {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ds-checkbox__input:focus-visible + .ds-checkbox__box {
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+.ds-checkbox--disabled .ds-checkbox__box {
+  background-color: var(--ds-neutral-50);
+  border-color: var(--ds-neutral-200);
+}
+.ds-checkbox--disabled .ds-checkbox__box--on { color: var(--ds-neutral-300); }
+
+.ds-checkbox__text { display: flex; flex-direction: column; }
+.ds-checkbox__label { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-c-61615b); }
+.ds-checkbox__supporting { font-size: 14px; line-height: 20px; color: var(--ds-c-7f7f79); }
+.ds-checkbox--md .ds-checkbox__label,
+.ds-checkbox--md .ds-checkbox__supporting { font-size: 16px; line-height: 24px; }
+.ds-checkbox--md .ds-checkbox__box { margin-top: 2px; }
+.ds-checkbox--disabled .ds-checkbox__label { color: var(--ds-c-999995); }

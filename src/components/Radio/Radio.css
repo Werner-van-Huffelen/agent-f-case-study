@@ -1,0 +1,314 @@
+/* ==========================================================================
+   Design system: Radio Group Components
+   Extracted from Figma:
+     Radio group item (124:2838) — card items with multiple types
+     Radio group      (1142:87213) — group container
+
+   Card: p:16, r:4, border 1px var(--ds-neutral-200)
+   Selected: border 2px, no explicit stroke (inherits brand)
+   Disabled: fill var(--ds-neutral-50), border var(--ds-neutral-200)
+   Gap between items: 12px
+
+   Font: TT Interphases Pro
+   Label sm: Medium 14/20 var(--ds-c-61615b)
+   Label md: Medium 16/24 var(--ds-c-61615b)
+   Subtext: Regular 14/20 var(--ds-c-7f7f79)
+   Description: Regular 14/20 var(--ds-c-7f7f79)
+   ========================================================================== */
+
+/* ==========================================================================
+   GROUP CONTAINER
+   ========================================================================== */
+.ds-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--ds-font-sans);
+}
+
+/* ==========================================================================
+   RADIO GROUP ITEM — card wrapper
+   ========================================================================== */
+.ds-radio-item {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--ds-neutral-200);
+  background-color: var(--ds-white);
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  box-sizing: border-box;
+}
+
+/* Hide native radio */
+.ds-radio-item__native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Selected: thicker border --- */
+.ds-radio-item--selected {
+  border-width: 2px;
+  border-color: var(--ds-primary);
+}
+
+/* --- Hover --- */
+.ds-radio-item:hover:not(.ds-radio-item--disabled) {
+  border-color: var(--ds-neutral-300);
+}
+
+.ds-radio-item--selected:hover:not(.ds-radio-item--disabled) {
+  border-color: var(--ds-primary);
+}
+
+/* --- Focused --- */
+.ds-radio-item:has(.ds-radio-item__native:focus-visible) {
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+/* --- Disabled --- */
+.ds-radio-item--disabled {
+  background-color: var(--ds-neutral-50);
+  border-color: var(--ds-neutral-200);
+  cursor: not-allowed;
+}
+
+.ds-radio-item--selected.ds-radio-item--disabled {
+  border-width: 2px;
+  border-color: var(--ds-neutral-200);
+}
+
+/* ==========================================================================
+   CONTENT ROW — indicator + text
+   ========================================================================== */
+.ds-radio-item__content {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* Icon card header (featured icon above content) */
+.ds-radio-item__card-header {
+  margin-bottom: 12px;
+}
+
+.ds-radio-item__featured-icon {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+}
+
+.ds-radio-item__payment-icon {
+  display: inline-flex;
+  height: 32px;
+}
+
+/* ==========================================================================
+   RADIO INDICATOR — circle with inner dot
+   Outer: 16x16, r:9999, border 1px var(--ds-c-0c0e12)
+   Selected: fill var(--ds-primary), inner dot 6x6 white
+   ========================================================================== */
+.ds-radio-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  border: 1px solid var(--ds-c-0c0e12);
+  background: var(--ds-white);
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: background-color 150ms ease, border-color 150ms ease;
+  box-sizing: border-box;
+}
+
+.ds-radio-item--selected .ds-radio-indicator {
+  background-color: var(--ds-primary);
+  border-color: var(--ds-primary);
+}
+
+.ds-radio-item--disabled .ds-radio-indicator {
+  background-color: var(--ds-neutral-50);
+  border-color: var(--ds-c-cdcdcd);
+}
+
+.ds-radio-item--selected.ds-radio-item--disabled .ds-radio-indicator {
+  background-color: var(--ds-c-cdcdcd);
+  border-color: var(--ds-c-cdcdcd);
+}
+
+.ds-radio-indicator__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--ds-white);
+}
+
+/* md size radio: 20x20, dot 8x8 */
+.ds-radio-item--md .ds-radio-indicator {
+  width: 20px;
+  height: 20px;
+}
+
+.ds-radio-item--md .ds-radio-indicator__dot {
+  width: 8px;
+  height: 8px;
+}
+
+/* ==========================================================================
+   CHECKBOX INDICATOR — square with checkmark
+   16x16 r:4, border 1px var(--ds-c-0c0e12)
+   Checked: fill var(--ds-primary), white checkmark
+   ========================================================================== */
+.ds-checkbox-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--ds-c-0c0e12);
+  background: var(--ds-white);
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: background-color 150ms ease, border-color 150ms ease;
+  box-sizing: border-box;
+  color: transparent;
+}
+
+.ds-checkbox-indicator--checked {
+  background-color: var(--ds-primary);
+  border-color: var(--ds-primary);
+  color: var(--ds-white);
+}
+
+.ds-radio-item--disabled .ds-checkbox-indicator {
+  background-color: var(--ds-neutral-50);
+  border-color: var(--ds-c-cdcdcd);
+}
+
+.ds-radio-item--disabled .ds-checkbox-indicator--checked {
+  background-color: var(--ds-c-cdcdcd);
+  border-color: var(--ds-c-cdcdcd);
+  color: var(--ds-white);
+}
+
+.ds-radio-item--md .ds-checkbox-indicator {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+
+/* ==========================================================================
+   ICON / AVATAR slots
+   ========================================================================== */
+.ds-radio-item__icon {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--ds-c-61615b);
+  margin-top: 0;
+}
+
+.ds-radio-item--md .ds-radio-item__icon {
+  width: 24px;
+  height: 24px;
+}
+
+.ds-radio-item__avatar {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ds-radio-item--md .ds-radio-item__avatar {
+  width: 40px;
+  height: 40px;
+}
+
+.ds-radio-item__avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ==========================================================================
+   TEXT GROUP
+   ========================================================================== */
+.ds-radio-item__text-group {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-radio-item__label-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ds-radio-item__label {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-61615b);
+}
+
+.ds-radio-item--md .ds-radio-item__label {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.ds-radio-item__subtext {
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-7f7f79);
+}
+
+.ds-radio-item--md .ds-radio-item__subtext {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.ds-radio-item__description {
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-7f7f79);
+}
+
+.ds-radio-item__badge {
+  margin-left: auto;
+}
+
+/* Disabled text */
+.ds-radio-item--disabled .ds-radio-item__label,
+.ds-radio-item--disabled .ds-radio-item__subtext,
+.ds-radio-item--disabled .ds-radio-item__description {
+  color: var(--ds-neutral-300);
+}
+
+/* ==========================================================================
+   ICON CARD TYPE — stacked layout
+   ========================================================================== */
+.ds-radio-item--icon-card {
+  gap: 4px;
+}
+
+.ds-radio-item--icon-card .ds-radio-item__content {
+  flex-direction: column;
+  gap: 4px;
+}

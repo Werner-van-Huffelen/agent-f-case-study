@@ -1,0 +1,283 @@
+/* ==========================================================================
+   Design system: Chart Components
+   Extracted from Figma:
+     _Chart data          (1061:47609) — 18 chart shape variants
+     _Y-axis label        (1061:47350) — axis label component
+     _X-axis label        (1061:47348) — axis label component
+     _X-axis              (1061:47441) — 6 variants (breakpoint × data)
+     _Legend               (1062:47961) — horizontal/vertical
+     _Y-axis line         (1062:47445) — with/without label
+     _Y-axis              (1067:824)   — with/without label
+     Chart marker         (8100:193259) — line/dash/minimal
+     _Activity gauge      (1076:4088)  — xs/sm/md/lg
+     Line and bar chart   (1062:46989) — 24 variants
+     _Pie chart           (1079:51184) — 4 hole variants
+     _Radar chart         (1084:7152)  — radar grid + data
+     Activity gauge       (1078:155)   — 12 variants
+     Pie chart            (1084:114)   — 10 variants
+     Radar chart          (1084:7362)  — 3 variants
+
+   Color palette (from legend dots):
+     Series 1: var(--ds-c-7e56d8)
+     Series 2: var(--ds-c-9d76ed)
+     Series 3: var(--ds-c-b692f6)
+     Series 4: var(--ds-c-d6bbfb)
+     Series 5: var(--ds-c-e9d7fe)
+     Series 6: var(--ds-neutral-200)
+
+   Font: TT Interphases Pro
+   Axis labels: Regular 14/20 var(--ds-c-7f7f79)
+   Gauge value: SemiBold 30/38 var(--ds-neutral-950)
+   Gauge label: Medium 14/20 var(--ds-c-7f7f79)
+   ========================================================================== */
+
+/* ==========================================================================
+   CHART LEGEND — (1062:47961)
+   Horizontal: gap 12, Vertical: gap 4
+   Dot: 8x8 circle
+   Label: Regular 14/20 var(--ds-c-7f7f79)
+   ========================================================================== */
+.ds-chart-legend {
+  display: flex;
+  font-family: var(--ds-font-sans);
+}
+
+.ds-chart-legend--horizontal {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ds-chart-legend--vertical {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ds-chart-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ds-chart-legend__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.ds-chart-legend__label {
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-7f7f79);
+  white-space: nowrap;
+}
+
+.ds-chart-legend__value {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-61615b);
+  margin-left: auto;
+}
+
+/* ==========================================================================
+   CHART MARKER — (8100:193259)
+   12px wide × variable height
+   Line: solid 1px, Dash: dashed 1px, Minimal: dot only
+   Color: var(--ds-c-61615b)
+   ========================================================================== */
+.ds-chart-marker {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 12px;
+  pointer-events: none;
+}
+
+.ds-chart-marker__line {
+  flex: 1;
+  width: 1px;
+  background-color: var(--ds-c-61615b);
+}
+
+.ds-chart-marker--dash .ds-chart-marker__line {
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--ds-c-61615b) 0px,
+    var(--ds-c-61615b) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+}
+
+.ds-chart-marker--minimal .ds-chart-marker__line {
+  display: none;
+}
+
+.ds-chart-marker__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--ds-c-61615b);
+  border: 2px solid var(--ds-white);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   LINE AND BAR CHART — (1062:46989)
+   Desktop: 1216px width, 240px chart height
+   ========================================================================== */
+.ds-line-bar-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--ds-font-sans);
+}
+
+.ds-line-bar-chart__wrapper {
+  display: flex;
+  gap: 16px;
+}
+
+.ds-line-bar-chart__y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: flex-start;
+  padding-right: 8px;
+  box-sizing: border-box;
+}
+
+.ds-line-bar-chart__y-label {
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ds-c-7f7f79);
+  text-align: right;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+}
+
+.ds-line-bar-chart__canvas-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ds-line-bar-chart__svg {
+  display: block;
+}
+
+.ds-line-bar-chart__grid-line {
+  stroke: var(--ds-neutral-50);
+  stroke-width: 1;
+}
+
+.ds-line-bar-chart__x-axis {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+}
+
+.ds-line-bar-chart__x-label {
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-7f7f79);
+  text-align: center;
+}
+
+/* ==========================================================================
+   PIE CHART — (1084:114)
+   Sizes: xxs=80, xs=120, sm=160, md=240, lg=320
+   Gap between chart and legend: 16px
+   ========================================================================== */
+.ds-pie-chart {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--ds-font-sans);
+}
+
+.ds-pie-chart__svg {
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   ACTIVITY GAUGE — (1078:155)
+   Sizes: xs=120, sm=160, md=240, lg=320
+   Track: var(--ds-neutral-50)
+   Center value: SemiBold 30/38 var(--ds-neutral-950)
+   Center label: Medium 14/20 var(--ds-c-7f7f79)
+   ========================================================================== */
+.ds-gauge {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--ds-font-sans);
+}
+
+.ds-gauge__chart {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.ds-gauge__center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ds-gauge__value {
+  font-weight: 600;
+  color: var(--ds-neutral-950);
+}
+
+.ds-gauge--xs .ds-gauge__value { font-size: 18px; line-height: 28px; }
+.ds-gauge--sm .ds-gauge__value { font-size: 24px; line-height: 32px; }
+.ds-gauge--md .ds-gauge__value { font-size: 30px; line-height: 38px; }
+.ds-gauge--lg .ds-gauge__value { font-size: 36px; line-height: 44px; }
+
+.ds-gauge__label {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-7f7f79);
+}
+
+.ds-gauge--xs .ds-gauge__label { font-size: 12px; line-height: 18px; }
+
+/* ==========================================================================
+   RADAR CHART — (1084:7362)
+   Grid: stroke var(--ds-neutral-200)
+   Axis labels: font 12/18 var(--ds-c-7f7f79)
+   ========================================================================== */
+.ds-radar-chart {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--ds-font-sans);
+}
+
+.ds-radar-chart__svg {
+  flex-shrink: 0;
+}
+
+.ds-radar-chart__axis-label {
+  font-family: var(--ds-font-sans);
+  font-weight: 400;
+  font-size: 12px;
+  fill: var(--ds-c-7f7f79);
+}

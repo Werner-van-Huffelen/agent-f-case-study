@@ -1,0 +1,358 @@
+/* ==========================================================================
+   Design system: Table Components
+   Extracted from Figma:
+     Table                  (1227:110587) — 16 variants
+     Table header cell      (1221:107933) — 6 variants
+     _Table header label    (1221:106788) — 16 variants
+     Table cell             (1222:107305) — 60 variants
+     Table cell lead action (9400:570197) — 3 variants
+
+   Wrapper: r:12 fill:white stroke:var(--ds-neutral-200)
+   Header: fill:white border-bottom:var(--ds-neutral-200)
+   Header text: SemiBold 12/18 var(--ds-c-999995)
+   Cell text primary: Medium 14/20 var(--ds-neutral-950)
+   Cell text secondary: Regular 14/20 var(--ds-c-7f7f79)
+   Cell padding md: 16/24    sm: 16/20
+   Header padding md: 12/24  sm: 8/20
+   Sort icon: stroke var(--ds-c-c3c2c2)
+   Hover row: fill var(--ds-neutral-50)
+   Alternating fill: var(--ds-c-fafaf9)
+   ========================================================================== */
+
+/* --- Wrapper --- */
+.ds-table-wrapper {
+  border-radius: 12px;
+  border: 1px solid var(--ds-neutral-200);
+  background: var(--ds-white);
+  overflow: hidden;
+  font-family: var(--ds-font-sans);
+}
+
+/* --- Table --- */
+.ds-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+/* ==========================================================================
+   HEADER — (1221:107933)
+   ========================================================================== */
+.ds-table__header-row {
+  border-bottom: 1px solid var(--ds-neutral-200);
+  height: 44px;
+}
+
+.ds-table__header-cell {
+  background: var(--ds-neutral-50);
+  text-align: left;
+  vertical-align: middle;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ds-c-999995);
+  white-space: nowrap;
+  box-sizing: border-box;
+  height: 44px;
+}
+
+.ds-table--md .ds-table__header-cell {
+  padding: 12px 20px;
+}
+
+.ds-table__header-cell--checkbox {
+  width: 44px;
+  padding-right: 0 !important;
+  height: 44px;
+}
+
+.ds-table--sm .ds-table__header-cell {
+  padding: 8px 20px;
+}
+
+/* Header label (sortable) */
+.ds-table__header-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ds-table__header-label--sortable {
+  cursor: pointer;
+}
+
+.ds-table__header-label--sortable:hover {
+  color: var(--ds-c-61615b);
+}
+
+.ds-table__sort-icon {
+  display: inline-flex;
+  color: var(--ds-c-999995);
+}
+
+.ds-table__sort-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.ds-table__header-label--sortable:hover .ds-table__sort-icon {
+  color: var(--ds-c-61615b);
+}
+
+.ds-table__help-icon {
+  display: inline-flex;
+  color: var(--ds-c-c3c2c2);
+  width: 16px;
+  height: 16px;
+}
+
+/* ==========================================================================
+   ROWS & CELLS — (1222:107305)
+   ========================================================================== */
+.ds-table__row {
+  border-bottom: 1px solid var(--ds-neutral-200);
+  transition: background-color 100ms ease;
+}
+
+.ds-table__row:last-child {
+  border-bottom: none;
+}
+
+.ds-table__row:hover {
+  background-color: var(--ds-neutral-50);
+}
+
+.ds-table__row--selected {
+  background-color: var(--ds-neutral-50);
+}
+
+/* Alternating fills */
+.ds-table-wrapper--alternating-fills .ds-table__row {
+  border-bottom: none;
+}
+
+.ds-table-wrapper--alternating-fills .ds-table__row--alt {
+  background-color: var(--ds-c-fafaf9);
+}
+
+.ds-table__cell {
+  vertical-align: middle;
+  box-sizing: border-box;
+  height: 72px;
+}
+
+.ds-table--md .ds-table__cell {
+  padding: 16px 20px;
+}
+
+.ds-table--sm .ds-table__cell {
+  padding: 16px 20px;
+}
+
+.ds-table__cell--action {
+  width: 44px;
+  padding-right: 0 !important;
+}
+
+/* Cell text */
+.ds-table__cell-text {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-neutral-950);
+}
+
+/* ==========================================================================
+   CHECKBOX — inline table checkbox
+   20x20 r:6 border 1px var(--ds-c-0c0e12)
+   Checked: fill var(--ds-primary), white check
+   ========================================================================== */
+.ds-table__checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--ds-c-0c0e12);
+  background: var(--ds-white);
+  cursor: pointer;
+  color: transparent;
+  transition: background-color 150ms ease;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  outline: none;
+}
+
+.ds-table__checkbox--checked,
+.ds-table__checkbox--indeterminate {
+  background-color: var(--ds-primary);
+  border-color: var(--ds-primary);
+  color: var(--ds-white);
+}
+
+.ds-table__checkbox:focus-visible {
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+/* ==========================================================================
+   RADIO — inline table radio
+   20x20 r:9999 border 1px var(--ds-c-0c0e12)
+   Checked: fill var(--ds-primary), white dot 8x8
+   ========================================================================== */
+.ds-table__radio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 1px solid var(--ds-c-0c0e12);
+  background: var(--ds-white);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  outline: none;
+}
+
+.ds-table__radio--checked {
+  background-color: var(--ds-primary);
+  border-color: var(--ds-primary);
+}
+
+.ds-table__radio-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--ds-white);
+}
+
+.ds-table__radio:focus-visible {
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+/* ==========================================================================
+   PAGINATION — (366:27362)
+   Border-top separator, Previous/Next buttons, numbered page buttons
+   ========================================================================== */
+.ds-pagination {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--ds-neutral-200);
+  font-family: var(--ds-font-sans);
+}
+
+/* ---- Button wraps (left/right) ---- */
+.ds-pagination__btn-wrap {
+  display: flex;
+  align-items: center;
+  flex: 1 0 0;
+  height: 36px;
+}
+
+.ds-pagination__btn-wrap--right {
+  justify-content: flex-end;
+}
+
+/* ---- Previous / Next buttons ---- */
+.ds-pagination__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+  box-shadow: 0 1px 2px 0 var(--ds-c-0a0d12-a050);
+}
+
+.ds-pagination__btn--next {
+  background-color: var(--ds-primary);
+  color: var(--ds-white);
+  box-shadow:
+    0 1px 2px 0 var(--ds-c-0a0d12-a050),
+    inset 0 0 0 1px var(--ds-c-0a0d12-a180),
+    inset 0 -2px 0 0 var(--ds-c-0a0d12-a050);
+}
+
+.ds-pagination__btn--next:hover {
+  background-color: var(--ds-primary-hover);
+}
+
+.ds-pagination__btn--prev {
+  background-color: var(--ds-neutral-50);
+  color: var(--ds-c-c3c2c2);
+}
+
+.ds-pagination__btn--prev:not(.ds-pagination__btn--disabled) {
+  color: var(--ds-c-61615b);
+}
+
+.ds-pagination__btn--prev:not(.ds-pagination__btn--disabled):hover {
+  background-color: var(--ds-neutral-200);
+}
+
+.ds-pagination__btn--disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.ds-pagination__btn--next.ds-pagination__btn--disabled {
+  background-color: var(--ds-neutral-50);
+  color: var(--ds-c-c3c2c2);
+  box-shadow: 0 1px 2px 0 var(--ds-c-0a0d12-a050);
+}
+
+.ds-pagination__btn-text {
+  padding: 0 2px;
+}
+
+/* ---- Page numbers ---- */
+.ds-pagination__numbers {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.ds-pagination__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-999995);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.ds-pagination__number:hover:not(.ds-pagination__number--active):not(.ds-pagination__number--ellipsis) {
+  background-color: var(--ds-neutral-50);
+  color: var(--ds-c-61615b);
+}
+
+.ds-pagination__number--active {
+  background-color: var(--ds-primary-hover);
+  color: var(--ds-white);
+  cursor: default;
+}
+
+.ds-pagination__number--ellipsis {
+  cursor: default;
+}

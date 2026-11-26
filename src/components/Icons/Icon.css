@@ -1,0 +1,19 @@
+/* ==========================================================================
+   Design system: Icon Component
+   1,173 stroke-based icons across 19 categories.
+   All icons are 24x24 viewBox, stroke-based, using currentColor.
+
+   Categories:
+     Alerts & feedback (26), Arrows (92), Charts (49),
+     Communication (58), Development (57), Editor (104),
+     Education (31), Files (57), Finance & eCommerce (79),
+     General (193), Images (29), Layout (63),
+     Maps & travel (45), Media & devices (108), Security (36),
+     Shapes (25), Time (28), Users (41), Weather (52)
+   ========================================================================== */
+
+.ds-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  vertical-align: middle;
+}

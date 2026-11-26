@@ -1,0 +1,192 @@
+/* ==========================================================================
+   Design system: Toggle Component
+   Extracted from Figma:
+     _Toggle base (122:3294) — 16 variants
+     Toggle       (1102:4208) — 64 variants
+
+   Sizes:
+     Default sm: track 36x20, knob 16x16
+     Default md: track 44x24, knob 20x20
+     Slim sm:    track 32x16, knob 16x16
+     Slim md:    track 40x20, knob 20x20
+
+   Colors:
+     Off:      fill var(--ds-neutral-100)
+     On:       fill var(--ds-primary)
+     Hover on (sm): fill var(--ds-primary-hover)
+     Disabled: fill var(--ds-neutral-50)
+     Knob:     fill var(--ds-white), r:9999
+
+   Font: TT Interphases Pro
+   Label: Medium 16/24 var(--ds-c-61615b)
+   Supporting: Regular 16/24 var(--ds-c-7f7f79)
+   ========================================================================== */
+
+/* --- Wrapper --- */
+.ds-toggle {
+  display: inline-flex;
+  align-items: flex-start;
+  font-family: var(--ds-font-sans);
+}
+
+.ds-toggle--with-text {
+  display: flex;
+}
+
+.ds-toggle--gap-sm { gap: 8px; }
+.ds-toggle--gap-md { gap: 12px; }
+
+/* ==========================================================================
+   TRACK — the pill-shaped background
+   ========================================================================== */
+.ds-toggle__track {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 9999px;
+  background-color: var(--ds-neutral-100);
+  cursor: pointer;
+  flex-shrink: 0;
+  outline: none;
+  transition: background-color 150ms ease;
+  box-sizing: border-box;
+}
+
+/* --- Default sizes --- */
+.ds-toggle__track--default.ds-toggle__track--sm {
+  width: 36px;
+  height: 20px;
+}
+
+.ds-toggle__track--default.ds-toggle__track--md {
+  width: 44px;
+  height: 24px;
+}
+
+/* --- Slim sizes (no inner padding, tighter) --- */
+.ds-toggle__track--slim.ds-toggle__track--sm {
+  width: 32px;
+  height: 16px;
+  padding: 0;
+}
+
+.ds-toggle__track--slim.ds-toggle__track--md {
+  width: 40px;
+  height: 20px;
+  padding: 0;
+}
+
+/* --- Pressed (on) --- */
+.ds-toggle__track--pressed {
+  background-color: var(--ds-primary);
+}
+
+/* --- Hover --- */
+.ds-toggle__track:hover:not(.ds-toggle__track--disabled) {
+  /* Off hover stays same for default; on hover darkens for sm */
+}
+
+.ds-toggle__track--pressed.ds-toggle__track--sm:hover:not(.ds-toggle__track--disabled) {
+  background-color: var(--ds-primary-hover);
+}
+
+/* --- Focus --- */
+.ds-toggle__track:focus-visible {
+  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand);
+}
+
+/* --- Disabled --- */
+.ds-toggle__track--disabled {
+  background-color: var(--ds-neutral-50);
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   KNOB — the circular thumb
+   ========================================================================== */
+.ds-toggle__knob {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: var(--ds-white);
+  box-shadow: 0px 1px 2px var(--ds-c-060500-a060), 0px 1px 3px var(--ds-c-060500-a100);
+  transition: transform 150ms ease;
+  flex-shrink: 0;
+}
+
+/* Default md knob: 20x20 */
+.ds-toggle__track--default.ds-toggle__track--md .ds-toggle__knob {
+  width: 20px;
+  height: 20px;
+}
+
+/* Slim sm knob: 16x16 */
+.ds-toggle__track--slim.ds-toggle__track--sm .ds-toggle__knob {
+  width: 16px;
+  height: 16px;
+}
+
+/* Slim md knob: 20x20 */
+.ds-toggle__track--slim.ds-toggle__track--md .ds-toggle__knob {
+  width: 20px;
+  height: 20px;
+}
+
+/* --- Pressed knob position (slide right) --- */
+/* Default sm: track 36 - padding 4 - knob 16 = translate 16px */
+.ds-toggle__track--default.ds-toggle__track--sm.ds-toggle__track--pressed .ds-toggle__knob {
+  transform: translateX(16px);
+}
+
+/* Default md: track 44 - padding 4 - knob 20 = translate 20px */
+.ds-toggle__track--default.ds-toggle__track--md.ds-toggle__track--pressed .ds-toggle__knob {
+  transform: translateX(20px);
+}
+
+/* Slim sm: track 32 - knob 16 = translate 16px */
+.ds-toggle__track--slim.ds-toggle__track--sm.ds-toggle__track--pressed .ds-toggle__knob {
+  transform: translateX(16px);
+}
+
+/* Slim md: track 40 - knob 20 = translate 20px */
+.ds-toggle__track--slim.ds-toggle__track--md.ds-toggle__track--pressed .ds-toggle__knob {
+  transform: translateX(20px);
+}
+
+/* Disabled knob — muted shadow */
+.ds-toggle__track--disabled .ds-toggle__knob {
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   TEXT — label + supporting text
+   ========================================================================== */
+.ds-toggle__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-toggle__label {
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ds-c-61615b);
+}
+
+.ds-toggle__supporting {
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ds-c-7f7f79);
+}
+
+/* sm text is smaller */
+.ds-toggle--gap-sm .ds-toggle__label {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ds-toggle--gap-sm .ds-toggle__supporting {
+  font-size: 14px;
+  line-height: 20px;
+}
