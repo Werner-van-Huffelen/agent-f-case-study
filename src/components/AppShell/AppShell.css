@@ -33,7 +33,10 @@
 }
 
 .ds-shell__sidebar {
-  flex-shrink: 0;
+  /* At most a quarter of the shell's width (Werner, 26 Nov), and never wider than 280px. */
+  flex: 0 0 auto;
+  width: min(25%, 280px);
+  min-width: 0;
   display: flex;
   min-height: 0;
   overflow-y: auto;
@@ -126,4 +129,14 @@
   overflow-y: auto;
   border-left: 1px solid var(--ds-neutral-200);
   background-color: var(--ds-surface);
+}
+
+/* The design system's sidebar brings a fixed 300px width, full height and its own border; inside the
+   shell it takes the shell's sidebar column instead. */
+.ds-shell__sidebar > .ds-sidebar {
+  width: 100%;
+  height: auto;
+  position: static;
+  border-right: none;
+  background: transparent;
 }
