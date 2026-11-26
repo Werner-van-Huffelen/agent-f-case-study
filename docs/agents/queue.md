@@ -71,3 +71,21 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Tables follow the reference: quiet column headers, generous row height, amounts right-aligned, row actions behind "…", pagination with "Show per page" at the bottom.
   - Leave out from the reference: the promotional card, the purple, the dark-mode toggle (not in scope).
   - Tests: no `banner` landmark in the shell; each screen renders its title, subtitle and actions in its own header; the command palette opens from the header's search.
+
+- [ ] Q9 · To review: a focus card plus the priority list (concept A + C's focus card, Werner 27 Nov) (after Q1, with Q5 and Q8)
+  - **Focus card on top:** what to do now in one card: e.g. "2 tax questions need you first", one line with what depends on them (the VAT at risk, summed from the urgency model) and the estimated minutes, and the screen's one coral button ("Start with VAT"). When nothing is Do now, it names the next thing; when everything is answered, it leads to hand-over.
+  - **Below: one list in the exact order of the urgency score**, in sections Do now / Next / Can wait (Q5 colours), and a collapsed Done section. Every row: the **category** (Tax, Payments, Bookings, Housekeeping, Safe to accept) as a tag, the group title, the money at risk (or "no tax at stake" / "master data"), a small score bar, and a "Quick" tag where one answer covers the group. Dependencies as "Waits on …" under the row. One line per row, per the text budgets.
+  - Clicking a row opens the group page; the order and sections come from `useAppData().groups`, never re-sorted in the screen.
+  - For the tax advisor (Decision record) the same list shows what was decided, by whom and when, with the open ones as "open with the finance lead".
+  - Tests: rows in score order; every row has its category and urgency; the focus card names the Do now items and their sum; the tax advisor sees no controls.
+
+- [ ] Q10 · A smarter guide: it suggests answers, with their source (after Q7)
+  - For each question, the guide puts its best **suggestion from the data** first, with one line on where it comes from, and offers it as a one-tap answer (still shown with its effect before confirming):
+    - VAT id or country: the same partner elsewhere in the data (e.g. the duplicate record K00161/K00004), the partner's invoices (country), earlier versions of the record.
+    - Unmatched payments: the open invoices with the same amount and a nearby date, ranked by fit.
+    - Unexplained refunds: the credit notes with the same amount for the same customer.
+    - Classification: "The engine chose 6837 for 33 of 37: use 6837 for all?"
+    - Where nothing in the data helps, it says so in one line and offers the manual answer (and, for a VAT id, "Ask the customer" from Q7).
+  - Suggestions are computed by domain functions (new, tested), never by the guide inventing values. Every suggestion carries its evidence (record ids), so its source can be opened in the lineage panel.
+  - **Outside lookups are designed, not run** (Werner, 27 Nov): for a VAT id the guide also offers "Look up on the company's website or in the EU VIES register", explained as needing a connected service and the customer's OK; it doesn't run in the prototype, because customer data mustn't leave the machine. The design rationale says so.
+  - Tests: each suggestion comes with its evidence; a suggestion accepted in the guide is stored like any decision; nothing is fetched from the network.
