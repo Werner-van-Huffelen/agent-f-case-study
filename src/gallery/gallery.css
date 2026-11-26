@@ -47,6 +47,17 @@
 .ds-gallery__swatch-item { display: flex; flex-direction: column; gap: 4px; width: 112px; }
 .ds-gallery__swatch { height: 48px; border-radius: 8px; border: 1px solid var(--ds-neutral-200); }
 .ds-gallery__swatch--primary { background: var(--ds-primary); }
+.ds-gallery__swatch--canvas { background: var(--ds-canvas); }
+.ds-gallery__swatch--surface { background: var(--ds-surface); }
+.ds-gallery__swatch--graphite { background: var(--ds-graphite); }
+.ds-gallery__swatch--dark-brown { background: var(--ds-dark-brown); }
+.ds-gallery__swatch--cream { background: var(--ds-cream); }
+.ds-gallery__swatch--sand { background: var(--ds-sand); }
+.ds-gallery__swatch--tan { background: var(--ds-tan); }
+.ds-gallery__swatch--coral { background: var(--ds-coral); }
+.ds-gallery__swatch--coral-hover { background: var(--ds-coral-hover); }
+.ds-gallery__swatch--mint { background: var(--ds-mint); }
+.ds-gallery__swatch--baby-blue { background: var(--ds-baby-blue); }
 .ds-gallery__swatch--primary-hover { background: var(--ds-primary-hover); }
 .ds-gallery__swatch--brand { background: var(--ds-brand); }
 .ds-gallery__swatch--brand-dark { background: var(--ds-brand-dark); }

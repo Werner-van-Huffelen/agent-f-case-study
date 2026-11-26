@@ -80,10 +80,13 @@ const CATEGORIES = [
   { id: 'money', title: 'Amount' },
 ];
 
-const COLOUR_ROLES = [
-  'primary', 'primary-hover', 'brand', 'brand-dark', 'brand-light',
-  'neutral-950', 'neutral-300', 'neutral-200', 'neutral-100', 'neutral-50',
-  'white', 'black', 'success', 'warning', 'error', 'info',
+// Agent F's palette (from agent-f.ai, via src/styles/theme.css), then the customer's accent from the
+// profile, then the neutrals and signal colours every component uses.
+const COLOUR_GROUPS: { title: string; roles: string[] }[] = [
+  { title: 'Agent F palette', roles: ['canvas', 'surface', 'primary', 'graphite', 'dark-brown', 'cream', 'sand', 'tan', 'coral', 'coral-hover', 'mint', 'baby-blue'] },
+  { title: "Customer accent (from the profile)", roles: ['brand', 'brand-dark', 'brand-light'] },
+  { title: 'Neutrals', roles: ['neutral-950', 'neutral-300', 'neutral-200', 'neutral-100', 'neutral-50'] },
+  { title: 'Signal colours', roles: ['success', 'warning', 'error', 'info'] },
 ];
 
 const TYPE_SCALE = ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl'];
@@ -253,14 +256,16 @@ export function Gallery() {
             </div>
           </Variant>
         </Section>
-        <Section title="Colour roles (named variables)">
-          {COLOUR_ROLES.map((r) => (
-            <div key={r} className="ds-gallery__swatch-item">
-              <span className={`ds-gallery__swatch ds-gallery__swatch--${r}`} />
-              <span className="ds-gallery__label">--ds-{r}</span>
-            </div>
-          ))}
-        </Section>
+        {COLOUR_GROUPS.map((g) => (
+          <Section key={g.title} title={`Colours: ${g.title}`}>
+            {g.roles.map((r) => (
+              <div key={r} className="ds-gallery__swatch-item">
+                <span className={`ds-gallery__swatch ds-gallery__swatch--${r}`} />
+                <span className="ds-gallery__label">--ds-{r}</span>
+              </div>
+            ))}
+          </Section>
+        ))}
         <Section title="Type scale">
           <div className="ds-gallery__type-list">
             {TYPE_SCALE.map((s) => (
