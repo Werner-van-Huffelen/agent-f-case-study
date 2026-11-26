@@ -157,9 +157,6 @@ export function Shell() {
                   <Avatar size="sm" initials={initialsOf(roleName)} />
                   <span className="ds-app__who-name">{roleName}</span>
                 </span>
-                <Button hierarchy="secondary" size="sm" aria-pressed={guideShown} onClick={toggleGuide}>
-                  {t('shell.guide.toggle')}
-                </Button>
                 <div className="ds-app__sidebar-links">
                   <Button hierarchy="link-gray" size="sm" onClick={() => go('welcome')}>
                     {t('shell.switchRole')}
@@ -175,6 +172,17 @@ export function Shell() {
         headerLabel={t('shell.header.label')}
         breadcrumb={breadcrumb}
         search={{ label: t('shell.search.label'), shortcut: t('shell.search.shortcut'), onOpen: () => setPaletteOpen(true) }}
+        actions={
+          <Button
+            hierarchy="primary"
+            size="sm"
+            aria-pressed={guideShown}
+            iconLeading={<Icon name="message-question-circle" size={16} />}
+            onClick={toggleGuide}
+          >
+            {guideShown ? t('shell.guide.close') : t('shell.guide.open')}
+          </Button>
+        }
         skipLabel={t('shell.skip')}
         panelLabel={panel?.type === 'lineage' ? t('shell.panel.lineage') : t('shell.panel.guide')}
         panel={

@@ -97,6 +97,8 @@ Every decision on this project, newest at the bottom. It feeds the agent log and
 | 78 | 26 Nov | Werner | The Agent F logo at the top of the sidebar. | The customer's name alone (and `PLAN.md`'s early note not to copy Agent F's logo, written before the product became Agent F's own). | It's Agent F's product; the customer is in Agent F. | Werner's PNG in `src/app/assets/`, 20px high, alt text from the profile ("Agent F"); the customer's name sits under it in smaller grey type. |
 | 79 | 26 Nov | Werner | The role and its actions (Guide, Switch role, Start again, the avatar with the role) move from the top bar to the bottom of the sidebar. | The foundation put them in the top bar. | | New `footer` slot on `SidebarNavigation`, pinned to the bottom (the sidebar now stretches to the full column height). The top bar keeps the breadcrumb and search. Two app tests now look for the role in the sidebar. |
 | 80 | 26 Nov | Werner | Remove the company name from the breadcrumb. | The breadcrumb started with "Nordlicht Werkzeuge GmbH >". | The company already sits under the logo in the sidebar. | The breadcrumb now starts at the current view. |
+| 81 | 26 Nov | Werner | The guide button moves to the top right, with a descriptive label. | "Guide" in the sidebar footer: not a good call to action. | | Top bar, next to search: "Ask the guide about your books" with a question icon; "Close the guide" while it's open. |
+| 82 | 26 Nov | Werner | Try the guide button with background and foreground swapped. | The black outline (secondary) style. | To see how it looks. | Now the filled off-black primary with cream text. On trial; easy to switch back. |
 
 ---
 
