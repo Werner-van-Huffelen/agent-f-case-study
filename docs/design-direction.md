@@ -1,6 +1,6 @@
 # Design direction
 
-Patterns taken from Werner's references in `~/Documents/Case study/Inspiration/` (ten stills and the Dribbble video). Werner decides the UI and UX patterns; this is Claude's reading of the references, **for Werner to confirm or change** before the screens are briefed in wave 3.
+Patterns taken from Werner's references in `~/Documents/Case study/Inspiration/` (ten stills and the Dribbble video). Werner decides the UI and UX patterns; this is Claude's reading of the references, **confirmed by Werner on 26 Nov** (decision #37) for the wave 3 briefs.
 
 ## What the references share
 
