@@ -767,6 +767,22 @@ export function Gallery() {
             <AskBox label="Ask for your own view" placeholder="Describe what you want to see" sendLabel="Show" suggestionMode="send" onSend={() => {}} suggestionsLabel="Examples" suggestions={[{ key: '1', label: 'Open invoices over €10,000' }, { key: '2', label: 'Payments without an invoice' }]} />
           </Variant>
         </Section>
+        <Section title="AppShell: no panel (content only)">
+          <div className="ds-gallery__shell">
+            <AppShell
+              sidebar={<div className="ds-gallery__shell-panel">{SIDEBAR_ITEMS.map((item) => <NavItemBase key={item.key} item={item} />)}</div>}
+              sidebarLabel="Main"
+              headerLabel="Page bar"
+              skipLabel="Skip to the content"
+              breadcrumb={<Breadcrumb ariaLabel="Path" items={[{ key: 'h', label: 'Home', onClick: () => {} }, { key: 'd', label: 'Decisions' }]} />}
+              search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }}
+              actions={<Button size="sm" hierarchy="secondary">Hand over</Button>}
+              avatar={<Avatar size="sm" initials="DP" />}
+            >
+              <p>Content area: the full width, for a decision, a table or the hand-over</p>
+            </AppShell>
+          </div>
+        </Section>
         <Section title="AppShell: panel on the side (guide, lineage)">
           <div className="ds-gallery__shell">
             <AppShell
