@@ -6,6 +6,7 @@ import type { Books, DecisionGroup } from '../../../src/domain';
 import { formatMoney, toCents } from '../../../src/data/money';
 import { loadProfile, resolvePriorityRules } from '../../../src/profile';
 import { combineEffects, suggestionSpread, titleParams, waitingOn } from '../../../src/screens/decisions/model';
+import { visibleText, wordCount } from '../content/words';
 import { loadBooksOnce } from '../../app/helpers';
 import { copy, groupHash, renderDecisions, saved, where } from './helpers';
 
@@ -43,12 +44,21 @@ describe('the list of groups', () => {
     expect(document.body.textContent).toContain(copy('decisions.list.lead', { open: 168, groups: 11 }));
   });
 
-  it('gives a group its top two reasons and a quick tag where one answer fits all', async () => {
+  it('gives a row its title and its urgency badge, and nothing else: no reasons, no second line', async () => {
     renderDecisions();
     await screen.findByRole('heading', { level: 1 });
     const overpayment = Array.from(document.querySelectorAll('.ds-steplist__item')).find((item) => item.textContent!.includes(titleOf(byKind('overpayment'))))!;
-    expect(overpayment.textContent).toContain(copy('decisions.quick'));
-    for (const reason of byKind('overpayment').questions[0].reasons) expect(overpayment.textContent).toContain(copy(reason.key, reason.params));
+    expect(overpayment.querySelector('.ds-steplist__description')).toBeNull();
+    expect(overpayment.textContent).toBe(`${titleOf(byKind('overpayment'))}${copy('urgency.label.next')}`);
+    for (const reason of byKind('overpayment').questions[0].reasons) expect(overpayment.textContent).not.toContain(copy(reason.key, reason.params));
+  });
+
+  it('keeps the intro line to ten words or fewer', async () => {
+    renderDecisions();
+    await screen.findByRole('heading', { level: 1 });
+    expect(wordCount(copy('decisions.list.lead', { open: 168, groups: 11 }))).toBeLessThanOrEqual(10);
+    expect(wordCount(copy('decisions.list.leadDone'))).toBeLessThanOrEqual(10);
+    expect(wordCount(copy('decisions.record.lead'))).toBeLessThanOrEqual(10);
   });
 
   it('puts an answered group under Done, and opens a group on click', async () => {
@@ -61,18 +71,20 @@ describe('the list of groups', () => {
     expect(where(container)).toBe(`decisions|${rounding.id}|`);
   });
 
-  it('says what a group waits on, by the groups it waits for, until they are answered', async () => {
+  it('says what a group waits on in its reasons, by the groups it waits for, until they are answered', async () => {
     const group = byKind('overpayment');
     const blockers = waitingOn(groups, group, {});
     expect(blockers.length).toBeGreaterThan(0);
-    const itemOf = (g: DecisionGroup) => Array.from(document.querySelectorAll('.ds-steplist__item')).find((item) => item.textContent!.includes(titleOf(g)))!;
-    renderDecisions();
-    await screen.findByRole('heading', { level: 1 });
-    expect(itemOf(group).textContent).toContain(copy('urgency.reason.waitingOn', { ids: blockers.map(titleOf).join(', ') }));
+    const waiting = copy('urgency.reason.waitingOn', { ids: blockers.map(titleOf).join(', ') });
+    renderDecisions({ hash: groupHash(group.id) });
+    await screen.findByRole('heading', { level: 1, name: titleOf(group) });
+    expect(document.body.textContent).toContain(waiting);
+    // The reasons are on demand, not on the page.
+    expect(visibleText(document.body)).not.toContain(waiting);
     cleanup();
-    renderDecisions({ state: { decisions: Object.assign({}, ...blockers.map((b) => answered(b.decisionIds, b.suggestedOption ?? 'x'))) } });
-    await screen.findByRole('heading', { level: 1 });
-    expect(itemOf(group).textContent).not.toContain(copy('urgency.reason.waitingOn', { ids: '' }).split(':')[0]);
+    renderDecisions({ hash: groupHash(group.id), state: { decisions: Object.assign({}, ...blockers.map((b) => answered(b.decisionIds, b.suggestedOption ?? 'x'))) } });
+    await screen.findByRole('heading', { level: 1, name: titleOf(group) });
+    expect(document.body.textContent).not.toContain(copy('urgency.reason.waitingOn', { ids: '' }).split(' ')[0] + ' ' + blockers.map(titleOf)[0]);
   });
 });
 
@@ -83,6 +95,7 @@ describe('a group in detail', () => {
     expect(await screen.findByRole('heading', { level: 1, name: titleOf(group) })).toBeTruthy();
     expect(document.body.textContent).toContain(copy(group.whyKey, titleParams(books, group)));
     expect(document.body.textContent).toContain(copy('decisions.applies.payments', { count: group.count }));
+    fireEvent.click(screen.getByRole('button', { name: copy('decisions.applies.show.payments', { count: group.count }) }));
     const first = books.decisionById.get(group.questions[0].decisionId)!;
     const transaction = books.transactionById.get(first.references[0].transaction!)!;
     const shown = money(toCents(first.amount_affected!.amount), first.amount_affected!.currency);
@@ -102,6 +115,7 @@ describe('a group in detail', () => {
     renderDecisions({ hash: groupHash(group.id) });
     expect(await screen.findByRole('heading', { level: 1, name: titleOf(group) })).toBeTruthy();
     expect(document.body.textContent).toContain(copy('decisions.applies.invoices', { count: group.count }));
+    expect(screen.getByRole('button', { name: copy('decisions.applies.show.invoices', { count: group.count }) })).toBeTruthy();
     expect(document.body.textContent).toContain(copy('decisions.spread.lead', { count: group.count, accounts: suggestionSpread(books, group.decisionIds).length }));
     const radios = screen.getAllByRole('radio');
     expect(radios).toHaveLength(books.decisionById.get(group.decisionIds[0])!.options.length);
@@ -131,6 +145,7 @@ describe('a group in detail', () => {
     const current = books.invoiceById.get(first.references[0].invoice!)!.classification.account;
     const choice = first.options.find((o) => o.id !== current)!.id;
     fireEvent.click(await radio(new RegExp(choice)));
+    fireEvent.click(await button(copy('decisions.effect.title')));
     const effect = within(await screen.findByRole('region', { name: copy('decisions.effect.title') }));
     const combined = combineEffects(group.decisionIds.map((id) => decisionEffect(books, id, choice)));
     const target = combined.totals.find((t) => t.account === choice)!;
@@ -146,6 +161,7 @@ describe('a group in detail', () => {
     renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('heading', { level: 1 });
     fireEvent.click(await radio(/export/i));
+    fireEvent.click(await button(copy('decisions.effect.title')));
     const effect = within(await screen.findByRole('region', { name: copy('decisions.effect.title') }));
     expect(effect.getByText(copy('effect.unknown.roundingAccount'))).toBeTruthy();
     expect(effect.getByText(copy('decisions.effect.unknown'))).toBeTruthy();
@@ -156,6 +172,7 @@ describe('a group in detail', () => {
     renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('heading', { level: 1 });
     fireEvent.click(await radio(/assign/i));
+    fireEvent.click(await button(copy('decisions.effect.title')));
     const effect = within(await screen.findByRole('region', { name: copy('decisions.effect.title') }));
     expect(effect.getByText(copy('decisions.effect.needsChoice.invoice'))).toBeTruthy();
   });
@@ -209,6 +226,7 @@ describe('answering', () => {
     const { storage } = renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('heading', { level: 1 });
     const first = group.questions[0].decisionId;
+    fireEvent.click(screen.getByRole('button', { name: copy('decisions.applies.show.invoices', { count: group.count }) }));
     const [apart] = screen.getAllByRole('button', { name: copy('decisions.apart') });
     fireEvent.click(apart);
     expect(await screen.findByText(copy('decisions.group.back'))).toBeTruthy();
@@ -276,11 +294,11 @@ describe('the decision record', () => {
     const rounding = byKind('roundingDifference');
     record({ state: { decisions: answered(rounding.decisionIds, 'use_net_plus_vat') } });
     expect(await screen.findByRole('heading', { level: 1, name: copy('shell.nav.record') })).toBeTruthy();
-    expect(document.body.textContent).toContain(copy('decisions.record.lead', { role: financeLead }));
+    expect(document.body.textContent).toContain(copy('decisions.record.lead'));
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByRole('button', { name: copy('decisions.confirm') })).toBeNull();
     expect(screen.queryByRole('button', { name: copy('decisions.undo') })).toBeNull();
-    expect(document.body.textContent).toContain(copy('decisions.record.open', { role: financeLead }));
+    expect(document.body.textContent).toContain(copy('decisions.record.section.open', { role: financeLead }));
   });
 
   it('shows what was decided, by whom, when and with what effect', async () => {
@@ -300,7 +318,7 @@ describe('the decision record', () => {
     const group = byKind('overpayment');
     record({ hash: groupHash(group.id) });
     expect(await screen.findByRole('heading', { level: 1, name: titleOf(group) })).toBeTruthy();
-    expect(document.body.textContent).toContain(copy('decisions.record.open', { role: financeLead }));
+    expect(document.body.textContent).toContain(copy('decisions.record.openCount', { open: group.count, count: group.count, role: financeLead }));
     expect(screen.queryByRole('radio')).toBeNull();
   });
 

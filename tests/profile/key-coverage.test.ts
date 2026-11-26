@@ -41,8 +41,7 @@ const FAMILIES: Record<string, string[]> = {
   'lineage.versions.status.': ['open', 'corrected'],
   'lineage.postings.side.': ['debit', 'credit'],
   'lineage.postings.role.': ['net', 'control', 'vat', 'net.accounting', 'control.accounting', 'vat.accounting'],
-  'handover.check.status.': ['done', 'open', 'info'],
-  'home.review.label.': ['doNow', 'next', 'canWait'],
+  'handover.check.status.': ['done', 'open', 'wait', 'read'],
 };
 
 describe('the keys the screens and the app ask for', () => {

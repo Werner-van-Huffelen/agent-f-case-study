@@ -11,6 +11,8 @@ export interface ArrivalStep {
   status: TimelineStatus;
   did: string;
   result: string;
+  /** One more sentence for the details: what the tax advisor's full version adds, or what the failed load left untouched. Empty when there is none. */
+  detail: string;
   /** The day the load finished, in the customer's locale; empty when the summary has no usable time. */
   when: string;
 }
@@ -64,11 +66,12 @@ export function buildSteps({ summary, t, locale, full, has }: Options): ArrivalS
     if (status === 'running') resultKey = 'arrival.load.running.result';
     else if (status === 'failed') resultKey = kind === 'bank_statement' ? 'arrival.load.bank_statement.failed.result' : rows === undefined ? 'arrival.load.other.failed.result' : 'arrival.load.other.failed.rows.result';
     else if (kind === 'other') resultKey = 'arrival.load.other.succeeded.result';
-    else resultKey = `${base}.result${full && has(`${base}.result.full`) ? '.full' : ''}`;
+    else resultKey = `${base}.result`;
+    const detailKey = status === 'failed' && kind === 'bank_statement' ? `${base}.failed.detail` : full && status === 'done' && has(`${base}.detail.full`) ? `${base}.detail.full` : '';
 
     const title = retry ? t('arrival.load.bank_statement.retry.title') : t(`arrival.load.${kind}.title`, params);
     const did = t(full && file && has(`${base}.did.file`) ? `${base}.did.file` : `${base}.did`, params);
-    return { key: load.id, title, status, did, result: t('arrival.result', { result: t(resultKey, params) }), when: dayOf(load.finished_at, locale) };
+    return { key: load.id, title, status, did, result: t('arrival.result', { result: t(resultKey, params) }), detail: detailKey && has(detailKey) ? t(detailKey, params) : '', when: dayOf(load.finished_at, locale) };
   });
 
   if (summary.balance_check) {
@@ -79,6 +82,7 @@ export function buildSteps({ summary, t, locale, full, has }: Options): ArrivalS
       status: balanced ? 'done' : 'failed',
       did: t('arrival.checks.did'),
       result: t('arrival.result', { result: t(balanced ? 'arrival.checks.balanced.result' : 'arrival.checks.unbalanced.result') }),
+      detail: '',
       when: '',
     });
   }

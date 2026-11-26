@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Amount, Button, EmptyState, ProgressBar, Timeline } from '../../components';
+import { Alert, Amount, Button, Disclosure, EmptyState, ProgressBar, Timeline } from '../../components';
 import type { TimelineStep } from '../../components/Timeline/Timeline.types';
 import { toCents } from '../../data/money';
 import { nextStep, stepOfView, useApp, useAppData, useNavigator, usePermissions, useProfile, useT, viewOfStep } from '../../app';
@@ -75,8 +75,7 @@ export function ArrivalScreen() {
       title: step.title,
       status,
       statusLabel: t(`arrival.status.${status}`),
-      description: index <= shown && index < shown ? `${step.did}\n${step.result}` : index === shown ? step.did : undefined,
-      meta: index < shown && step.when ? step.when : undefined,
+      description: index < shown ? step.result : index === shown ? step.did : undefined,
     };
   });
   const done = timeline.filter((step) => step.status === 'done' || step.status === 'failed').length;
@@ -142,6 +141,20 @@ export function ArrivalScreen() {
       <div className="ds-arrival__card">
         <ProgressBar value={done} max={total} label={t('arrival.progress', { done, total })} ariaLabel={t('arrival.progress.label')} />
         <Timeline steps={timeline} ariaLabel={t('arrival.steps.label')} className="ds-arrival__timeline" />
+        {!playing && (
+          <Disclosure label={t('arrival.details')}>
+            <ul className="ds-arrival__details">
+              {steps.map((step) => (
+                <li key={step.key} className="ds-arrival__detail">
+                  <p className="ds-arrival__detail-title">{step.title}</p>
+                  <p className="ds-arrival__text">{step.did}</p>
+                  {step.detail && <p className="ds-arrival__text">{step.detail}</p>}
+                  {step.when && <p className="ds-arrival__text">{t('arrival.details.when', { when: step.when })}</p>}
+                </li>
+              ))}
+            </ul>
+          </Disclosure>
+        )}
         <div className="ds-arrival__controls">
           {playing ? (
             <Button hierarchy="secondary" size="sm" onClick={() => setShown(total)}>{t('arrival.skip')}</Button>
@@ -155,7 +168,7 @@ export function ArrivalScreen() {
         <div className="ds-arrival__card ds-arrival__outcome">
           <h2 className="ds-arrival__outcome-title">{t('arrival.outcome.title')}</h2>
           {balance?.balanced === false ? (
-            <Alert variant="error" title={t("arrival.outcome.unbalanced.title")}>{t("arrival.outcome.unbalanced")}</Alert>
+            <Alert variant="error" title={t('arrival.outcome.unbalanced.title')}>{t('arrival.outcome.unbalanced')}</Alert>
           ) : (
             balance && <p className="ds-arrival__text">{t('arrival.outcome.balanced')}</p>
           )}

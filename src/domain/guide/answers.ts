@@ -1,13 +1,9 @@
 // What the guide answers when asked. Free text never decides anything: it can only ask "why?" (answered
 // from the engine's note, the urgency reasons and the evidence) or "what changed?" (from the effect
 // of the last answer). Everything else gets a short reply that points back to the buttons.
-import { toCents } from '../../data/money';
-import { referencedInvoices, referencedTransactions } from '../books';
 import type { DecisionGroup } from '../grouping';
-import { amountRow, effectAmounts, effectLines, focusGroup, invoiceTarget, openGroups, openQuestionCount, text } from './script';
+import { amountRow, effectAmounts, effectLines, focusGroup, groupParams, openGroups, text } from './script';
 import type { GuideAmount, GuideInput, GuideKeywords, GuideLine, GuideOption, GuideTurn } from './types';
-
-const EVIDENCE_ROWS = 3;
 
 const answer = (id: string, partial: Partial<GuideTurn> & Pick<GuideTurn, 'lead'>): GuideTurn => ({
   id,
@@ -27,16 +23,15 @@ function groupForWhy(input: GuideInput, groupId?: string): DecisionGroup | undef
 }
 
 /**
- * Why a group is where it is: what the group's copy says, the top two reasons of its most urgent
- * question, the engine's own note when it has one, and the invoices the question is about. The money
- * at risk is a figure, so it is an `Amount`, never part of a sentence.
+ * Why a group is where it is: the group's own sentence first, then the top reasons of its most urgent
+ * question. The money at risk is a figure, so it is an `Amount`, never part of a sentence.
  */
 export function answerWhy(input: GuideInput, groupId?: string): GuideTurn {
   const group = groupForWhy(input, groupId);
   if (!group) return answer('answer:why:none', { lead: text('guide.why.nothing') });
 
   const open = group.questions.find((q) => !(q.decisionId in input.decisions)) ?? group.questions[0];
-  const lines: GuideLine[] = [text(group.whyKey, group.params)];
+  const lines: GuideLine[] = [];
   const amounts: GuideAmount[] = [];
 
   for (const reason of open?.reasons ?? []) {
@@ -49,30 +44,13 @@ export function answerWhy(input: GuideInput, groupId?: string): GuideTurn {
     amounts.push(amountRow('atRisk', text('guide.amount.atRisk'), null, null, open.moneyReasonKey, input.books.baseCurrency));
   }
 
-  // The engine's note, in its own words, when it holds no figure: a number the guide can't open is not written down.
-  const decisions = group.decisionIds.map((id) => input.books.decisionById.get(id)).filter((d) => d !== undefined);
-  const note = decisions.find((d) => d.why_suggested && !/\d/.test(d.why_suggested))?.why_suggested;
-  if (note) lines.push(text('guide.why.engineNote'), { raw: note });
-
-  const invoices = [...new Map(decisions.flatMap((d) => referencedInvoices(input.books, d)).map((i) => [i.id, i])).values()].sort((a, b) =>
-    a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
-  );
-  const transactions = new Set(decisions.flatMap((d) => referencedTransactions(input.books, d).map((t) => t.id)));
-  if (invoices.length > 0) lines.push(text('guide.why.evidenceInvoices', { count: invoices.length }));
-  if (transactions.size > 0) lines.push(text('guide.why.evidenceTransactions', { count: transactions.size }));
-  for (const invoice of invoices.slice(0, EVIDENCE_ROWS)) {
-    amounts.push(
-      amountRow(`invoice:${invoice.id}`, text('guide.amount.invoice', { id: invoice.id }), { cents: toCents(invoice.booked.gross.amount), currency: invoice.booked.gross.currency }, invoiceTarget(invoice.id), null),
-    );
-  }
-
   const options: GuideOption[] = [];
   if (input.canOpen.includes('decisions')) {
     options.push({ id: 'review', label: text('guide.option.openInReview'), action: { type: 'go', view: 'decisions', groupId: group.id }, emphasis: 'link' });
   }
   return answer(`answer:why:${group.id}`, {
     groupId: group.id,
-    lead: text('guide.why.lead', { title: text(group.titleKey, group.params) }),
+    lead: text(group.whyKey, groupParams(input.books, group)),
     lines,
     amounts,
     options,
@@ -96,8 +74,8 @@ export function answerChanged(input: GuideInput): GuideTurn {
     options.push({ id: 'undo', label: text('guide.option.undo'), action: { type: 'undo', decisionIds: ids }, emphasis: 'link' });
   }
   return answer(`answer:changed:${ids.join(',')}`, {
-    lead: text('guide.changed.lead', { option: label, count: ids.length }),
-    lines: [...lines, text('guide.changed.left', { count: openQuestionCount(input) })],
+    lead: text(ids.length === 1 ? 'guide.changed.lead.one' : 'guide.changed.lead', { option: label, count: ids.length }),
+    lines,
     amounts: effects.length === 1 ? effectAmounts(effects[0], 'done') : [],
     options,
   });
@@ -109,8 +87,8 @@ export function acknowledge(decisionIds: string[]): GuideTurn {
     id: `ack:${decisionIds.join(',')}`,
     kind: 'ack',
     groupId: null,
-    lead: text('guide.ack.lead', { count: decisionIds.length }),
-    lines: [text('guide.ack.undo')],
+    lead: text('guide.ack.lead'),
+    lines: [],
     tags: [],
     amounts: [],
     options: [{ id: 'undo', label: text('guide.option.undo'), action: { type: 'undo', decisionIds }, emphasis: 'link' }],

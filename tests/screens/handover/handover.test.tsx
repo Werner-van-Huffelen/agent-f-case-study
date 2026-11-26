@@ -54,6 +54,12 @@ async function answers(keepOpen: (label: string) => boolean): Promise<AppState['
   return decisions;
 }
 
+const strings = enNordlicht.en as Record<string, string>;
+/** A sentence of the checklist, with its count. */
+const said = (key: string, count: number) => (count === 1 && strings[`${key}.one`] ? strings[`${key}.one`] : strings[key]).replace('{count}', String(count));
+const checklist = () => within(screen.getByRole('region', { name: 'Before you sign off' }));
+const openSummary = () => fireEvent.click(screen.getByRole('button', { name: 'What you are signing' }));
+
 const openDoNow = async () => {
   const books = await loadBooksOnce();
   return groupDecisions(books, resolvePriorityRules(profile)).flatMap((g) => g.questions).filter((q) => q.label === 'doNow').length;
@@ -75,13 +81,12 @@ describe('the hand-over: sign-off never blocks (decision #89)', () => {
 
     const button = screen.getByRole('button', { name: 'Sign off the books' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
-    const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain('Some questions are still open');
-    expect(alert.textContent).toContain(`Do now questions still open: ${count}.`);
+    const list = checklist();
+    expect(list.getByText(said('handover.check.doNow.open', count))).toBeTruthy();
     const taxOpen = await openTax();
-    if (taxOpen > 0) expect(alert.textContent).toContain(`Tax questions still open: ${taxOpen}.`);
+    if (taxOpen > 0) expect(list.getByText(said('handover.check.tax.open', taxOpen))).toBeTruthy();
 
-    fireEvent.click(within(alert).getByRole('button', { name: 'Go to the first one' }));
+    fireEvent.click(list.getByRole('button', { name: 'Go to the first open question' }));
     expect(window.location.hash).toMatch(/^#\/decisions/);
     expect(stateOf(storage).signedOff).toBeNull();
   });
@@ -96,15 +101,17 @@ describe('the hand-over: sign-off never blocks (decision #89)', () => {
     expect(stateOf(storage).completed).toContain(5);
   });
 
-  it('warns about open tax questions even when no Do now question is left', async () => {
+  it('lists open tax questions even when no Do now question is left', async () => {
     const decisions = await answers((label) => label !== 'doNow');
     const taxOpen = await openTax(decisions);
     await renderHandover(saved('finance_lead', { decisions }));
+    const list = checklist();
+    expect(list.getByText('No Do now questions are open.')).toBeTruthy();
     if (taxOpen === 0) {
-      expect(screen.queryByRole('alert')).toBeNull();
+      expect(list.queryByRole('button', { name: 'Go to the first open question' })).toBeNull();
     } else {
-      expect(screen.getByRole('alert').textContent).toContain(`Tax questions still open: ${taxOpen}.`);
-      expect(screen.getByRole('alert').textContent).not.toContain('Do now questions still open');
+      expect(list.getByText(said('handover.check.tax.open', taxOpen))).toBeTruthy();
+      expect(list.getByRole('button', { name: 'Go to the first open question' })).toBeTruthy();
     }
     expect((screen.getByRole('button', { name: 'Sign off the books' }) as HTMLButtonElement).disabled).toBe(false);
   });
@@ -118,7 +125,7 @@ describe('signing off', () => {
 
     const button = screen.getByRole('button', { name: 'Sign off the books' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
-    expect(screen.queryByText(/Do now questions still open/)).toBeNull();
+    expect(screen.queryByText(/Do now questions are still open/)).toBeNull();
     fireEvent.click(button);
 
     await waitFor(() => expect(stateOf(storage).signedOff).toEqual({ by: 'finance_lead', at: NOW.toISOString() }));
@@ -140,6 +147,7 @@ describe('the summary', () => {
   it('shows the open receivables as an Amount that opens its lineage, provisional while questions are open', async () => {
     const books = await loadBooksOnce();
     await renderHandover(saved('finance_lead'));
+    openSummary();
     const amount = screen.getByRole('button', { name: /^Open receivables/ });
     expect(amount.textContent).toContain(formatMoney(books.openItems.receivables, 'EUR', profile.locale));
     expect(amount.getAttribute('aria-label')).toMatch(/Provisional/);
@@ -151,20 +159,21 @@ describe('the summary', () => {
     const first = books.decisions[0];
     await renderHandover(saved('finance_lead', { decisions: { [first.id]: { option: first.options[0].id, by: 'finance_lead', at: NOW.toISOString() } } }));
     const { invoices_loaded, bank_transactions_matched, bank_transactions_loaded } = books.summary.counts;
-    expect(screen.getByText(new RegExp(`^${invoices_loaded} invoices booked, and ${bank_transactions_matched} of ${bank_transactions_loaded} bank transactions`))).toBeTruthy();
-    expect(screen.getByText(/^1 questions answered by your team/)).toBeTruthy();
+    openSummary();
+    expect(screen.getByText(`The engine booked ${invoices_loaded} invoices and matched ${bank_transactions_matched} of ${bank_transactions_loaded} bank transactions.`)).toBeTruthy();
+    expect(screen.getByText(/^Your team answered one question, and you can undo it/)).toBeTruthy();
   });
 
   it('says that nothing is open when everything is answered, and signing off is possible', async () => {
     const decisions = await answers(() => false);
     await renderHandover(saved('finance_lead', { decisions }));
-    expect(screen.getByText('Nothing is open')).toBeTruthy();
+    expect(checklist().getByText('Nothing else is open.')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Sign off the books' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('ends on "ready for the first VAT return", not "import done"', async () => {
     await renderHandover(saved('finance_lead'));
-    expect(screen.getByText(/ready for the first VAT return and the first month-end close/)).toBeTruthy();
+    expect(screen.getByText(/the books are ready for the first VAT return and the first month-end close/)).toBeTruthy();
   });
 });
 
@@ -175,11 +184,11 @@ describe('inviting the tax advisor', () => {
     await renderHandover(saved('finance_lead'));
     const section = screen.getByRole('region', { name: 'Invite your tax advisor' });
     expect(section.textContent).toContain(advisor.name);
-    expect(section.textContent).toContain("Can't change anything");
+    expect(section.textContent).toContain('read-only access');
     expect(section.textContent).not.toMatch(/@/);
 
     fireEvent.click(within(section).getByRole('button', { name: `Invite ${advisor.name}` }));
-    expect(within(section).getByText(/no e-mail is sent/)).toBeTruthy();
+    expect(within(section).getByText(/sends no e-mail/)).toBeTruthy();
     expect(within(section).queryByRole('button')).toBeNull();
   });
 });
@@ -188,12 +197,11 @@ describe('roles', () => {
   it('shows the tax advisor the summary read-only: no sign-off, no invite, no decide controls', async () => {
     const storage = saved('tax_advisor');
     await renderHandover(storage);
-    expect(screen.getByText('Sign-off summary')).toBeTruthy();
+    openSummary();
     expect(screen.getByRole('button', { name: /^Open receivables/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sign off the books' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Invite / })).toBeNull();
-    expect(screen.getByText("Signing off isn't part of your role")).toBeTruthy();
-    expect(document.body.textContent).toContain('Finance lead');
+    expect(screen.getByText('Only the finance lead can sign off the books.')).toBeTruthy();
     expect(stateOf(storage).signedOff).toBeNull();
   });
 

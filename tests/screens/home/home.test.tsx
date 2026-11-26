@@ -7,6 +7,7 @@ import { formatMoney, toCents } from '../../../src/data/money';
 import { findWhileChecking, groupDecisions } from '../../../src/domain';
 import { resolvePriorityRules, loadProfile } from '../../../src/profile';
 import { loadBooksOnce, savedAs } from '../../app/helpers';
+import { visibleText } from '../content/words';
 
 const NORDLICHT = 'nordlicht';
 const profile = loadProfile(NORDLICHT);
@@ -45,80 +46,91 @@ describe('the home screen: figures', () => {
     expect(await screen.findByRole('complementary', { name: 'Where this number comes from' })).toBeTruthy();
   });
 
-  it('says where the person stands in the greeting', async () => {
-    const b = await books();
-    await renderHome('finance_lead');
-    expect(screen.getByText(`Step 2 of 5 · ${b.summary.counts.open_decisions} questions are waiting for you`)).toBeTruthy();
-  });
-});
-
-describe('the home screen: what needs you', () => {
-  it('lists the open groups with Do now first, and opens a group on the decisions screen', async () => {
+  it('leads with the next step: how many Do now questions need the person, and the one button that starts on them', async () => {
     const b = await books();
     const groups = groupDecisions(b, resolvePriorityRules(profile));
+    const doNow = groups.flatMap((g) => g.questions).filter((q) => q.label === 'doNow').length;
+    expect(doNow).toBeGreaterThan(0);
     await renderHome('finance_lead');
-    const list = within(screen.getByRole('group', { name: 'Open questions, by urgency' }));
-    const headings = list.getAllByRole('heading', { level: 3 }).map((h) => h.textContent ?? '');
-    expect(headings[0]).toMatch(/^Do now/);
-    expect(headings.map((h) => h.replace(/\d+$/, ''))).toEqual(
-      (['doNow', 'next', 'canWait'] as const).filter((label) => groups.some((g) => g.label === label)).map((label) => ({ doNow: 'Do now', next: 'Next', canWait: 'Can wait' })[label]),
-    );
-    const first = groups.find((g) => g.label === 'doNow')!;
-    expect(list.getAllByRole('button', { name: /questions?$/ }).length).toBeGreaterThan(0);
-    fireEvent.click(list.getAllByRole('button').filter((el) => el.closest('li'))[0]);
-    await waitFor(() => expect(decodeURIComponent(window.location.hash)).toBe(`#/decisions/${first.id}`));
+    const next = within(screen.getByRole('region', { name: `${doNow} questions need you first` }));
+    expect(next.getByText('They can change your VAT return.')).toBeTruthy();
+    fireEvent.click(next.getByRole('button', { name: 'Start on the questions' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/decisions'));
+  });
+
+  it('has one coral button, and does not repeat the list of questions or the greeting', async () => {
+    await renderHome('finance_lead');
+    expect(document.querySelectorAll('.ds-btn--cta')).toHaveLength(1);
+    expect(screen.queryByRole('group', { name: 'Open questions, by urgency' })).toBeNull();
+    expect(screen.queryByText(/^Step 2 of 5/)).toBeNull();
   });
 });
 
 describe('the home screen: found while checking', () => {
-  it('lists the four findings with their amounts', async () => {
+  it('lists the four findings, one line each with its title, and their amounts behind the title', async () => {
     const b = await books();
     const findings = findWhileChecking(b);
     expect(findings).toHaveLength(4);
     await renderHome('finance_lead');
     const section = within(screen.getByRole('region', { name: 'Found while checking' }));
     for (const finding of findings) {
-      const card = section.getByRole('heading', { level: 3, name: profile.strings.en[finding.titleKey] }).closest('li')!;
+      const toggle = section.getByRole('button', { name: profile.strings.en[finding.titleKey] });
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      const row = toggle.closest('li')!;
       for (const amount of finding.amounts) {
-        expect(normal(card.textContent ?? '')).toContain(normal(money(amount.cents, amount.currency)));
+        expect(normal(row.textContent ?? '')).toContain(normal(money(amount.cents, amount.currency)));
       }
     }
     const credit = findings.find((f) => f.kind === 'openCreditNotesLeftOut')!;
-    expect(normal(section.getByRole('heading', { level: 3, name: /credit notes/ }).closest('li')!.textContent ?? '')).toContain(
-      normal(money(credit.amounts.find((a) => a.key === 'finding.amount.creditNotesLeftOut')!.cents)),
-    );
+    const row = section.getByRole('button', { name: /Credit notes missing/ }).closest('li')!;
+    expect(normal(row.textContent ?? '')).toContain(normal(money(credit.amounts.find((a) => a.key === 'finding.amount.creditNotesLeftOut')!.cents)));
+  });
+
+  it('shows the main amount on the line and the explanation only after opening it', async () => {
+    await renderHome('finance_lead');
+    const section = within(screen.getByRole('region', { name: 'Found while checking' }));
+    const toggle = section.getByRole('button', { name: 'Invoices paid too much' });
+    const row = toggle.closest('li')!;
+    expect(visibleText(row)).toMatch(/\d/);
+    expect(visibleText(row)).not.toContain('never asked what to do with the difference');
+    fireEvent.click(toggle);
+    expect(visibleText(row)).toContain('never asked what to do with the difference');
   });
 
   it('opens an amount in a finding in the lineage panel', async () => {
     await renderHome('finance_lead');
     const section = within(screen.getByRole('region', { name: 'Found while checking' }));
+    fireEvent.click(section.getByRole('button', { name: /Credit notes missing/ }));
     fireEvent.click(section.getAllByRole('button').find((el) => /Credit notes left out/.test(el.getAttribute('aria-label') ?? ''))!);
     expect(await screen.findByRole('complementary', { name: 'Where this number comes from' })).toBeTruthy();
   });
 });
 
 describe('the home screen: the quick check', () => {
-  it('shows the details from the summary, and confirms in one click', async () => {
+  it('shows the company on one line, and confirms in one click', async () => {
     const b = await books();
     await renderHome('finance_lead');
-    const company = screen.getByRole('article', { name: 'Is this you?' });
-    expect(company.textContent).toContain(b.summary.customer.chart_of_accounts);
-    expect(company.textContent).toContain(b.summary.customer.base_currency);
-    const people = screen.getByRole('article', { name: "Here's who I found" });
-    for (const user of b.summary.customer.users) expect(people.textContent).toContain(user.name);
-    fireEvent.click(within(company).getByRole('button', { name: "Yes, that's right" }));
-    expect(within(company).getByText('Confirmed')).toBeTruthy();
-    expect(within(company).queryByRole('button', { name: "Yes, that's right" })).toBeNull();
+    const card = screen.getByRole('region', { name: 'Is this you?' });
+    expect(card.textContent).toContain(b.summary.customer.chart_of_accounts);
+    expect(card.textContent).toContain(b.summary.customer.base_currency);
+    expect(card.textContent).toContain('Nordlicht Werkzeuge GmbH');
+    // The people and the language wait behind "Change".
+    for (const user of b.summary.customer.users) expect(card.textContent).not.toContain(user.name);
+    fireEvent.click(within(card).getByRole('button', { name: 'Looks right' }));
+    expect(within(card).getByText('Confirmed')).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: 'Looks right' })).toBeNull();
   });
 
-  it('records a correction as a finding for the tax advisor, and shows it to them', async () => {
+  it('opens the people and the language on Change, and records a correction as a finding for the tax advisor', async () => {
+    const b = await books();
     await renderHome('finance_lead');
-    const language = screen.getByRole('article', { name: 'Language' });
-    fireEvent.click(within(language).getByRole('button', { name: 'Not quite' }));
-    expect(within(language).getByRole('button', { name: 'Note it for the tax advisor' }).hasAttribute('disabled')).toBe(true);
-    fireEvent.change(within(language).getByLabelText('What is different?'), { target: { value: 'We work in German' } });
-    fireEvent.click(within(language).getByRole('button', { name: 'Note it for the tax advisor' }));
-    expect(within(language).getByText('Noted for your tax advisor: We work in German')).toBeTruthy();
+    const card = screen.getByRole('region', { name: 'Is this you?' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Change' }));
+    for (const user of b.summary.customer.users) expect(card.textContent).toContain(user.name);
+    expect(within(card).getByRole('button', { name: 'Note it' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.change(within(card).getByLabelText('What is different?'), { target: { value: 'We work in German' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'Note it' }));
+    expect(within(card).getByText(/Your tax advisor will see your note: “We work in German”/)).toBeTruthy();
     const findings = within(screen.getByRole('region', { name: 'Found while checking' }));
     expect(findings.getByText(/We work in German/)).toBeTruthy();
     cleanup();
@@ -143,6 +155,7 @@ describe('the home screen: hand it over', () => {
       groups.flatMap((g) => g.questions.filter((q) => q.label === 'doNow').map((q) => [q.decisionId, { option: 'x', by: 'finance_lead', at: '2026-11-26T10:00:00.000Z' }])),
     );
     await renderHome('finance_lead', { decisions });
+    expect(screen.getByRole('region', { name: 'Ready to hand over' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Hand it over' }));
     await waitFor(() => expect(window.location.hash).toBe('#/handover'));
   });
@@ -152,8 +165,8 @@ describe('the home screen: roles', () => {
   it('gives the managing director two lines and no decide controls or details', async () => {
     const b = await books();
     await renderHome('owner');
-    expect(screen.getByText('Yes. Your books arrived and they balance.')).toBeTruthy();
-    expect(screen.getByText(`No. ${b.summary.counts.open_decisions} questions are with your finance lead.`)).toBeTruthy();
+    expect(screen.getByText('Yes, your books arrived and they balance.')).toBeTruthy();
+    expect(screen.getByText(`No, your finance lead is working on ${b.summary.counts.open_decisions} questions.`)).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'What arrived' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'A quick check' })).toBeNull();
     expect(screen.queryByRole('button', { name: "Yes, that's right" })).toBeNull();

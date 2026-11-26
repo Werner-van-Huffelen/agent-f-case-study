@@ -1,23 +1,23 @@
 {
   "en": {
-    "finding.silentOverpayment.title": "Invoices paid too much, with no question about it",
-    "finding.silentOverpayment.why": "{count} invoices have received more than they were worth. The old system never asked what to do with the difference.",
-    "finding.silentOverpayment.cause.correctedDownAfterPayment": "Each was lowered after it had been paid in full, so the customer paid the earlier, higher amount.",
-    "finding.silentOverpayment.cause.unknown": "We can't tell from the data why they were paid too much.",
-    "finding.bankTransactionAfterLoad.title": "Bank transactions dated after the statement was loaded",
-    "finding.bankTransactionAfterLoad.why": "{count} transactions are dated after the day their statement was loaded, which a statement can't contain yet. They mark invoices as paid. Check them before you rely on those payments.",
-    "finding.currencyMislabelled.title": "Amounts in the wrong currency",
-    "finding.currencyMislabelled.why": "{count} questions show an amount in {labelledCurrency}, but the invoices behind them are in another currency. The number is right; the currency next to it is not.",
-    "finding.openCreditNotesLeftOut.title": "Open receivables leave out the open credit notes",
-    "finding.openCreditNotesLeftOut.why": "{count} credit notes are still open, and the open receivables figure doesn't take them off. Your tax advisor decides whether to net them.",
-    "finding.openCreditNotesLeftOut.reported.openInvoicesOnly": "The old system's figure is the open invoices alone.",
-    "finding.openCreditNotesLeftOut.reported.other": "The old system's figure doesn't follow from the open invoices.",
+    "finding.silentOverpayment.title": "Invoices paid too much",
+    "finding.silentOverpayment.why": "{count} invoices were paid more than they were worth, and the old system never asked what to do with the difference.",
+    "finding.silentOverpayment.cause.correctedDownAfterPayment": "Each invoice was lowered after the customer had paid it in full.",
+    "finding.silentOverpayment.cause.unknown": "The data doesn't show why these invoices were paid too much.",
+    "finding.bankTransactionAfterLoad.title": "Bank transactions with impossible dates",
+    "finding.bankTransactionAfterLoad.why": "{count} bank transactions are dated after the day their statement was loaded, so check them before you rely on the payments they mark as paid.",
+    "finding.currencyMislabelled.title": "Amounts with the wrong currency",
+    "finding.currencyMislabelled.why": "{count} questions show amounts in {labelledCurrency}, but the invoices behind them are in another currency.",
+    "finding.openCreditNotesLeftOut.title": "Credit notes missing from receivables",
+    "finding.openCreditNotesLeftOut.why": "{count} credit notes are still open but not subtracted from your open receivables, so your tax advisor should decide whether to net them.",
+    "finding.openCreditNotesLeftOut.reported.openInvoicesOnly": "The old system reports only the open invoices.",
+    "finding.openCreditNotesLeftOut.reported.other": "The old system's figure doesn't match the open invoices.",
     "finding.amount.overpaid": "Paid too much",
     "finding.amount.transactions": "Transactions",
     "finding.amount.asLabelled": "Amount as labelled",
-    "finding.amount.reported": "Reported open receivables",
+    "finding.amount.reported": "Reported receivables",
     "finding.amount.openInvoices": "Open invoices",
     "finding.amount.creditNotesLeftOut": "Credit notes left out",
-    "finding.amount.netPosition": "Open receivables after credit notes"
+    "finding.amount.netPosition": "Receivables after credit notes"
   }
 }

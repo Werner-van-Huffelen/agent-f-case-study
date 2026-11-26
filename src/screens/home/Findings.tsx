@@ -1,14 +1,18 @@
 import { useAppData, useNavigator, useT } from '../../app';
 import { hasString } from '../../app/titles';
-import { Amount, Badge, Button, EmptyState } from '../../components';
+import { Amount, Button, Disclosure, EmptyState } from '../../components';
+import type { Finding } from '../../domain';
 import { useProfile } from '../../profile';
 import { roleNameOf } from './roles';
 import { useQuickCheck } from './answers';
 
+/** The amount a finding's line shows: the one that says how much is at stake. The others wait in the details. */
+const HEADLINE_AMOUNTS = ['finding.amount.overpaid', 'finding.amount.transactions', 'finding.amount.creditNotesLeftOut'];
+
 /**
- * "Found while checking" (F5): the findings from the domain, each with its amounts and a link, and
- * after them the corrections the finance lead made in the quick check, which are findings for the tax
- * advisor (they change nothing).
+ * "Found while checking" (F5): one line per finding, its title and its main amount; why, the other
+ * amounts and the way to look at it open on demand. After them come the corrections the finance lead
+ * made in the quick check, which are findings for the tax advisor (they change nothing).
  */
 export function Findings() {
   const t = useT();
@@ -18,12 +22,23 @@ export function Findings() {
   const answers = useQuickCheck();
   const corrections = Object.entries(answers).flatMap(([item, answer]) => (answer.status === 'corrected' ? [{ item, ...answer }] : []));
 
+  const amountOf = (finding: Finding, key: string, cents: number, currency: string, index: number) => (
+    <Amount
+      key={`${key}-${currency}-${index}`}
+      cents={cents}
+      currency={currency}
+      locale={profile.locale}
+      align="end"
+      label={t(key)}
+      onOpen={() => openPanel({ type: 'lineage', target: { kind: 'finding', id: finding.id } })}
+    />
+  );
+
   return (
     <section className="ds-home__section" aria-labelledby="ds-home-findings">
       <h2 id="ds-home-findings" className="ds-home__heading">
         {t('home.findings.title')}
       </h2>
-      <p className="ds-home__note">{t('home.findings.description')}</p>
       {findings.length === 0 && corrections.length === 0 ? (
         <EmptyState title={t('home.findings.empty.title')} description={t('home.findings.empty.description')} />
       ) : (
@@ -34,45 +49,42 @@ export function Findings() {
               .map((name) => (name in finding.params ? `finding.${finding.kind}.${name}.${finding.params[name]}` : ''))
               .filter((key) => key && hasString(profile, key));
             const toDecisions = finding.decisionIds.length > 0;
+            const title = t(finding.titleKey, finding.params);
+            const headline = finding.amounts.findIndex((amount) => HEADLINE_AMOUNTS.includes(amount.key));
+            const shown = headline === -1 ? undefined : finding.amounts[headline];
             return (
               <li key={finding.id} className="ds-home__finding" data-finding={finding.kind}>
-                <div className="ds-home__finding-head">
-                  <h3 className="ds-home__finding-title">{t(finding.titleKey, finding.params)}</h3>
-                  <Badge size="sm" color="gray">
-                    {t('home.findings.count', { count: finding.count })}
-                  </Badge>
-                </div>
-                <p className="ds-home__finding-why">
-                  {[t(finding.whyKey, finding.params), ...details.map((key) => t(key, finding.params))].join(' ')}
-                </p>
-                <dl className="ds-home__amounts">
-                  {finding.amounts.map((amount, index) => (
-                    <div key={`${amount.key}-${amount.currency}-${index}`} className="ds-home__amount">
-                      <dt>{t(amount.key)}</dt>
-                      <dd>
-                        <Amount
-                          cents={amount.cents}
-                          currency={amount.currency}
-                          locale={profile.locale}
-                          label={t(amount.key)}
-                          onOpen={() => openPanel({ type: 'lineage', target: { kind: 'finding', id: finding.id } })}
-                        />
-                      </dd>
+                <Disclosure
+                  label={title}
+                  aside={shown && amountOf(finding, shown.key, shown.cents, shown.currency, headline)}
+                >
+                  <div className="ds-home__finding-details">
+                    {[t(finding.whyKey, finding.params), ...details.map((key) => t(key, finding.params))].map((sentence) => (
+                      <p key={sentence} className="ds-home__finding-why">
+                        {sentence}
+                      </p>
+                    ))}
+                    <dl className="ds-home__amounts">
+                      {finding.amounts.map((amount, index) => (
+                        <div key={`${amount.key}-${amount.currency}-${index}`} className="ds-home__amount">
+                          <dt>{t(amount.key)}</dt>
+                          <dd>{amountOf(finding, amount.key, amount.cents, amount.currency, index)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div>
+                      <Button hierarchy="link-color" size="sm" onClick={() => go(toDecisions ? 'decisions' : 'books')}>
+                        {toDecisions ? t('home.findings.link.decisions') : t('home.findings.link.books')}
+                      </Button>
                     </div>
-                  ))}
-                </dl>
-                <div>
-                  <Button hierarchy="link-color" size="sm" onClick={() => go(toDecisions ? 'decisions' : 'books')}>
-                    {toDecisions ? t('home.findings.link.decisions') : t('home.findings.link.books')}
-                  </Button>
-                </div>
+                  </div>
+                </Disclosure>
               </li>
             );
           })}
           {corrections.map((correction) => (
             <li key={correction.item} className="ds-home__finding" data-finding="correction">
-              <h3 className="ds-home__finding-title">{t('home.correction.title', { role: roleNameOf(profile, t, correction.by) })}</h3>
-              <p className="ds-home__finding-why">{t('home.correction.why', { role: roleNameOf(profile, t, correction.by), note: correction.note })}</p>
+              <p className="ds-home__finding-title">{t('home.correction.title', { role: roleNameOf(profile, t, correction.by), note: correction.note })}</p>
             </li>
           ))}
         </ul>

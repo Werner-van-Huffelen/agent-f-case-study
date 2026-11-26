@@ -53,6 +53,9 @@ export type { CommandPaletteProps, CommandPaletteItem, CommandPaletteGroup, Comm
 export { Breadcrumb } from './Breadcrumb';
 export type { BreadcrumbProps, BreadcrumbItem } from './Breadcrumb';
 
+export { Disclosure } from './Disclosure';
+export type { DisclosureProps } from './Disclosure';
+
 export { Alert } from './Alert';
 export type { AlertProps, AlertVariant } from './Alert';
 

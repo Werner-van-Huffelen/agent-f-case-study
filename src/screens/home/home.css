@@ -1,66 +1,58 @@
-/* The home screen: one calm column on the app surface. */
+/* The home screen: one calm column. More room between sections than inside them. */
 .ds-home {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 40px;
   max-width: 1080px;
   font-family: var(--ds-font-sans);
   color: var(--ds-neutral-950);
 }
 
 .ds-home__header { display: flex; flex-direction: column; gap: 8px; }
-.ds-home__progress { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-c-61615b); }
 .ds-home__title { font-size: 24px; line-height: 32px; font-weight: 600; }
-.ds-home__lead { max-width: 640px; font-size: 16px; line-height: 24px; color: var(--ds-c-61615b); }
+
+/* The next step: the one thing to do, and the one button that does it. */
+.ds-home__next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 24px;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 16px;
+  background-color: var(--ds-surface);
+}
+.ds-home__next .ds-home__actions { margin-top: 8px; }
 
 .ds-home__figures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
   gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .ds-home__figure { display: flex; }
-.ds-home__figure > .ds-figure { width: 100%; }
+.ds-home__figure > .ds-figure { width: 100%; padding: 16px; }
+.ds-home__figure .ds-figure__value { font-size: 22px; line-height: 30px; }
 
 .ds-home__section { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.ds-home__section > .ds-steplist { align-self: stretch; }
 .ds-home__heading { font-size: 18px; line-height: 28px; font-weight: 600; }
+.ds-home__line { font-size: 16px; line-height: 24px; }
 .ds-home__note { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
 .ds-home__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
-.ds-home__findings,
-.ds-home__checks {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  align-self: stretch;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ds-home__finding,
-.ds-home__check-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  height: 100%;
-  padding: 20px;
-  border: 1px solid var(--ds-neutral-200);
-  border-radius: 12px;
-  background-color: var(--ds-surface);
-}
-
-.ds-home__finding-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; align-self: stretch; }
-.ds-home__finding-title,
-.ds-home__check-title { font-size: 16px; line-height: 24px; font-weight: 600; }
-.ds-home__finding-why { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+/* Found while checking: one line per finding, details on demand. */
+.ds-home__findings { display: flex; flex-direction: column; align-self: stretch; margin: 0; padding: 0; list-style: none; }
+.ds-home__finding { padding: 8px 0; border-top: 1px solid var(--ds-neutral-200); }
+.ds-home__finding:last-child { border-bottom: 1px solid var(--ds-neutral-200); }
+.ds-home__finding .ds-disclosure__toggle { color: var(--ds-neutral-950); font-size: 16px; line-height: 24px; }
+.ds-home__finding-title { font-size: 16px; line-height: 24px; font-weight: 500; }
+.ds-home__finding-details { display: flex; flex-direction: column; gap: 12px; padding-left: 20px; }
+.ds-home__finding-why { max-width: 640px; font-size: 14px; line-height: 20px; }
 
 .ds-home__amounts,
-.ds-home__rows { display: flex; flex-direction: column; gap: 8px; align-self: stretch; margin: 0; }
+.ds-home__rows { display: flex; flex-direction: column; gap: 8px; align-self: stretch; max-width: 480px; margin: 0; }
 .ds-home__amount,
 .ds-home__row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; }
 .ds-home__amount dt,
@@ -68,10 +60,8 @@
 .ds-home__amount dd,
 .ds-home__row dd { margin: 0; font-weight: 500; text-align: right; }
 
-.ds-home__answer { font-size: 14px; line-height: 20px; }
-.ds-home__check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
-.ds-home__correct { display: flex; flex-direction: column; gap: 12px; align-self: stretch; }
+.ds-home__check-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ds-home__correct { display: flex; flex-direction: column; gap: 12px; align-self: stretch; max-width: 480px; }
 
 /* The managing director's two lines. */
 .ds-home__lines { display: flex; flex-direction: column; gap: 24px; }
-.ds-home__line { font-size: 16px; line-height: 24px; }

@@ -1,5 +1,5 @@
 // The guide's script (F9, decision #11): `nextTurn(state)` returns the next message and its options.
-export { nextTurn, focusGroup, guideOptions, openGroups, openQuestionCount, OPEN_RECEIVABLES_TARGET, accountTarget, invoiceTarget } from './script';
+export { nextTurn, focusGroup, guideOptions, openGroups, openQuestionCount, OPEN_RECEIVABLES_TARGET, groupParams, accountTarget, invoiceTarget } from './script';
 export { acknowledge, answerChanged, answerWhy, classifyQuestion, fallbackTurn } from './answers';
 export type { GuideIntent } from './answers';
 export { GUIDE_STRING_KEYS } from './keys';

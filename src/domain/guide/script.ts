@@ -6,7 +6,6 @@ import type { Books, CentsAmount } from '../books';
 import { decisionEffect } from '../effect';
 import type { OptionEffect, TotalChange } from '../effect';
 import type { DecisionGroup } from '../grouping';
-import { openReceivablesLineage } from '../lineage';
 import type {
   GuideAmount,
   GuideInput,
@@ -22,6 +21,13 @@ import type {
 // ---- small helpers ------------------------------------------------------------------------------
 
 export const text = (key: string, params?: GuideParams): GuideText => (params ? { key, params } : { key });
+
+/** The values a group's title and why need: its own params and, where it is about one partner, that partner's name. */
+export function groupParams(books: Books, group: DecisionGroup): GuideParams {
+  const partnerId = group.params.partnerId;
+  if (typeof partnerId !== 'string') return { ...group.params };
+  return { ...group.params, partner: books.partnerById.get(partnerId)?.name ?? partnerId };
+}
 
 /** The lineage the domain can show for the open receivables total (and, beside it, the credit notes left out). */
 export const OPEN_RECEIVABLES_TARGET: GuideLineageTarget = { kind: 'total', id: 'openReceivables' };
@@ -124,7 +130,13 @@ export function effectLines(books: Books, decisionIds: string[], option: string)
     else distinct.set(key, { effect, count: 1 });
   }
   const lines: GuideLine[] = [...distinct.values()].map(({ effect, count }) => {
-    const summary = text(effect.summaryKey, effect.params);
+    // Where an effect names accounts, the account's name goes with its number, as on the review screen.
+    const params: GuideParams = { ...effect.params };
+    for (const [side, name] of [['from', 'fromName'], ['to', 'toName']] as const) {
+      const id = effect.params[side];
+      if (typeof id === 'string') params[name] = books.accountById.get(id)?.name ?? id;
+    }
+    const summary = text(effect.summaryKey, params);
     return count > 1 ? text('guide.effect.count', { count, effect: summary }) : summary;
   });
   const unknown = [...new Set(effects.flatMap((effect) => effect.unknownKeys))];
@@ -165,12 +177,6 @@ export function nextTurn(input: GuideInput): GuideTurn {
   return doneTurn(input);
 }
 
-/** How many questions are waiting, or that none are: an empty list is said plainly, not as "0 questions in 0 groups". */
-function questionsLine(prefix: string, input: GuideInput): GuideText {
-  const questions = openQuestionCount(input);
-  return questions === 0 ? text(`${prefix}.noQuestions`) : text(`${prefix}.questions`, { questions, groups: openGroups(input).length });
-}
-
 function arrivalTurn(input: GuideInput): GuideTurn {
   const arrived = input.completed.includes(1);
   if (!arrived) {
@@ -185,33 +191,25 @@ function arrivalTurn(input: GuideInput): GuideTurn {
     kind: 'arrival',
     id: 'arrival:arrived',
     lead: text('guide.arrival.lead'),
-    lines: [questionsLine('guide.arrival', input)],
     options: canOpen(input, 'home') ? [go('home', 'guide.option.seeWhatHappened', 'home', 'primary')] : [],
   });
 }
 
 function happenedTurn(input: GuideInput): GuideTurn {
-  const { counts, loads } = input.books.summary;
-  const failed = loads.filter((load) => load.status === 'failed').length;
   const first = focusGroup(input);
   const options: GuideOption[] = [];
+  let lead: GuideText;
   if (input.canDecide && input.steps.includes(3) && first && canOpen(input, 'decisions')) {
+    lead = text('guide.happened.questions');
     options.push(go('start', 'guide.option.startGroups', 'decisions', 'primary', first.id));
   } else if (input.steps.includes(4) && canOpen(input, 'books')) {
+    lead = text(first ? 'guide.happened.waiting' : 'guide.happened.noQuestions');
     options.push(go('trace', 'guide.option.traceNumber', 'books', 'primary'));
+  } else {
+    lead = text('guide.happened.noQuestions');
   }
-  if (canOpen(input, 'home')) options.push(go('home', 'guide.option.seeWhatHappened', 'home', options.length === 0 ? 'primary' : 'secondary'));
-  return turn({
-    kind: 'happened',
-    lead: text('guide.happened.lead'),
-    lines: [
-      text('guide.happened.loaded', { invoices: counts.invoices_loaded, partners: counts.partners_loaded, transactions: counts.bank_transactions_loaded }),
-      ...(failed > 0 ? [text('guide.happened.failed', { count: failed })] : []),
-      ...(input.findings.length > 0 ? [text('guide.happened.found', { count: input.findings.length })] : []),
-      questionsLine('guide.happened', input),
-    ],
-    options,
-  });
+  if (options.length === 0 && canOpen(input, 'home')) options.push(go('home', 'guide.option.seeWhatHappened', 'home', 'primary'));
+  return turn({ kind: 'happened', lead, options });
 }
 
 function groupTurn(input: GuideInput, group: DecisionGroup): GuideTurn {
@@ -224,13 +222,8 @@ function groupTurn(input: GuideInput, group: DecisionGroup): GuideTurn {
   if (open.length > 1) tags.push(text('guide.tag.questions', { count: open.length }));
   if (open.length > 1 && group.canApplyToAll) tags.push(text('guide.tag.oneAnswer'));
 
-  const lines: GuideLine[] = [text(group.whyKey, group.params)];
-  if (decidable) {
-    lines.push(text(suggestedKnown ? 'guide.group.suggested' : 'guide.group.noSuggestion'));
-    if (open.length > 1) lines.push(text('guide.group.appliesToAll', { count: open.length }));
-  } else {
-    lines.push(text('guide.group.oneByOne'));
-  }
+  // The screen has the why and the figures; the guide says what to do with the question.
+  const lines: GuideLine[] = [text(decidable ? (suggestedKnown ? 'guide.group.suggested' : 'guide.group.noSuggestion') : 'guide.group.oneByOne')];
 
   const options: GuideOption[] = choices.map((choice) => ({
     id: `choose:${choice.id}`,
@@ -244,15 +237,12 @@ function groupTurn(input: GuideInput, group: DecisionGroup): GuideTurn {
   if (decidable && canOpen(input, 'decisions')) options.push(go('review', 'guide.option.openInReview', 'decisions', 'link', group.id));
   options.push({ id: 'skip', label: text('guide.option.later'), action: { type: 'skip', groupId: group.id }, emphasis: 'link' });
 
-  const stake = group.moneyAtStake;
-  const money = stake.cents === null ? null : { cents: stake.cents, currency: stake.currency };
   return turn({
     kind: 'group',
     groupId: group.id,
-    lead: text('guide.group.lead', { title: text(group.titleKey, group.params), position: group.rank, groupCount: input.groups.length }),
+    lead: text('guide.group.lead', { title: text(group.titleKey, groupParams(input.books, group)) }),
     lines,
     tags,
-    amounts: [amountRow(`stake:${group.id}`, text('guide.amount.atStake'), money, null, stake.reason, input.books.baseCurrency)],
     options,
   });
 }
@@ -272,7 +262,7 @@ function confirmTurn(input: GuideInput): GuideTurn | null {
     id: `confirm:${group.id}:${option}`,
     groupId: group.id,
     lead: text('guide.confirm.lead', { option: choice.label, count: open.length }),
-    lines: [...lines, text('guide.confirm.undo')],
+    lines,
     amounts: effects.length === 1 ? effectAmounts(effects[0], 'preview') : [],
     options: [
       {
@@ -287,7 +277,6 @@ function confirmTurn(input: GuideInput): GuideTurn | null {
 }
 
 function traceTurn(input: GuideInput): GuideTurn {
-  const lineage = openReceivablesLineage(input.books);
   const options: GuideOption[] = [
     { id: 'open', label: text('guide.option.openNumber'), action: { type: 'lineage', target: OPEN_RECEIVABLES_TARGET }, emphasis: 'primary' },
   ];
@@ -296,10 +285,6 @@ function traceTurn(input: GuideInput): GuideTurn {
     kind: 'trace',
     lead: text('guide.trace.lead'),
     lines: [text('guide.trace.how')],
-    amounts: [
-      amountRow('receivables', text('guide.amount.receivables'), lineage.total, OPEN_RECEIVABLES_TARGET, null),
-      amountRow('creditNotes', text('guide.amount.creditNotesLeftOut'), lineage.creditNotesLeftOut.total, OPEN_RECEIVABLES_TARGET, null),
-    ],
     options,
   });
 }

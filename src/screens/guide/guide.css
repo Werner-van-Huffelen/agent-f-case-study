@@ -12,17 +12,9 @@
 
 .ds-guide__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ds-guide__name { font-size: 16px; line-height: 24px; font-weight: 600; }
-.ds-guide__trust { margin-top: -8px; font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+.ds-guide__trust { margin-top: -8px; font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
 
-/* Context cards: where things stand. The design system's figure cards, smaller and in a grid. */
-.ds-guide__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.ds-guide__cards .ds-figure { padding: 12px; gap: 4px; }
-.ds-guide__cards .ds-figure__value { font-size: 20px; line-height: 28px; }
-.ds-guide__cards .ds-figure__label,
-.ds-guide__cards .ds-figure__context { font-size: 12px; line-height: 16px; }
-.ds-guide__card--wide { grid-column: 1 / -1; }
-
-.ds-guide__conversation { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.ds-guide__conversation { flex: 1; display: flex; flex-direction: column; gap: 24px; }
 
 .ds-guide__turn { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .ds-guide__turn:focus { outline: none; }

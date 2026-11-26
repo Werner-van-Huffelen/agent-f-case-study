@@ -151,6 +151,12 @@ Read agent-f.ai's colours, type and button styles in the browser and applied the
 **Delivered:** one typed lineage target (`invoice`, `transaction`, `account`, `finding`, `total`) used by every screen, and lineage views for each; sign-off never blocks (#89); the guide floats on home and welcome (#75); the five old app tests rewritten against the real screens; the guide's keys in `emittedStringKeys()` and a key-coverage test across both profiles (no missing strings); labels linked to inputs in the design system's text fields. 533 tests.
 **Not done:** no browser end-to-end test exists yet (no Playwright set up).
 
+### Run 26 · A5 Content and hierarchy pass · 26–27 Nov · Sonnet 5.5 · high (stopped at the usage limit, resumed)
+
+**Brief:** [a5-content-pass.md](agents/briefs/a5-content-pass.md), tightened twice by Werner (#94, #105, #106).
+**Delivered:** visible words per screen cut to the budget (hand-over 553 → 80, arrival 170 → 79, To review 160 → 72, home 131 → 78, a 37-invoice group 333 → 81), details behind a new `Disclosure`, rows as title plus badge, the guide without repeated figures, all copy rewritten in Werner's clear-sentences style, the "{partner}" placeholder bug fixed, and a test that checks the word budgets and that no screen renders a "{…}" placeholder for both customers and all roles. 544 tests. About 387k tokens.
+**What it flagged:** the effect of a decision moved behind a disclosure, against PRD F4; queued in Q7.
+
 <!--
 Template for each run:
 

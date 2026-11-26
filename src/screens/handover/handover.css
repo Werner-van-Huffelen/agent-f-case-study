@@ -1,9 +1,9 @@
-/* Hand it over: readiness, the invite, the sign-off summary and the sign-off. */
+/* Hand it over: a short checklist, the invite and the sign-off. More room between sections than inside them. */
 .ds-handover {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  max-width: 960px;
+  gap: 40px;
+  max-width: 720px;
   padding: 32px;
   font-family: var(--ds-font-sans);
   color: var(--ds-neutral-950);
@@ -11,42 +11,19 @@
 
 .ds-handover__header { display: flex; flex-direction: column; gap: 8px; }
 .ds-handover__title { font-size: 24px; line-height: 32px; font-weight: 600; }
-.ds-handover__lead { max-width: 640px; font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+.ds-handover__lead { font-size: 16px; line-height: 24px; }
 
 .ds-handover__section { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.ds-handover__section > .ds-alert { align-self: stretch; }
-.ds-handover__heading { font-size: 16px; line-height: 24px; font-weight: 600; }
+.ds-handover__heading { font-size: 18px; line-height: 28px; font-weight: 600; }
+.ds-handover__line { font-size: 16px; line-height: 24px; }
 .ds-handover__note { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
-.ds-handover__hint { font-size: 12px; line-height: 18px; color: var(--ds-c-61615b); }
+.ds-handover__hint { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
 
-.ds-handover__checks { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.ds-handover__check { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 20px; }
+.ds-handover__checks { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ds-handover__check { display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 24px; }
 
+.ds-handover__invite { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+
+.ds-handover__summary { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; max-width: 640px; }
 .ds-handover__figure { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-
-.ds-handover__columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-  align-self: stretch;
-}
-
-.ds-handover__card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border: 1px solid var(--ds-neutral-200);
-  border-radius: 12px;
-  background-color: var(--ds-surface);
-  font-size: 14px;
-  line-height: 20px;
-}
-.ds-handover__card-title { font-size: 14px; line-height: 20px; font-weight: 600; }
-
-.ds-handover__open { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.ds-handover__warning-list { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
-.ds-handover__open-item { display: flex; flex-direction: column; gap: 2px; }
-.ds-handover__open-title { font-weight: 500; }
-
-.ds-handover__invite { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 640px; font-size: 14px; line-height: 20px; }
+.ds-handover__open { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 20px; font-size: 14px; line-height: 20px; }

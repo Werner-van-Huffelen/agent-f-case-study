@@ -25,10 +25,10 @@ export function GroupList() {
   const counts = useOpenCounts();
   const decisions = state.decisions;
 
-  const decidedTotal = useMemo(() => groups.reduce((sum, group) => sum + progressOf(group, decisions).decided.length, 0), [groups, decisions]);
   const first = nextOpenGroup(groups, decisions);
   const allDone = groups.length > 0 && first === undefined;
 
+  // A row is the group's title and one badge; the reasons are on the group's own page.
   const sections = useMemo<StepListGroup[]>(() => {
     if (canDecide) {
       return SECTIONS.map((section) => ({
@@ -36,22 +36,11 @@ export function GroupList() {
         title: t(`decisions.section.${section}`),
         items: groups
           .filter((group) => sectionOf(group, decisions) === section)
-          .map((group) => {
-            const { open } = progressOf(group, decisions);
-            if (section === 'done') {
-              return { key: group.id, title: text.title(group), description: t('decisions.item.done', { count: group.count }), urgencyLabel: t('decisions.item.doneLabel'), urgencyColor: 'success' as const };
-            }
-            const { lines, waiting } = text.reasons(group, decisions);
-            const partly = open.length < group.count ? t('decisions.item.partly', { open: open.length, count: group.count }) : null;
-            return {
-              key: group.id,
-              title: text.title(group),
-              description: [partly, waiting, ...lines].filter(Boolean).join(' · '),
-              urgencyLabel: t(`urgency.label.${group.label}`),
-              urgencyColor: LABEL_COLOR[group.label],
-              quickLabel: group.canApplyToAll && open.length > 1 ? t('decisions.quick') : undefined,
-            };
-          }),
+          .map((group) =>
+            section === 'done'
+              ? { key: group.id, title: text.title(group), urgencyLabel: t('decisions.item.doneLabel'), urgencyColor: 'success' as const }
+              : { key: group.id, title: text.title(group), urgencyLabel: t(`urgency.label.${group.label}`), urgencyColor: LABEL_COLOR[group.label] },
+          ),
       })).filter((section) => section.items.length > 0);
     }
     // The record: what is decided, and what is still open with the finance lead.
@@ -61,25 +50,17 @@ export function GroupList() {
       {
         key: 'decided',
         title: t('decisions.record.section.decided'),
-        items: decided.map((group) => {
-          const last = group.decisionIds.map((id) => decisions[id].at).sort().pop()!;
-          const by = [...new Set(group.decisionIds.map((id) => text.roleName(decisions[id].by)))].join(', ');
-          return { key: group.id, title: text.title(group), description: t('decisions.record.item.decided', { count: group.count, role: by, when: text.day(last) }), urgencyLabel: t('decisions.record.badge.decided'), urgencyColor: 'success' as const };
-        }),
+        items: decided.map((group) => ({ key: group.id, title: text.title(group), urgencyLabel: t('decisions.record.badge.decided'), urgencyColor: 'success' as const })),
       },
       {
         key: 'open',
         title: t('decisions.record.section.open', { role: text.decidingRole }),
-        items: rest.map((group) => {
-          const { open, decided: done } = progressOf(group, decisions);
-          return {
-            key: group.id,
-            title: text.title(group),
-            description: done.length > 0 ? t('decisions.record.item.partly', { decided: done.length, count: group.count, role: text.decidingRole }) : t('decisions.record.open', { role: text.decidingRole }),
-            urgencyLabel: t(open.length < group.count ? 'decisions.record.badge.partly' : 'decisions.record.badge.open'),
-            urgencyColor: 'gray' as const,
-          };
-        }),
+        items: rest.map((group) => ({
+          key: group.id,
+          title: text.title(group),
+          urgencyLabel: t(progressOf(group, decisions).open.length < group.count ? 'decisions.record.badge.partly' : 'decisions.record.badge.open'),
+          urgencyColor: 'gray' as const,
+        })),
       },
     ].filter((section) => section.items.length > 0);
   }, [canDecide, groups, decisions, t, text]);
@@ -111,13 +92,10 @@ export function GroupList() {
         <p className="ds-decisions__lead">
           {canDecide
             ? allDone
-              ? t('decisions.list.leadDone', { count: decidedTotal })
+              ? t('decisions.list.leadDone')
               : t('decisions.list.lead', { open: counts.total, groups: groups.filter((group) => progressOf(group, decisions).open.length > 0).length })
-            : t('decisions.record.lead', { role: text.decidingRole })}
+            : t('decisions.record.lead')}
         </p>
-        {!canDecide && (
-          <p className="ds-decisions__muted">{t('decisions.record.progress', { decided: decidedTotal, total: groups.reduce((sum, group) => sum + group.count, 0) })}</p>
-        )}
       </header>
 
       {state.signedOff && <Alert variant="info" title={t('decisions.signedOff')} />}
@@ -125,7 +103,6 @@ export function GroupList() {
       {canDecide && allDone && (
         <EmptyState
           title={t('decisions.done.title')}
-          description={t('decisions.done.description')}
           action={
             <Button hierarchy="cta" onClick={carryOn}>
               {t('decisions.done.next')}

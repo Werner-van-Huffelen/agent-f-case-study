@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { AppDataProvider } from '../../../src/app/AppData';
 import { AppStateProvider, useApp } from '../../../src/app/AppState';
@@ -10,12 +10,14 @@ import { useOpenCounts } from '../../../src/app/AppData';
 import { initialState, storageKey } from '../../../src/app/state';
 import type { AppState } from '../../../src/app/state';
 import { formatMoney } from '../../../src/data/money';
-import { groupDecisions, loadBooks, openReceivablesLineage } from '../../../src/domain';
+import { groupDecisions, loadBooks } from '../../../src/domain';
 import type { Books, DecisionGroup } from '../../../src/domain';
 import { ProfileProvider, loadProfile, resolvePriorityRules } from '../../../src/profile';
 import { GuidePanel } from '../../../src/screens/guide';
 import { resetGuideSessions } from '../../../src/screens/guide/session';
 import { GUIDE_UI_KEYS } from '../../../src/screens/guide/keys';
+import { groupParams } from '../../../src/domain/guide';
+import { createTranslator } from '../../../src/profile';
 import { fakeStorage } from '../../app/helpers';
 
 const NORDLICHT = 'nordlicht';
@@ -76,22 +78,34 @@ function renderGuide(storage: ReturnType<typeof fakeStorage>, onClose = vi.fn())
 }
 
 const button = (name: RegExp | string) => screen.findByRole('button', { name });
+/** What the guide says when it asks about a group: its title, with the partner's name filled in. */
+const asks = (group: DecisionGroup) => {
+  const { t } = createTranslator(loadProfile(NORDLICHT), { dev: false });
+  return `Next question: ${t(group.titleKey, groupParams(books, group) as Record<string, string | number>)}`;
+};
+const asked = (group: DecisionGroup) => screen.findByText(asks(group));
 const money = (cents: number) => formatMoney(cents, 'EUR', loadProfile(NORDLICHT).locale);
 
 describe('the panel', () => {
-  it('shows the guide\'s name, the trust line, context cards, the current message and the ask box with chips', async () => {
+  it('shows the guide\'s name, the trust line, the current message and the ask box with chips, and no figures from the screen', async () => {
     renderGuide(saved(FINANCE));
     expect(await screen.findByRole('heading', { level: 2, name: 'Migration guide' })).toBeTruthy();
-    expect(screen.getByText('Answers only from your books. It suggests; only you decide.')).toBeTruthy();
-    // Cards: the open questions as a count, the open receivables as an Amount that opens its lineage.
-    expect(screen.getByRole('button', { name: new RegExp(`Open receivables.*${money(openReceivablesLineage(books).total.cents).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) })).toBeTruthy();
-    expect(screen.getByText('Still open').closest('.ds-figure')!.textContent).toContain('168');
+    expect(screen.getByText('The guide only uses your own data. It makes suggestions, but you make the decisions.')).toBeTruthy();
+    // No cards that repeat the screen's figures.
+    expect(document.querySelector('.ds-figure')).toBeNull();
     // The current message is the first group, in the domain's order.
-    expect(screen.getByText(/^Group 1 of 11:/)).toBeTruthy();
+    expect(await asked(groups[0])).toBeTruthy();
     // The chips: why the first group is first, by its tier.
     expect(screen.getByRole('button', { name: 'Why is Tax first?' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'What changed after my last answer?' })).toBeNull();
     expect(screen.getByLabelText('Ask the guide')).toBeTruthy();
+  });
+
+  it('never shows an unfilled placeholder, with the partner named in the question', async () => {
+    renderGuide(saved(FINANCE));
+    await asked(groups[0]);
+    expect(document.body.textContent).not.toMatch(/\{[\w.]+\}/);
+    expect(document.body.textContent).toContain(books.partnerById.get(groups[0].params.partnerId as string)!.name);
   });
 
   it('closes with its close button', async () => {
@@ -117,7 +131,7 @@ describe('deciding in the guide', () => {
 
     // Choose: nothing is decided yet.
     fireEvent.click(await button(/^Germany/));
-    expect(await screen.findByText(/Here is what happens if you choose “Germany”/)).toBeTruthy();
+    expect(await screen.findByText(/If you choose “Germany”, this is what changes/)).toBeTruthy();
     expect(probe.state.decisions).toEqual({});
 
     // Confirm: the same store action as the decisions screen, with the group.
@@ -126,8 +140,8 @@ describe('deciding in the guide', () => {
     expect(probe.open).toBe(before - first.count);
 
     // The conversation says so, can undo it, and moves on to the next group.
-    expect(await screen.findByText('Done. Your answer is recorded.')).toBeTruthy();
-    expect(screen.getByText(/^Group 2 of 11:/)).toBeTruthy();
+    expect(await screen.findByText('Done, and you can undo it until you sign off.')).toBeTruthy();
+    expect(await asked(groups[1])).toBeTruthy();
     // The chip for the last answer appears.
     expect(screen.getByRole('button', { name: 'What changed after my last answer?' })).toBeTruthy();
   });
@@ -136,11 +150,11 @@ describe('deciding in the guide', () => {
     renderGuide(saved(FINANCE));
     fireEvent.click(await button(/^Germany/));
     fireEvent.click(await button('Confirm'));
-    await screen.findByText('Done. Your answer is recorded.');
+    await screen.findByText('Done, and you can undo it until you sign off.');
     fireEvent.click(await button('Undo'));
     await waitFor(() => expect(probe.state.decisions).toEqual({}));
     // The group is asked again: once in the history, once as the current message.
-    await waitFor(() => expect(screen.getAllByText(/^Group 1 of 11:/)).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByText(asks(groups[0]))).toHaveLength(2));
   });
 
   it('goes back from the effect to the options without deciding', async () => {
@@ -153,38 +167,39 @@ describe('deciding in the guide', () => {
 
   it('moves on when the same question is answered on a screen, and the other way round', async () => {
     renderGuide(saved(FINANCE));
-    await screen.findByText(/^Group 1 of 11:/);
+    await asked(groups[0]);
     // An answer from the decisions screen (the same store action) moves the guide to the next group.
     const first = groups[0];
     probe.decide(first.decisionIds, 'DE');
-    expect(await screen.findByText(/^Group 2 of 11:/)).toBeTruthy();
+    expect(await asked(groups[1])).toBeTruthy();
     expect(probe.state.decisions[first.decisionIds[0]].option).toBe('DE');
   });
 
   it('leaves a group for later and brings it back at the hand-over', async () => {
     renderGuide(saved(FINANCE));
-    fireEvent.click(await button('Leave for later'));
-    expect(await screen.findByText(/^Group 2 of 11:/)).toBeTruthy();
+    fireEvent.click(await button('Leave it for later'));
+    expect(await asked(groups[1])).toBeTruthy();
     expect(probe.state.decisions).toEqual({});
   });
 
   it('sends a group that needs an answer one by one to the review screen, and offers no decision buttons for it', async () => {
     const before = groups.filter((g) => g.rank < 4);
     renderGuide(saved(FINANCE, {}, before));
-    expect(await screen.findByText(/^Group 4 of 11:/)).toBeTruthy();
+    expect(await asked(groups[3])).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Open in review' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open in the review' }));
     expect(probe.navigator.view).toBe('decisions');
     expect(probe.navigator.groupId).toBe(groups[3].id);
   });
 });
 
 describe('asking', () => {
-  it('answers "why?" from the data: the group\'s reasons and the money at risk as an Amount', async () => {
+  it('answers "why?" from the data: the group\'s own sentence, its reasons and the money at risk as an Amount', async () => {
     renderGuide(saved(FINANCE));
     fireEvent.click(await button('Why is Tax first?'));
-    const lead = await screen.findByText(/^Why this group:/);
+    const lead = await screen.findByText(/^We don't know which country Müller Metall GmbH is in/);
     const answer = lead.closest('article')!;
+    expect(answer.textContent).not.toMatch(/\{[\w.]+\}/);
     // The money at risk is an Amount in the answer, not part of a sentence.
     const atRisk = groups[0].questions[0].moneyAtRisk!.cents;
     const shown = [...answer.querySelectorAll('.ds-amount')].map((node) => node.textContent);
@@ -200,11 +215,11 @@ describe('asking', () => {
     const box = await screen.findByLabelText('Ask the guide');
     fireEvent.change(box, { target: { value: 'Why does this matter?' } });
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(await screen.findByText(/^Why this group:/)).toBeTruthy();
+    expect(await screen.findByText(/^We don't know which country/)).toBeTruthy();
 
     fireEvent.change(box, { target: { value: 'Approve everything' } });
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(await screen.findByText(/only answer from your books/)).toBeTruthy();
+    expect(await screen.findByText(/I can answer two things/)).toBeTruthy();
     expect(probe.state.decisions).toEqual({});
   });
 
@@ -212,24 +227,11 @@ describe('asking', () => {
     renderGuide(saved(FINANCE));
     fireEvent.click(await button(/^Germany/));
     fireEvent.click(await button('Confirm'));
-    await screen.findByText('Done. Your answer is recorded.');
+    await screen.findByText('Done, and you can undo it until you sign off.');
     fireEvent.click(await button('What changed after my last answer?'));
     const lead = await screen.findByText(/^Your last answer was “Germany”/);
     expect(lead).toBeTruthy();
-    expect(screen.getByText(/166 questions are still open|167 questions are still open/)).toBeTruthy();
-  });
-
-  it('opens the lineage of an invoice named in an answer', async () => {
-    // The first six groups are answered; the guide is on the overpayments, which are about invoices.
-    renderGuide(saved(FINANCE, {}, groups.filter((g) => g.rank < 7)));
-    expect(await screen.findByText(/^Group 7 of 11:/)).toBeTruthy();
-    fireEvent.click(await button(/^Why is Payments first\?/));
-    const lead = await screen.findByText(/^Why this group:/);
-    const invoiceButtons = within(lead.closest('article')!).getAllByRole('button', { name: /^Invoice / });
-    expect(invoiceButtons.length).toBe(3);
-    const id = /^Invoice (\S+),/.exec(invoiceButtons[0].getAttribute('aria-label')!)![1];
-    fireEvent.click(invoiceButtons[0]);
-    expect(probe.navigator.panel).toEqual({ type: 'lineage', target: { kind: 'invoice', id } });
+    expect(screen.getByText(/which applied to one question/)).toBeTruthy();
   });
 });
 
@@ -242,13 +244,16 @@ describe('every number is an Amount', () => {
       copy.querySelectorAll('.ds-amount').forEach((node) => node.remove());
       return copy.textContent ?? '';
     };
-    await screen.findByText(/^Group 1 of 11:/);
+    await asked(groups[0]);
+    expect(outsideAmounts()).not.toMatch(money);
+    fireEvent.click(await button('Why is Tax first?'));
+    await screen.findByText(/^We don't know which country/);
     expect(outsideAmounts()).not.toMatch(money);
     fireEvent.click(await button(/^Germany/));
-    await screen.findByText(/Here is what happens/);
+    await screen.findByText(/this is what changes/);
     expect(outsideAmounts()).not.toMatch(money);
     fireEvent.click(await button('Confirm'));
-    await screen.findByText('Done. Your answer is recorded.');
+    await screen.findByText('Done, and you can undo it until you sign off.');
     fireEvent.click(await button('What changed after my last answer?'));
     await screen.findByText(/^Your last answer was/);
     expect(outsideAmounts()).not.toMatch(money);
@@ -258,22 +263,12 @@ describe('every number is an Amount', () => {
 
   it('opens the open receivables from the trace message, and counts that as the step', async () => {
     renderGuide(saved(FINANCE, { step: 3 }, groups));
-    const lineage = openReceivablesLineage(books);
-    expect(await screen.findByText('Now pick a number and follow it down.')).toBeTruthy();
-    const total = screen.getAllByRole('button', { name: new RegExp(`^Open receivables, ${money(lineage.total.cents).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) });
-    expect(total.length).toBeGreaterThan(0);
+    expect(await screen.findByText('Next, follow a number to its source.')).toBeTruthy();
+    // The guide doesn't repeat the screen's figures.
+    expect(document.querySelectorAll('.ds-amount')).toHaveLength(0);
     fireEvent.click(await button('Show where it comes from'));
     expect(probe.navigator.panel).toEqual({ type: 'lineage', target: { kind: 'total', id: 'openReceivables' } });
     expect(probe.state.completed).toContain(4);
-  });
-
-  it('shows the credit notes left out apart, as their own Amount', async () => {
-    renderGuide(saved(FINANCE, { step: 3 }, groups));
-    const lineage = openReceivablesLineage(books);
-    await screen.findByText('Now pick a number and follow it down.');
-    const row = screen.getByText('Open credit notes, not included').closest('.ds-guide__amount')!;
-    expect(row.textContent).toContain(money(lineage.creditNotesLeftOut.total.cents));
-    expect(row.querySelector('button.ds-amount')).toBeTruthy();
   });
 });
 
@@ -281,31 +276,32 @@ describe('roles', () => {
   it('gives the tax advisor no decide controls, and says what waits for the finance lead', async () => {
     renderGuide(saved('tax_advisor', { step: 4, completed: [0, 1, 2, 4] }));
     expect(await screen.findByText('That\'s all there is for your role.')).toBeTruthy();
-    expect(screen.getByText('168 questions are open with the finance lead.')).toBeTruthy();
-    for (const name of [/^Germany/, 'Confirm', 'Leave for later']) expect(screen.queryByRole('button', { name })).toBeNull();
+    expect(screen.getByText('168 questions are still open with the finance lead.')).toBeTruthy();
+    for (const name of [/^Germany/, 'Confirm', 'Leave it for later']) expect(screen.queryByRole('button', { name })).toBeNull();
     // They can still ask why.
     fireEvent.click(await button(/^Why is Tax first\?/));
-    expect(await screen.findByText(/^Why this group:/)).toBeTruthy();
+    expect(await screen.findByText(/^We don't know which country/)).toBeTruthy();
   });
 
   it('keeps the tax advisor on arrive, check and trace', async () => {
     renderGuide(saved('tax_advisor', { step: 2, completed: [0, 1, 2] }));
-    expect(await screen.findByText('Now pick a number and follow it down.')).toBeTruthy();
-    expect(screen.queryByText(/^Group 1 of/)).toBeNull();
+    expect(await screen.findByText('Next, follow a number to its source.')).toBeTruthy();
+    expect(screen.queryByText(/^Next question:/)).toBeNull();
   });
 
   it('shows the managing director no questions to answer', async () => {
     renderGuide(saved('owner', { step: 2, completed: [0, 2] }));
     expect(await screen.findByText('That\'s all there is for your role.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Leave for later' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Leave it for later' })).toBeNull();
   });
 });
 
 describe('the walk from arrival to sign-off', () => {
   it('goes through arrival, what happened, the groups, a number and the hand-over in the conversation', async () => {
     renderGuide(saved(FINANCE, { step: 1, completed: [0, 1] }));
-    expect(await screen.findByText('Your books have arrived.')).toBeTruthy();
-    expect(screen.getByText(/168 questions in 11 groups are yours to answer/)).toBeTruthy();
+    expect(await screen.findByText('Next, take a look at what came across.')).toBeTruthy();
+    // The screen already says how many questions there are.
+    expect(document.body.textContent).not.toMatch(/168/);
     fireEvent.click(await button('See what happened'));
     expect(probe.navigator.view).toBe('home');
   });
@@ -321,10 +317,10 @@ describe('the walk from arrival to sign-off', () => {
     const first = renderGuide(storage);
     fireEvent.click(await button(/^Germany/));
     fireEvent.click(await button('Confirm'));
-    await screen.findByText('Done. Your answer is recorded.');
+    await screen.findByText('Done, and you can undo it until you sign off.');
     first.unmount();
     renderGuide(storage);
-    expect(await screen.findByText('Done. Your answer is recorded.')).toBeTruthy();
-    expect(screen.getByText(/^Group 2 of 11:/)).toBeTruthy();
+    expect(await screen.findByText('Done, and you can undo it until you sign off.')).toBeTruthy();
+    expect(await asked(groups[1])).toBeTruthy();
   });
 });

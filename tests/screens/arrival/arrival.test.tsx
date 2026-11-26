@@ -54,7 +54,7 @@ describe('the arrival screen', () => {
     const text = screen.getByRole('list', { name: 'The loads, in order' }).textContent!;
     expect(text).toContain(`${nf.format(summary.counts.invoices_loaded)} invoices`);
     expect(text).toContain(`${nf.format(summary.counts.partners_loaded)} partners`);
-    expect(text).toContain(`${nf.format(summary.counts.invoices_corrected_in_later_export)} invoices corrected`);
+    expect(text).toContain(`${nf.format(summary.counts.invoices_corrected_in_later_export)} invoices were corrected`);
     expect(text).toContain(`${nf.format(summary.counts.bank_transactions_matched)} of ${nf.format(summary.counts.bank_transactions_loaded)} payments`);
     expect(text).toContain('→');
   });
@@ -75,7 +75,7 @@ describe('the arrival screen', () => {
   it('says how many questions need the customer and which group comes first', async () => {
     stubReducedMotion(true);
     await open('finance_lead');
-    expect(screen.getByText(`${summary.counts.open_decisions} questions in 11 groups need you, start with VAT.`)).toBeTruthy();
+    expect(screen.getByText(`${summary.counts.open_decisions} questions need you, starting with VAT.`)).toBeTruthy();
   });
 
   it('keeps the stopped load visible, in the error state, after the retry', async () => {
@@ -83,7 +83,9 @@ describe('the arrival screen', () => {
     await open('finance_lead');
     const failed = steps().find((li) => li.className.includes('ds-timeline__step--failed'))!;
     expect(failed).toBeTruthy();
-    expect(failed.textContent).toContain('Stopped after 811 rows. Nothing was booked.');
+    expect(failed.textContent).toContain('It stopped after 811 rows.');
+    // What it left untouched is in the details.
+    expect(document.body.textContent).toContain('Nothing was booked.');
     const failedLoad = summary.loads.find((load) => load.status === 'failed')!;
     expect(failedLoad.rows_processed_before_failure).toBe(811);
     expect(steps().filter((li) => li.className.includes('ds-timeline__step--done'))).toHaveLength(4);
@@ -137,9 +139,10 @@ describe('the arrival screen', () => {
   it('shows the tax advisor the file names and row counts in full, and no start-with-VAT call', async () => {
     stubReducedMotion(true);
     await open('tax_advisor');
-    const text = screen.getByRole('list', { name: 'The loads, in order' }).textContent!;
-    expect(text).toContain(summary.loads[0].file);
-    expect(text).toContain(`${nf.format(summary.counts.invoice_rows_read)} rows read, ${summary.counts.duplicate_rows_removed} duplicates removed`);
+    // The file names and row counts are in the details, not in the one line per load.
+    const details = screen.getByRole('button', { name: 'Show details' }).closest('.ds-disclosure')!.textContent!;
+    expect(details).toContain(summary.loads[0].file);
+    expect(details).toContain(`${nf.format(summary.counts.invoice_rows_read)} rows were read and ${summary.counts.duplicate_rows_removed} duplicates removed`);
     expect(screen.getByText(/waiting for the finance lead/)).toBeTruthy();
   });
 

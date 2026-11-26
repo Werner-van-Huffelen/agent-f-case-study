@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadBooks, findWhileChecking, groupDecisions, openReceivablesLineage, decisionEffect } from '../../../src/domain';
+import { loadBooks, findWhileChecking, groupDecisions, decisionEffect } from '../../../src/domain';
 import type { Books, DecisionGroup } from '../../../src/domain';
 import {
   GUIDE_STRING_KEYS,
@@ -10,12 +10,12 @@ import {
   classifyQuestion,
   fallbackTurn,
   focusGroup,
+  groupParams,
   nextTurn,
 } from '../../../src/domain/guide';
 import type { GuideAction, GuideDecision, GuideInput, GuideText, GuideTurn, GuideView } from '../../../src/domain/guide';
-import { loadProfile, resolvePriorityRules } from '../../../src/profile';
+import { createTranslator, loadProfile, resolvePriorityRules } from '../../../src/profile';
 import { stepsFor } from '../../../src/app/views';
-import { toCents } from '../../../src/data/money';
 import { booksWith } from '../../domain/fixtures';
 
 const ALL_VIEWS: GuideView[] = ['arrival', 'home', 'decisions', 'books', 'handover'];
@@ -140,30 +140,30 @@ describe('the script walks the onboarding on the real data', () => {
   });
 
   it('starts at the first group in the domain order, and the first ones are "Do now"', async () => {
-    const { groups } = await real();
+    const { books, groups } = await real();
     const turn = nextTurn(await inputWith({ step: 3 }));
     expect(turn.kind).toBe('group');
     expect(turn.groupId).toBe(groups[0].id);
     expect(groups[0].label).toBe('doNow');
     expect(turn.tags[0]).toEqual({ key: 'urgency.label.doNow' });
-    expect(turn.lead).toEqual({
-      key: 'guide.group.lead',
-      params: { title: { key: groups[0].titleKey, params: groups[0].params }, position: 1, groupCount: 11 },
-    });
-    expect(turn.lines[0]).toEqual({ key: groups[0].whyKey, params: groups[0].params });
+    // The title names the partner: the guide fills the same values the screens do.
+    const params = groupParams(books, groups[0]);
+    expect(typeof params.partner).toBe('string');
+    expect(turn.lead).toEqual({ key: 'guide.group.lead', params: { title: { key: groups[0].titleKey, params } } });
+    // The why is on the screen; the guide says what to do with the question, and shows no figure.
+    expect(turn.lines).toEqual([{ key: 'guide.group.noSuggestion' }]);
+    expect(turn.amounts).toEqual([]);
   });
 
-  it('says what arrived in counts from the summary, 168 questions in 11 groups', async () => {
-    const { books } = await real();
+  it('says what to do next, not what the screen already says: no counts, no figures', async () => {
     const arrived = nextTurn(await inputWith({ step: 1, completed: [0, 1] }));
-    expect(arrived.lines[0]).toEqual({ key: 'guide.arrival.questions', params: { questions: 168, groups: 11 } });
+    expect(arrived.lead).toEqual({ key: 'guide.arrival.lead' });
+    expect(arrived.lines).toEqual([]);
     const happened = nextTurn(await inputWith({ step: 2, completed: [0, 1] }));
     expect(happened.kind).toBe('happened');
-    expect(happened.lines[0]).toMatchObject({
-      key: 'guide.happened.loaded',
-      params: { invoices: books.summary.counts.invoices_loaded, partners: books.summary.counts.partners_loaded, transactions: books.summary.counts.bank_transactions_loaded },
-    });
-    expect(happened.lines.some((l) => 'key' in l && l.key === 'guide.happened.failed')).toBe(true);
+    expect(happened.lead).toEqual({ key: 'guide.happened.questions' });
+    expect(happened.lines).toEqual([]);
+    expect(happened.amounts).toEqual([]);
   });
 
   it('moves to the next group when the first is answered, and back when the answer is taken back', async () => {
@@ -294,36 +294,32 @@ describe('every number is an Amount, never text', () => {
     }
   });
 
-  it('shows the open receivables as an Amount that opens its lineage, with the credit notes left out apart', async () => {
+  it('keeps the trace message free of figures: the screen has them, and the lineage opens from the button', async () => {
     const { books } = await real();
-    const lineage = openReceivablesLineage(books);
-    const trace = nextTurn(await inputWith({ step: 4, completed: [0, 1, 2] , decisions: Object.fromEntries(books.decisions.map((d) => [d.id, { option: 'x', by: 'finance_lead', at: 'a' }])) }));
+    const trace = nextTurn(await inputWith({ step: 4, completed: [0, 1, 2], decisions: Object.fromEntries(books.decisions.map((d) => [d.id, { option: 'x', by: 'finance_lead', at: 'a' }])) }));
     expect(trace.kind).toBe('trace');
-    const [receivables, creditNotes] = trace.amounts;
-    expect(receivables).toMatchObject({ cents: lineage.total.cents, currency: 'EUR', state: 'final', target: OPEN_RECEIVABLES_TARGET });
-    expect(creditNotes).toMatchObject({ cents: lineage.creditNotesLeftOut.total.cents, target: OPEN_RECEIVABLES_TARGET });
-    expect(receivables.cents).toBe(toCents(books.summary.open_items_eur_only.receivables));
+    expect(trace.amounts).toEqual([]);
+    expect(trace.options[0].action).toEqual({ type: 'lineage', target: OPEN_RECEIVABLES_TARGET });
   });
 
   it('shows an unknown amount as unknown with the reason, not as zero', async () => {
     const { groups } = await real();
     const housekeeping = groups.find((g) => g.kind === 'possibleDuplicatePartner')!;
     expect(housekeeping.moneyAtStake.cents).toBeNull();
-    const decisions: Record<string, GuideDecision> = {};
-    for (const g of groups.filter((g) => g.rank < housekeeping.rank)) decideAll(decisions, g.decisionIds);
-    const turn = nextTurn(await inputWith({ step: 3, decisions }));
-    expect(turn.groupId).toBe(housekeeping.id);
-    expect(turn.amounts[0]).toMatchObject({ cents: null, state: 'unknown', stateKey: housekeeping.moneyAtStake.reason, target: null });
+    const atRisk = answerWhy(await inputWith(), housekeeping.id).amounts.find((a) => a.id === 'atRisk')!;
+    expect(atRisk).toMatchObject({ cents: null, state: 'unknown', target: null });
+    expect(atRisk.stateKey).toBeTruthy();
   });
 });
 
 describe('"why?" answers from the data', () => {
   it('explains the first group from its copy, its reasons and the money at risk as an Amount', async () => {
-    const { groups } = await real();
+    const { books, groups } = await real();
     const first = groups[0];
     const why = answerWhy(await inputWith(), first.id);
     expect(why.kind).toBe('answer');
-    expect(why.lines[0]).toEqual({ key: first.whyKey, params: first.params });
+    // The group's own sentence leads, with the partner's name filled in.
+    expect(why.lead).toEqual({ key: first.whyKey, params: groupParams(books, first) });
     const top = first.questions[0];
     // The reasons are the domain's, minus the one that carries a figure.
     const reasonKeys = top.reasons.map((r) => r.key).filter((k) => k !== 'urgency.reason.moneyAtRisk');
@@ -334,27 +330,12 @@ describe('"why?" answers from the data', () => {
     expect(why.options[0].action).toEqual({ type: 'go', view: 'decisions', groupId: first.id });
   });
 
-  it('shows the engine\'s note when it has no figure in it, and leaves it out when it has one', async () => {
-    const { books, groups } = await real();
-    const receipts = groups.find((g) => g.kind === 'unmatchedReceipt')!;
-    const note = books.decisionById.get(receipts.decisionIds[0])!.why_suggested!;
-    const why = answerWhy(await inputWith(), receipts.id);
-    expect(why.lines.some((l) => 'raw' in l && l.raw === note)).toBe(true);
-    const classification = groups.find((g) => g.kind === 'uncertainClassification')!;
-    const noted = answerWhy(await inputWith(), classification.id);
-    expect(noted.lines.some((l) => 'raw' in l)).toBe(false);
-  });
-
-  it('shows the invoices a question is about as Amounts that open their own lineage', async () => {
-    const { books, groups } = await real();
-    const rounding = groups.find((g) => g.kind === 'roundingDifference')!;
-    const why = answerWhy(await inputWith(), rounding.id);
-    const rows = why.amounts.filter((a) => a.id.startsWith('invoice:'));
-    expect(rows.length).toBe(3);
-    for (const row of rows) {
-      const id = row.id.slice('invoice:'.length);
-      expect(row.target).toEqual({ kind: 'invoice', id });
-      expect(row.cents).toBe(toCents(books.invoiceById.get(id)!.booked.gross.amount));
+  it('leaves the evidence to the screen: no engine note and no invoices in the answer', async () => {
+    const { groups } = await real();
+    for (const group of groups) {
+      const why = answerWhy(await inputWith(), group.id);
+      expect(why.lines.some((l) => 'raw' in l)).toBe(false);
+      expect(why.amounts.filter((a) => a.id !== 'atRisk')).toEqual([]);
     }
   });
 
@@ -388,9 +369,8 @@ describe('"what changed?" answers from the effect of the last answer', () => {
     decisions[first.decisionIds[0]] = { option: 'DE', by: 'finance_lead', at: '2026-11-26T10:00:00.000Z', groupId: first.id };
     const turn = answerChanged(await inputWith({ decisions }));
     const effect = decisionEffect(books, first.decisionIds[0], 'DE');
-    expect(turn.lead).toEqual({ key: 'guide.changed.lead', params: { option: 'Germany', count: 1 } });
+    expect(turn.lead).toEqual({ key: 'guide.changed.lead.one', params: { option: 'Germany', count: 1 } });
     expect(turn.lines[0]).toEqual({ key: effect.summaryKey, params: effect.params });
-    expect(turn.lines.at(-1)).toEqual({ key: 'guide.changed.left', params: { count: 167 } });
     expect(turn.options[0].action).toEqual({ type: 'undo', decisionIds: [first.decisionIds[0]] });
   });
 
@@ -427,12 +407,42 @@ describe('books with nothing to ask', () => {
       ...change,
     });
     expect(input({}).groups).toEqual([]);
-    expect(nextTurn(input({})).lines[0]).toEqual({ key: 'guide.arrival.noQuestions' });
-    expect(nextTurn(input({ step: 2 })).lines.at(-1)).toEqual({ key: 'guide.happened.noQuestions' });
+    expect(nextTurn(input({ step: 2 })).lead).toEqual({ key: 'guide.happened.noQuestions' });
     expect(nextTurn(input({ step: 3, completed: [0, 1, 2] })).kind).toBe('trace');
     const handover = nextTurn(input({ step: 4, completed: [0, 1, 2, 4] }));
     expect(handover.lines[0]).toMatchObject({ key: 'guide.handover.ready' });
     expect(answerWhy(input({})).lead).toEqual({ key: 'guide.why.nothing' });
+  });
+});
+
+describe('no message shows an unfilled placeholder', () => {
+  it('fills every value of every message of the walk, for both customers', async () => {
+    const { groups } = await real();
+    const turns: GuideTurn[] = [];
+    for (const g of groups) {
+      const decisionOption = (await real()).books.decisionById.get(g.decisionIds[0])!.options[0].id;
+      const skipped = groups.filter((s) => s.rank < g.rank).map((s) => s.id);
+      turns.push(nextTurn(await inputWith({ step: 3, skipped })));
+      turns.push(nextTurn(await inputWith({ step: 3, skipped, pending: { groupId: g.id, option: decisionOption } })));
+      turns.push(answerWhy(await inputWith({ step: 3 }), g.id));
+    }
+    for (const step of [0, 1, 2, 4, 5]) turns.push(nextTurn(await inputWith({ step, completed: [0, 1, 2, 4] })));
+    turns.push(answerChanged(await inputWith()), fallbackTurn(await inputWith()), acknowledge(['D1']));
+    expect(turns.length).toBeGreaterThan(30);
+    const say = (t: (key: string, params?: Record<string, string | number>) => string, message: GuideText): string => {
+      const params: Record<string, string | number> = {};
+      for (const [name, value] of Object.entries(message.params ?? {})) params[name] = typeof value === 'object' ? say(t, value) : value;
+      return t(message.key, params);
+    };
+    for (const id of ['nordlicht', 'example-saas']) {
+      const { t } = createTranslator(loadProfile(id), { dev: false });
+      for (const turn of turns) {
+        for (const message of textsOf(turn)) {
+          const text = say(t, message);
+          expect(text, `${id}: ${message.key}`).not.toMatch(/\{[\w.]+\}/);
+        }
+      }
+    }
   });
 });
 

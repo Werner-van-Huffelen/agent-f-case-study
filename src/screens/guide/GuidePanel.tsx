@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { AskBox, Button, FigureCard } from '../../components';
+import { AskBox, Button } from '../../components';
 import type { AskBoxSuggestion } from '../../components';
-import { openReceivablesLineage } from '../../domain';
 import {
   OPEN_RECEIVABLES_TARGET,
   acknowledge,
@@ -11,10 +10,9 @@ import {
   fallbackTurn,
   focusGroup,
   nextTurn,
-  openGroups,
 } from '../../domain/guide';
 import type { GuideAction, GuideInput, GuideLineageTarget, GuideOption, GuideTurn, GuideView } from '../../domain/guide';
-import { canOpenView, stepsFor, useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useProfile, useT } from '../../app';
+import { canOpenView, stepsFor, useApp, useAppData, useNavigator, usePermissions, useProfile, useT } from '../../app';
 import { clearSession, said, updateSession, useGuideSession, you } from './session';
 import type { GuideSession } from './session';
 import { sayLabel } from './say';
@@ -37,7 +35,6 @@ export function GuidePanel({ onClose }: { onClose: () => void }) {
   const permissions = usePermissions();
   const navigator = useNavigator();
   const { books, groups, findings } = useAppData();
-  const counts = useOpenCounts();
 
   // One conversation per customer and role.
   const sessionKey = `${profile.id}:${state.role ?? ''}`;
@@ -72,9 +69,6 @@ export function GuidePanel({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (session.pending && turn.kind !== 'confirm') updateSession(sessionKey, () => ({ pending: null }));
   }, [session.pending, turn.kind, sessionKey]);
-
-  const receivables = useMemo(() => openReceivablesLineage(books).total, [books]);
-  const openGroupCount = useMemo(() => openGroups(input).length, [input]);
 
   // Where focus goes after the person acts: the new message, or the answer to a question.
   const liveRef = useRef<HTMLElement>(null);
@@ -183,20 +177,6 @@ export function GuidePanel({ onClose }: { onClose: () => void }) {
         </Button>
       </header>
       <p className="ds-guide__trust">{t('guide.trust')}</p>
-
-      <div className="ds-guide__cards">
-        <FigureCard label={t('guide.card.open')} count={counts.total} context={t('guide.card.open.context', { groups: openGroupCount })} />
-        <FigureCard label={t('guide.card.decided')} count={decidedCount} context={t('guide.card.decided.context')} />
-        <FigureCard
-          className="ds-guide__card--wide"
-          label={t('guide.card.receivables')}
-          cents={receivables.cents}
-          currency={receivables.currency}
-          locale={profile.locale}
-          context={t('guide.card.receivables.context')}
-          onOpen={() => openLineage(OPEN_RECEIVABLES_TARGET)}
-        />
-      </div>
 
       <div className="ds-guide__conversation" role="log" aria-label={t('guide.conversation.label')} aria-relevant="additions">
         {session.log.map((entry, index) => {

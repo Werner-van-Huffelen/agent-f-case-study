@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert, Badge, Button, Icon, Modal, RadioGroup } from '../../components';
+import type { ReactNode } from 'react';
+import { Alert, Badge, Button, Disclosure, Icon, Modal, RadioGroup } from '../../components';
 import type { RadioGroupItem } from '../../components';
 import { useAppData } from '../../app/AppData';
 import { useApp, usePermissions } from '../../app/AppState';
@@ -45,7 +46,6 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
   const { lines, waiting, blockers } = text.reasons(group, decisions);
   const shownDecision = books.decisionById.get(scope[0] ?? openOrdered[0] ?? group.decisionIds[0])!;
   const nextGroup = nextOpenGroup(groups, decisions, group.id);
-
   const answered = (ids: string[]) => {
     setApart(null);
     if (open.some((id) => !ids.includes(id))) return; // more of this group is still open: stay
@@ -57,6 +57,21 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
     actions.undo([id]);
     setApart(id);
   };
+
+  // Questions that differ from one to the next are asked one by one, with the question in view; otherwise it sits with the reasons.
+  const questionShown = open.length > 0 && mode === 'single' && group.count > 1;
+
+  // What the answer rests on, on demand: the records of one question, or the table of the whole group.
+  const evidence: ReactNode = (
+    <>
+      {group.count > 1 && <AppliesTable group={group} editable={editable} onApart={setApart} onChange={takeBack} />}
+      {(group.count === 1 || mode === 'single') && (
+        <Disclosure label={t('decisions.evidence.title')}>
+          <EvidenceBlocks decisionId={mode === 'single' ? scope[0] : group.decisionIds[0]} />
+        </Disclosure>
+      )}
+    </>
+  );
 
   return (
     <div className="ds-decisions__detail">
@@ -79,14 +94,6 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
           )}
         </div>
         <p className="ds-decisions__lead">{text.why(group)}</p>
-        {(lines.length > 0 || waiting) && (
-          <ul className="ds-decisions__lines ds-decisions__reasons" aria-label={t('decisions.reasons.label')}>
-            {waiting && <li>{waiting}</li>}
-            {lines.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        )}
         {blockers.length > 0 && editable && (
           <div className="ds-decisions__blockers">
             {blockers.map((blocker) => (
@@ -96,6 +103,19 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
             ))}
           </div>
         )}
+        <Disclosure label={t('decisions.reasons.show')}>
+          <div className="ds-decisions__why">
+            {(lines.length > 0 || waiting) && (
+              <ul className="ds-decisions__lines" aria-label={t('decisions.reasons.label')}>
+                {waiting && <li>{waiting}</li>}
+                {lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
+            {open.length > 0 && !questionShown && <p className="ds-decisions__text">{shownDecision.question}</p>}
+          </div>
+        </Disclosure>
       </header>
 
       {signedOff && <Alert variant="info" title={t('decisions.signedOff')} />}
@@ -103,27 +123,17 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
       {clusters.length > 0 && <Answered group={group} clusters={clusters} editable={editable} onUndo={undo} />}
 
       {open.length > 0 && !canDecide && (
-        <p className="ds-decisions__notice">
-          {t('decisions.record.open', { role: text.decidingRole })} {t('decisions.record.openCount', { open: open.length, count: group.count })}
-        </p>
+        <p className="ds-decisions__notice">{t('decisions.record.openCount', { open: open.length, count: group.count, role: text.decidingRole })}</p>
       )}
 
-      {open.length > 0 && (
+      {questionShown && (
         <p className="ds-decisions__question">
           {shownDecision.question}
-          {mode === 'single' && apartId === null && group.count > 1 && (
-            <span className="ds-decisions__muted"> {t('decisions.question.position', { n: group.count - open.length + 1, total: group.count })}</span>
-          )}
+          {apartId === null && <span className="ds-decisions__muted"> {t('decisions.question.position', { n: group.count - open.length + 1, total: group.count })}</span>}
         </p>
       )}
 
-      {group.count > 1 && <AppliesTable group={group} editable={editable} onApart={setApart} onChange={takeBack} />}
-      {(group.count === 1 || mode === 'single') && (
-        <section className="ds-decisions__section" aria-label={t('decisions.evidence.title')}>
-          <h2 className="ds-decisions__heading">{t('decisions.evidence.title')}</h2>
-          <EvidenceBlocks decisionId={mode === 'single' ? scope[0] : group.decisionIds[0]} />
-        </section>
-      )}
+      {evidence}
 
       {mode !== 'none' && (
         <AnswerForm
@@ -169,7 +179,9 @@ function Answered({ group, clusters, editable, onUndo }: { group: DecisionGroup;
             <p className="ds-decisions__text">
               {t('decisions.answered.line', { option: text.optionLabel(cluster.ids[0], cluster.option), role: text.roleName(cluster.by), when: text.when(cluster.at) })}
             </p>
-            <Effect effect={effect} headingLevel={3} titleKey="decisions.effect.titleDone" />
+            <Disclosure label={t('decisions.effect.titleDone')}>
+              <Effect effect={effect} headingLevel={3} titleKey="decisions.effect.titleDone" hideTitle />
+            </Disclosure>
           </section>
         );
       })}
@@ -231,13 +243,20 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
       <section className="ds-decisions__section" aria-label={t('decisions.answer.title')}>
         <h2 className="ds-decisions__heading">{t('decisions.answer.title')}</h2>
         {hint && <p className="ds-decisions__text">{hint}</p>}
-        {suggested && representative.why_suggested && (
-          <p className="ds-decisions__text">{t('decisions.suggestion.why', { why: representative.why_suggested })}</p>
-        )}
         <RadioGroup name={`answer-${group.id}-${scope[0]}`} type="icon-card" size="md" items={items} value={choice ?? undefined} onChange={setChoice} />
+        {suggested && representative.why_suggested && (
+          <Disclosure label={t('decisions.suggestion.show')}>
+            <p className="ds-decisions__text">{t('decisions.suggestion.why', { why: representative.why_suggested })}</p>
+          </Disclosure>
+        )}
       </section>
 
-      {effect && <Effect effect={effect} />}
+      {effect && (
+        <Disclosure label={t('decisions.effect.title')}>
+          <Effect effect={effect} hideTitle />
+        </Disclosure>
+      )}
+
 
       <div className="ds-decisions__actions">
         <Button hierarchy="cta" disabled={choice === null} onClick={() => (batch ? setConfirming(true) : confirm())}>

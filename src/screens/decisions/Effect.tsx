@@ -19,9 +19,10 @@ const TOTAL_LABEL_KEYS: Record<string, string> = {
 
 /**
  * What an answer does to the books, before it is confirmed (F4): what the option does in words, the
- * totals it touches before and after, and, plainly, what the data can't tell.
+ * totals it touches before and after, and, plainly, what the data can't tell. `hideTitle` is for an
+ * effect that sits under a toggle with the same words: the title stays for screen readers.
  */
-export function Effect({ effect, headingLevel = 2, titleKey = 'decisions.effect.title' }: { effect: CombinedEffect; headingLevel?: 2 | 3; titleKey?: string }) {
+export function Effect({ effect, headingLevel = 2, titleKey = 'decisions.effect.title', hideTitle = false }: { effect: CombinedEffect; headingLevel?: 2 | 3; titleKey?: string; hideTitle?: boolean }) {
   const t = useT();
   const { books } = useAppData();
   const headingId = useId();
@@ -59,7 +60,7 @@ export function Effect({ effect, headingLevel = 2, titleKey = 'decisions.effect.
 
   return (
     <section className="ds-decisions__section ds-decisions__effect" aria-labelledby={headingId}>
-      <Heading id={headingId} className="ds-decisions__heading">
+      <Heading id={headingId} className={hideTitle ? 'ds-decisions__heading ds-decisions__sr' : 'ds-decisions__heading'}>
         {t(titleKey)}
       </Heading>
 

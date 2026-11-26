@@ -154,7 +154,7 @@ describe('the shell', () => {
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
     fireEvent.click(await button(/^Search/));
     expect(await screen.findByRole('dialog', { name: 'Search' })).toBeTruthy();
-    expect(screen.getByText(/Search will find invoices/)).toBeTruthy();
+    expect(screen.getByText(/it will find invoices, partners and questions/)).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     fireEvent.keyDown(document, { key: 'k', metaKey: true });
@@ -349,7 +349,7 @@ describe('decisions and who can take them', () => {
     const storage = preloaded('tax_advisor');
     await renderApp({ storage });
     expect(await screen.findByRole('heading', { level: 1, name: 'Decision record' })).toBeTruthy();
-    expect(screen.getByText(/A read-only record of what was decided, by whom and when/)).toBeTruthy();
+    expect(screen.getByText('A read-only record of every decision and who made it.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: copy('decisions.start') })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByRole('button', { name: copy('decisions.confirm') })).toBeNull();

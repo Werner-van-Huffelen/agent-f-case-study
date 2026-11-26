@@ -1,10 +1,10 @@
 {
   "en": {
     "welcome.title": "Welcome, {company}",
-    "welcome.lead": "Your books have moved over from your old system. Tell us who you are first, and we'll show you what is yours to see.",
+    "welcome.lead": "Choose your role to see your part of the books.",
     "welcome.question": "Who are you?",
     "welcome.role.action": "Continue as {role}",
-    "welcome.role.restricted.description": "Sees the overview only.",
-    "welcome.note": "You can switch role at any time from the top bar."
+    "welcome.role.restricted.description": "This role sees the overview only.",
+    "welcome.note": "You can switch role at any time."
   }
 }

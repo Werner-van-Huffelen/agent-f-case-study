@@ -1,10 +1,7 @@
 import { useEffect } from 'react';
 import { useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useT } from '../../app';
-import { stepsFor } from '../../app/views';
 import { toCents } from '../../data/money';
-import { Alert, Button, EmptyState, FigureCard, Icon, StepList } from '../../components';
-import type { StepListGroup } from '../../components';
-import { URGENCY_LABELS } from '../../domain';
+import { Alert, Button, FigureCard, Icon } from '../../components';
 import type { LineageTotalId } from '../../domain';
 import { useProfile } from '../../profile';
 import { Findings } from './Findings';
@@ -12,29 +9,21 @@ import { QuickCheck } from './QuickCheck';
 import './home.css';
 
 /**
- * The home screen (F1 step 2, then home for good): what arrived and how sure we are, what needs the
- * person, what we found while checking, and a quick check of the company's details. The managing
- * director gets the two-line version; the tax advisor gets the same figures and findings, read-only.
+ * The home screen (F1 step 2, then home for good). One job: say what to do next, with the one button
+ * that does it. Under it the figures that arrived, what we found while checking, and a compact check of
+ * the company's details. The managing director gets the two-line version; the tax advisor gets the same
+ * figures and findings, read-only.
  */
 export function HomeScreen() {
   const permissions = usePermissions();
   return permissions.view === 'overview' ? <Overview /> : <FullHome />;
 }
 
-type Counts = { doNowOpen: number; groupsOpen: number };
-
-/** Open questions still to answer, after what has been decided in this walkthrough. */
-function useOpenGroups() {
+/** How many open questions are Do now, after what has been decided in this walkthrough. */
+function useDoNowOpen(): number {
   const { groups } = useAppData();
   const { state } = useApp();
-  const open = groups
-    .map((group) => ({ group, open: group.decisionIds.filter((id) => !(id in state.decisions)).length }))
-    .filter((entry) => entry.open > 0);
-  const doNowOpen = open.reduce(
-    (sum, { group }) => sum + group.questions.filter((q) => q.label === 'doNow' && !(q.decisionId in state.decisions)).length,
-    0,
-  );
-  return { open, counts: { doNowOpen, groupsOpen: open.length } satisfies Counts };
+  return groups.reduce((sum, group) => sum + group.questions.filter((q) => q.label === 'doNow' && !(q.decisionId in state.decisions)).length, 0);
 }
 
 function FullHome() {
@@ -45,7 +34,7 @@ function FullHome() {
   const { go, openPanel } = useNavigator();
   const permissions = usePermissions();
   const openCounts = useOpenCounts();
-  const { open, counts } = useOpenGroups();
+  const doNowOpen = useDoNowOpen();
 
   useEffect(() => {
     actions.reachStep(2);
@@ -57,54 +46,61 @@ function FullHome() {
   const locale = profile.locale;
   const trace = (id: LineageTotalId) => () => openPanel({ type: 'lineage', target: { kind: 'total', id } });
 
-  const steps = stepsFor(permissions.view);
-  const stepNumber = Math.max(steps.indexOf(2), 0) + 1;
-  const status = !permissions.canDecide
-    ? t('home.greeting.status.readonly', { count: openCounts.total })
-    : openCounts.total > 0
-      ? t('home.greeting.status.questions', { count: openCounts.total })
-      : t('home.greeting.status.none');
-
-  const reviewGroups: StepListGroup[] = URGENCY_LABELS.map((label) => ({
-    key: label,
-    title: t(`home.review.label.${label}`),
-    items: open
-      .filter(({ group }) => group.label === label)
-      .map(({ group, open: count }) => ({
-        key: group.id,
-        title: t(group.titleKey, group.params),
-        description: t('home.review.item.count', { count }),
-      })),
-  })).filter((group) => group.items.length > 0);
-
   // The one coral button: the step that moves this role forward. Once no "Do now" question is left,
   // that step is handing the books over (decision #85).
-  const handoverReady = permissions.canSignOff && counts.doNowOpen === 0;
+  const total = openCounts.total;
+  const handoverReady = permissions.canSignOff && doNowOpen === 0;
   const next = !permissions.canDecide
-    ? { label: t('home.action.books'), view: 'books' as const }
+    ? {
+        title: t(total === 0 ? 'home.next.readonly.title.none' : total === 1 ? 'home.next.readonly.title.one' : 'home.next.readonly.title', { count: total }),
+        line: t('home.next.readonly.line'),
+        label: t('home.action.books'),
+        view: 'books' as const,
+      }
     : handoverReady
-      ? { label: t('home.action.handover'), view: 'handover' as const }
-      : { label: t('home.action.questions'), view: 'decisions' as const };
+      ? {
+          title: t('home.next.ready.title'),
+          line: total === 0 ? t('home.next.ready.line.none') : t('home.next.ready.line', { count: total }),
+          label: t('home.action.handover'),
+          view: 'handover' as const,
+        }
+      : doNowOpen > 0
+        ? {
+            title: t(doNowOpen === 1 ? 'home.next.doNow.title.one' : 'home.next.doNow.title', { count: doNowOpen }),
+            line: t('home.next.doNow.line'),
+            label: t('home.action.questions'),
+            view: 'decisions' as const,
+          }
+        : {
+            title: t(total === 1 ? 'home.next.open.title.one' : 'home.next.open.title', { count: total }),
+            line: t('home.next.open.line'),
+            label: t('home.action.questions'),
+            view: 'decisions' as const,
+          };
   const carryOn = () => {
     actions.completeStep(2);
     go(next.view);
   };
 
-  const cta = (
-    <Button hierarchy="cta" size="lg" onClick={carryOn}>
-      {next.label}
-    </Button>
-  );
-
   return (
     <section className="ds-home" aria-labelledby="ds-home-title">
       <header className="ds-home__header">
-        <p className="ds-home__progress">{t('home.greeting.progress', { step: stepNumber, total: steps.length, status })}</p>
         <h1 id="ds-home-title" className="ds-home__title">
           {t('sidebar.section.home')}
         </h1>
-        <p className="ds-home__lead">{t('home.lead')}</p>
       </header>
+
+      <section className="ds-home__next" aria-labelledby="ds-home-next">
+        <h2 id="ds-home-next" className="ds-home__heading">
+          {next.title}
+        </h2>
+        <p className="ds-home__line">{next.line}</p>
+        <div className="ds-home__actions">
+          <Button hierarchy="cta" size="lg" onClick={carryOn}>
+            {next.label}
+          </Button>
+        </div>
+      </section>
 
       {!balanced && (
         <Alert variant="warning" title={t('home.balance.off.title')}>
@@ -117,7 +113,6 @@ function FullHome() {
           <FigureCard
             label={t('home.figure.receivables')}
             icon={<Icon name="coins-stacked-01" size={16} />}
-            context={t('home.figure.receivables.context')}
             cents={openItems.receivables}
             currency={currency}
             locale={locale}
@@ -129,7 +124,6 @@ function FullHome() {
             <FigureCard
               label={t('home.figure.creditNotes')}
               icon={<Icon name="coins-swap-01" size={16} />}
-              context={t('home.figure.creditNotes.context')}
               cents={openItems.creditNotes}
               currency={currency}
               locale={locale}
@@ -141,7 +135,6 @@ function FullHome() {
           <FigureCard
             label={t('home.figure.payables')}
             icon={<Icon name="bank-note-01" size={16} />}
-            context={t('home.figure.payables.context')}
             cents={openItems.payables}
             currency={currency}
             locale={locale}
@@ -152,7 +145,7 @@ function FullHome() {
           <FigureCard
             label={t('home.figure.balance')}
             icon={<Icon name="check-circle" size={16} />}
-            context={balanced ? t('home.figure.balance.context.ok') : t('home.figure.balance.context.off')}
+            context={balanced ? undefined : t('home.figure.balance.context.off')}
             cents={toCents(debits)}
             currency={currency}
             locale={locale}
@@ -165,47 +158,15 @@ function FullHome() {
           <FigureCard
             label={t('home.figure.questions')}
             icon={<Icon name="message-question-circle" size={16} />}
-            context={openCounts.total > 0 ? t('home.figure.questions.context', { count: counts.groupsOpen }) : t('home.figure.questions.context.none')}
-            count={openCounts.total}
+            count={total}
             onOpen={() => go('decisions')}
           />
         </li>
       </ul>
 
-      <section className="ds-home__section" aria-labelledby="ds-home-review">
-        <h2 id="ds-home-review" className="ds-home__heading">
-          {permissions.canDecide ? t('home.review.title') : t('home.review.title.readonly')}
-        </h2>
-        {reviewGroups.length > 0 ? (
-          <>
-            <p className="ds-home__note">{permissions.canDecide ? t('home.review.description') : t('home.review.description.readonly')}</p>
-            <StepList
-              ariaLabel={t('home.review.label')}
-              groups={reviewGroups}
-              defaultOpenKey={reviewGroups[0].key}
-              onSelect={(groupId) => go('decisions', { groupId })}
-            />
-          </>
-        ) : (
-          <EmptyState title={t('home.review.empty.title')} description={t('home.review.empty.description')} />
-        )}
-      </section>
-
-      {handoverReady && (
-        <section className="ds-home__section" aria-labelledby="ds-home-handover">
-          <h2 id="ds-home-handover" className="ds-home__heading">
-            {t('home.handover.title')}
-          </h2>
-          <p className="ds-home__note">{t('home.handover.description')}</p>
-          <div className="ds-home__actions">{cta}</div>
-        </section>
-      )}
-
       <Findings />
 
       <QuickCheck company={company} />
-
-      {!handoverReady && <div className="ds-home__actions">{cta}</div>}
     </section>
   );
 }

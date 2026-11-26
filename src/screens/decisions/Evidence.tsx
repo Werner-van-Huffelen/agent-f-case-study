@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Badge, Button, Table } from '../../components';
+import { Badge, Button, Disclosure, Table } from '../../components';
 import type { TableColumn } from '../../components';
 import { useAppData } from '../../app/AppData';
 import { useApp, usePermissions } from '../../app/AppState';
@@ -227,14 +227,16 @@ export function AppliesTable({ group, editable, onApart, onChange }: AppliesProp
   });
 
   return (
-    <section className="ds-decisions__section" aria-label={heading}>
-      <h2 className="ds-decisions__heading">{heading}</h2>
-      <Table columns={columns} rows={rows} size="sm" />
-      {ordered.length > FIRST_ROWS && (
-        <Button hierarchy="link-gray" size="sm" onClick={() => setShowAll((all) => !all)} aria-expanded={showAll}>
-          {showAll ? t('decisions.table.showFewer') : t('decisions.table.showAll', { count: ordered.length })}
-        </Button>
-      )}
-    </section>
+    <Disclosure label={t(`decisions.applies.show.${noun}`, { count: group.count })}>
+      <section className="ds-decisions__section" aria-label={heading}>
+        <h2 className="ds-decisions__heading">{heading}</h2>
+        <Table columns={columns} rows={rows} size="sm" />
+        {ordered.length > FIRST_ROWS && (
+          <Button hierarchy="link-gray" size="sm" onClick={() => setShowAll((all) => !all)} aria-expanded={showAll}>
+            {showAll ? t('decisions.table.showFewer') : t('decisions.table.showAll', { count: ordered.length })}
+          </Button>
+        )}
+      </section>
+    </Disclosure>
   );
 }
