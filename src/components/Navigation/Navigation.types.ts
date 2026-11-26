@@ -92,7 +92,12 @@ export interface NavFeaturedCardProps {
   description?: string;
   showCloseButton?: boolean;
   onClose?: () => void;
+  /** Current value of the progress bar, 0 to progressMax. */
   progress?: number;
+  /** The value that means done. Defaults to 100. */
+  progressMax?: number;
+  /** Text next to the bar, e.g. "3 of 5 done". Without it the real percentage is shown. */
+  progressLabel?: string;
   image?: ReactNode;
   children?: ReactNode;
   className?: string;

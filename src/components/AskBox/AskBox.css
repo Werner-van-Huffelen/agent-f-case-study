@@ -1,0 +1,71 @@
+/* Hugs its content; the panel or screen that holds it sets the width. */
+.ds-askbox {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: var(--ds-font-sans);
+}
+
+.ds-askbox__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ds-askbox__field {
+  position: relative;
+  display: flex;
+  min-width: 320px;
+}
+
+.ds-askbox__input {
+  flex: 1;
+  min-height: 72px;
+  padding: 12px 52px 12px 14px;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 12px;
+  background-color: var(--ds-surface);
+  color: var(--ds-neutral-950);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  resize: none;
+}
+
+.ds-askbox__input::placeholder { color: var(--ds-c-7f7f79); }
+
+.ds-askbox__input:focus-visible {
+  outline: none;
+  border-color: var(--ds-primary);
+  box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary);
+}
+
+.ds-askbox__send {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+
+.ds-askbox__chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ds-askbox__chip {
+  padding: 6px 12px;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 9999px;
+  background-color: transparent;
+  color: var(--ds-c-61615b);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.ds-askbox__chip:hover { background-color: var(--ds-neutral-50); color: var(--ds-primary); }
+
+.ds-askbox__chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary);
+}

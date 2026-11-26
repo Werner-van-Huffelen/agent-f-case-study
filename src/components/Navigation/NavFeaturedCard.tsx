@@ -1,4 +1,5 @@
 import React from 'react';
+import { ProgressBar } from '../ProgressBar';
 import type { NavFeaturedCardProps } from './Navigation.types';
 
 const NavFeaturedCard: React.FC<NavFeaturedCardProps> = ({
@@ -7,6 +8,8 @@ const NavFeaturedCard: React.FC<NavFeaturedCardProps> = ({
   showCloseButton = true,
   onClose,
   progress,
+  progressMax = 100,
+  progressLabel,
   image,
   children,
   className = '',
@@ -37,13 +40,12 @@ const NavFeaturedCard: React.FC<NavFeaturedCardProps> = ({
 
       {progress !== undefined && (
         <div className="ds-nav-featured__progress">
-          <div className="ds-nav-featured__progress-bar">
-            <div
-              className="ds-nav-featured__progress-fill"
-              style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-            />
-          </div>
-          <span className="ds-nav-featured__progress-text">{progress}%</span>
+          <ProgressBar
+            value={progress}
+            max={progressMax}
+            label={progressLabel ?? `${Math.round((Math.min(progressMax, Math.max(0, progress)) / progressMax) * 100)}%`}
+            ariaLabel={title}
+          />
         </div>
       )}
 

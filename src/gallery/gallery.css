@@ -90,3 +90,6 @@
 .ds-gallery__two-line { display: flex; flex-direction: column; }
 .ds-gallery__two-line strong { font-weight: 600; font-size: 14px; line-height: 20px; }
 .ds-gallery__two-line span { font-size: 12px; line-height: 18px; color: var(--ds-c-7f7f79); }
+
+.ds-gallery__shell { height: 560px; width: 100%; overflow: hidden; }
+.ds-gallery__shell-panel { padding: 16px; }

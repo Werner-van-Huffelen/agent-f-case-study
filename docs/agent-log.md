@@ -120,6 +120,12 @@ Read agent-f.ai's colours, type and button styles in the browser and applied the
 **Delivered:** a score and label for all 168 questions (Do now 43, Next 99, Can wait 26), reasons on each, dependencies from shared references (4 questions wait on 2 master-data questions), VAT at risk computed from the data (€15,515.52 for the zero-rated case, at a rate derived from the books), payments before bookings, urgency rules mergeable and validated in the profile. 263 tests. About 188k tokens, 33 tool calls, 9 minutes.
 **What the real scores showed:** all three classification groups come out as Do now (47–61), because their money at risk is the invoice amount and a batch is quick. That contradicts the model's intent (bookings can be corrected later); raised with Werner.
 
+### Run 16 · A2b Components · 26 Nov · Sonnet 5.5 · medium · wave 3a
+
+**Brief:** [a2b-wave3-components.md](agents/briefs/a2b-wave3-components.md) (decision #70).
+**Delivered:** AppShell (landmarks, skip link, slots), ProgressBar (native progress, text value), FigureCard (Amount or count, a button only when it opens lineage), StepList (Done / Up next / Coming up, one group open, arrow keys), AskBox (Enter sends, Shift+Enter new line, chips); NavFeaturedCard shows its real progress. A "Product patterns" section in the gallery. 289 tests. About 112k tokens, 14 tool calls, 3 minutes.
+**What it flagged:** the shell's sidebar wrapper and the design system's sidebar would nest two navigation landmarks. The lead added a `sidebarLandmark` option and a test; the check baseline shrank because the progress card lost its inline style.
+
 <!--
 Template for each run:
 

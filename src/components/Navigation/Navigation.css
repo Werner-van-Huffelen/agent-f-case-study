@@ -433,31 +433,6 @@
 
 .ds-nav-featured__progress {
   display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.ds-nav-featured__progress-bar {
-  flex: 1;
-  height: 8px;
-  background: var(--ds-neutral-200);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.ds-nav-featured__progress-fill {
-  height: 100%;
-  background: var(--ds-primary);
-  border-radius: 4px;
-  transition: width 300ms ease;
-}
-
-.ds-nav-featured__progress-text {
-  font-weight: 500;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--ds-c-61615b);
-  flex-shrink: 0;
 }
 
 /* ==========================================================================

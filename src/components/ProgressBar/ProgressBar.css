@@ -1,0 +1,50 @@
+/* Fills its container. The bar is a native <progress>, so its width needs no inline style. */
+.ds-progress {
+  display: flex;
+  width: 100%;
+  font-family: var(--ds-font-sans);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ds-progress--beside { align-items: center; gap: 12px; }
+.ds-progress--above { flex-direction: column-reverse; gap: 8px; }
+
+.ds-progress__bar {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1;
+  width: 100%;
+  height: 8px;
+  border: none;
+  border-radius: 4px;
+  overflow: hidden;
+  background-color: var(--ds-neutral-200);
+  color: var(--ds-primary);
+}
+
+.ds-progress__bar::-webkit-progress-bar {
+  background-color: var(--ds-neutral-200);
+  border-radius: 4px;
+}
+
+.ds-progress__bar::-webkit-progress-value {
+  background-color: var(--ds-primary);
+  border-radius: 4px;
+  transition: width 300ms ease;
+}
+
+.ds-progress__bar::-moz-progress-bar {
+  background-color: var(--ds-primary);
+  border-radius: 4px;
+}
+
+.ds-progress__label {
+  flex-shrink: 0;
+  font-weight: 500;
+  color: var(--ds-c-61615b);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-progress__bar::-webkit-progress-value { transition: none; }
+}

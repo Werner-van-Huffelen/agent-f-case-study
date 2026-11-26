@@ -28,6 +28,11 @@
 @import '../components/Tabs/Tabs.css';
 @import '../components/Timeline/Timeline.css';
 @import '../components/Tooltip/Tooltip.css';
+@import '../components/ProgressBar/ProgressBar.css';
+@import '../components/AppShell/AppShell.css';
+@import '../components/FigureCard/FigureCard.css';
+@import '../components/StepList/StepList.css';
+@import '../components/AskBox/AskBox.css';
 @import '../components/Toggle/Toggle.css';
 
 *,

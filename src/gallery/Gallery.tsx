@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import {
   Alert,
+  AppShell,
+  AskBox,
+  FigureCard,
+  ProgressBar,
+  StepList,
   Amount,
   Avatar,
   AvatarLabelGroup,
@@ -77,6 +82,7 @@ const CATEGORIES = [
   { id: 'feedback', title: 'Feedback' },
   { id: 'overlays', title: 'Overlays' },
   { id: 'structure', title: 'Structure' },
+  { id: 'product', title: 'Product patterns' },
   { id: 'money', title: 'Amount' },
 ];
 
@@ -395,7 +401,7 @@ export function Gallery() {
         </Section>
         <Section title="NavFeaturedCard (progress bar, Getting started 3 of 5)">
           <Variant label="Progress">
-            <NavFeaturedCard title="Getting started" description="3 of 5 done" progress={60} showCloseButton={false} />
+            <NavFeaturedCard title="Getting started" description="Step 3 of 5" progress={3} progressMax={5} progressLabel="3 of 5 done" showCloseButton={false} />
           </Variant>
         </Section>
         <Section title="HeaderNavigation">
@@ -705,6 +711,79 @@ export function Gallery() {
               ]}
             />
           </Variant>
+        </Section>
+      </Category>
+
+      <Category id="product" title="Product patterns">
+        <Section title="ProgressBar">
+          <Variant label="Label beside">
+            <ProgressBar value={4} max={5} label="4 of 5 done" ariaLabel="Loads" />
+          </Variant>
+          <Variant label="Label above, empty and full">
+            <ProgressBar value={0} max={5} label="0 of 5 done" labelPosition="above" ariaLabel="Not started" />
+            <ProgressBar value={5} max={5} label="5 of 5 done" labelPosition="above" ariaLabel="All done" />
+          </Variant>
+        </Section>
+        <Section title="FigureCard">
+          <Variant label="Money, opens lineage (a button)">
+            <FigureCard label="Open receivables" icon={<Icon name="coins-01" size={20} />} cents={123456789} currency="EUR" locale="en-GB" context="From 214 invoices" onOpen={() => {}} />
+          </Variant>
+          <Variant label="Provisional">
+            <FigureCard label="Open payables" icon={<Icon name="bank" size={20} />} cents={987650} currency="EUR" locale="en-GB" state="provisional" stateLabel="Depends on an open question" context="From 96 invoices" onOpen={() => {}} />
+          </Variant>
+          <Variant label="Plain count, no lineage (not a button)">
+            <FigureCard label="Questions for you" icon={<Icon name="help-circle" size={20} />} count={11} context="Two are quick" />
+          </Variant>
+          <Variant label="Unknown">
+            <FigureCard label="Books balance" cents={null} currency="EUR" locale="en-GB" stateLabel="Unknown" context="Waiting for the last load" />
+          </Variant>
+        </Section>
+        <Section title="StepList">
+          <Variant label="Up next open; Done and Coming up closed">
+            <StepList
+              ariaLabel="Decisions"
+              currentKey="b"
+              onSelect={() => {}}
+              groups={[
+                { key: 'done', title: 'Done', items: [{ key: 'a', title: 'Bank accounts', description: 'Matched to the statements', urgencyLabel: 'Done', urgencyColor: 'success' }] },
+                {
+                  key: 'next',
+                  title: 'Up next',
+                  items: [
+                    { key: 'b', title: 'VAT period', description: 'Needs your tax advisor', urgencyLabel: 'Do now', urgencyColor: 'brand', quickLabel: 'Quick' },
+                    { key: 'c', title: 'Old invoices', description: 'Seven have no payment yet', urgencyLabel: 'Next' },
+                  ],
+                },
+                { key: 'later', title: 'Coming up', items: [{ key: 'd', title: 'Year end', description: 'After the VAT answer', urgencyLabel: 'Can wait' }] },
+              ]}
+            />
+          </Variant>
+        </Section>
+        <Section title="AskBox">
+          <Variant label="Chips fill the field (Enter sends, Shift+Enter new line)">
+            <AskBox label="Ask the guide" placeholder="Ask about your books" sendLabel="Send" onSend={() => {}} suggestionsLabel="Suggested questions" suggestions={[{ key: '1', label: 'Why is VAT first?' }, { key: '2', label: 'What changed after my last answer?' }]} />
+          </Variant>
+          <Variant label="Chips send straight away">
+            <AskBox label="Ask for your own view" placeholder="Describe what you want to see" sendLabel="Show" suggestionMode="send" onSend={() => {}} suggestionsLabel="Examples" suggestions={[{ key: '1', label: 'Open invoices over €10,000' }, { key: '2', label: 'Payments without an invoice' }]} />
+          </Variant>
+        </Section>
+        <Section title="AppShell">
+          <div className="ds-gallery__shell">
+            <AppShell
+              sidebar={<div className="ds-gallery__shell-panel">{SIDEBAR_ITEMS.map((item) => <NavItemBase key={item.key} item={item} />)}</div>}
+              sidebarLabel="Main"
+              headerLabel="Page bar"
+              skipLabel="Skip to the content"
+              breadcrumb={<Breadcrumb ariaLabel="Path" items={[{ key: 'h', label: 'Home', onClick: () => {} }, { key: 'd', label: 'Decisions' }]} />}
+              search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }}
+              actions={<Button size="sm" hierarchy="secondary">Hand over</Button>}
+              avatar={<Avatar size="sm" initials="DP" />}
+              panelLabel="The guide"
+              panel={<div className="ds-gallery__shell-panel"><AskBox label="Ask the guide" sendLabel="Send" onSend={() => {}} /></div>}
+            >
+              <p>Content area</p>
+            </AppShell>
+          </div>
         </Section>
       </Category>
 

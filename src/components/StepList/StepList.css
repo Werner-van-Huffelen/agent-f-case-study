@@ -1,0 +1,80 @@
+/* Hugs its content; the screen decides the width of the column. */
+.ds-steplist {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 320px;
+  font-family: var(--ds-font-sans);
+  color: var(--ds-neutral-950);
+}
+
+.ds-steplist__group { border-bottom: 1px solid var(--ds-neutral-200); padding-bottom: 4px; }
+.ds-steplist__group:last-child { border-bottom: none; }
+.ds-steplist__heading { font-size: inherit; font-weight: inherit; }
+
+.ds-steplist__toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ds-c-61615b);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ds-steplist__toggle:hover { background-color: var(--ds-neutral-50); }
+.ds-steplist__group--open > .ds-steplist__heading .ds-steplist__toggle { color: var(--ds-neutral-950); }
+
+.ds-steplist__toggle:focus-visible,
+.ds-steplist__item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary);
+}
+
+.ds-steplist__group-title { flex: 1; }
+
+.ds-steplist__count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background-color: var(--ds-neutral-100);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--ds-c-61615b);
+}
+
+.ds-steplist__items { list-style: none; display: flex; flex-direction: column; gap: 2px; padding: 0 0 4px; }
+.ds-steplist__items[hidden] { display: none; }
+
+.ds-steplist__item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ds-steplist__item:hover { background-color: var(--ds-neutral-50); }
+.ds-steplist__item--current { border-color: var(--ds-primary); background-color: var(--ds-canvas); }
+
+.ds-steplist__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ds-steplist__title { font-size: 14px; line-height: 20px; font-weight: 600; }
+.ds-steplist__description { font-size: 14px; line-height: 20px; color: var(--ds-c-7f7f79); }
+.ds-steplist__tags { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; }
