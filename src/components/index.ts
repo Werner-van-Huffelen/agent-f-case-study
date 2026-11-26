@@ -76,3 +76,12 @@ export type { SkeletonProps, SkeletonVariant, SkeletonSize } from './Skeleton';
 
 export { Amount } from './Amount';
 export type { AmountProps, AmountState, AmountAlign } from './Amount';
+
+export { Tag } from './Tag';
+export type { TagProps, TagSize, TagIcon, TagAction } from './Tag';
+
+export { RadioGroup } from './Radio';
+export type { RadioGroupProps, RadioGroupItem, RadioSize, RadioItemType } from './Radio';
+
+export { DatePicker, DatePickerModal } from './DatePicker';
+export type { DatePickerProps, DatePickerPresetRange, DatePickerType } from './DatePicker';

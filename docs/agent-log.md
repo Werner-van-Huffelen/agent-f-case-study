@@ -81,6 +81,17 @@ Opened the gallery in the browser: no console errors; Timeline keeps the failed 
 **What:** widened `npm run check` (finding 8) with a baseline for imported code; Werner asked for alert outlines in their icon colour (decision #39).
 **Gates for wave 1:** 1 tests, 2 checks, 3 reviewer and 5 browser check passed. Gate 4, Werner's review, open.
 
+### Run 9 · A4 Profile · 26 Nov · Sonnet 5.5 · medium · own worktree
+
+**Brief:** [a4-profile.md](agents/briefs/a4-profile.md). **Features:** F13.
+**Delivered:** profile loader and hand-written validator, `t()` with fallback and missing-key tracking, brand through CSS variables, role permissions (undefined roles get the most restrictive), the Nordlicht profile, a made-up second profile and a template, `npm run new-customer`. 146 tests. About 111k tokens, 24 tool calls, 3 minutes.
+**Merged** into `main` by the lead after tests and checks; the reviewer runs on wave 2 once A3 is in. The lead renamed the made-up company to an obviously fictional name.
+
+### Run 10 · A2b Gallery · 26 Nov · Sonnet 5.5 · medium
+
+**Why:** Werner saw that the gallery showed only the new components, not buttons, the sidebar or tables (decision #50).
+**Delivered:** every imported component the product needs, in ten categories with a table of contents; a note on what's left out; a list of nine components the product needs that neither the design system nor wave 1 has. No fixes were needed. About 112k tokens, 23 tool calls, 3 minutes.
+
 <!--
 Template for each run:
 
