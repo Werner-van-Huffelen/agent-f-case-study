@@ -40,3 +40,11 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Use the existing `Badge` colours (error, warning, success, info, gray) and `Alert` variants; add no new colours to the palette. Check every combination for contrast and list it in the gallery.
   - Apply on: To review (list and group detail), home (next step, findings, figure cards), the arrival overview, the hand-over checklist, the guide's context line, the sidebar.
   - Tests: each urgency label renders its colour class; no colour without text.
+
+- [ ] Q6 · Collapsible sidebar; it collapses itself when the guide opens below 1920px
+  - A collapse button at the top of the sidebar (and a keyboard shortcut, e.g. ⌘\\). Collapsed: an icon-only rail (about 64px) with the logo mark, the nav icons with their counts as small dots or badges, tooltips with the labels, and the role avatar at the bottom; expanding brings back labels and sections.
+  - When "Ask your guide" opens and the window is narrower than 1920px, the sidebar collapses on its own; when the guide closes, it returns to how the customer had it. A manual choice wins: if the customer expanded it while the guide is open, it stays expanded. Remember the choice per customer, like the rest of the app state.
+  - Smooth width transition, off under `prefers-reduced-motion`. The collapsed rail stays keyboard-operable (each icon a labelled button, focus visible).
+  - Touches `AppShell`, `SidebarNavigation` (a `collapsed` mode), `src/app/Shell.tsx` and the store. Gallery: the collapsed shell as a fifth template.
+  - Tests: collapse and expand; auto-collapse at 1919px with the guide open and not at 1920px; the manual choice wins; reload keeps it.
+- General direction for Q1, Q4, Q5 and Q6 (Werner, 27 Nov): **make it look clean**: generous whitespace, fewer borders and boxes, aligned edges, one accent per area, nothing that doesn't help the task.
