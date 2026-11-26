@@ -176,21 +176,22 @@
 }
 
 /* ==========================================================================
-   HIERARCHY: Secondary
-   Default: var(--ds-neutral-100) fill, dark text
-   Hover: var(--ds-neutral-200)
+   HIERARCHY: Secondary: black outline, as on agent-f.ai (Werner, 26 Nov)
+   Default: transparent, 1px off-black outline, off-black text (18.2:1 on the canvas)
+   Hover: a 6% off-black tint
    ========================================================================== */
 .ds-btn--secondary {
-  background-color: var(--ds-cream);
+  background-color: transparent;
   color: var(--ds-primary);
+  box-shadow: inset 0 0 0 1px var(--ds-primary);
 }
 
 .ds-btn--secondary:hover {
-  background-color: var(--ds-sand);
+  background-color: color-mix(in srgb, var(--ds-primary) 6%, transparent);
 }
 
 .ds-btn--secondary:focus-visible {
-  box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary);
+  box-shadow: inset 0 0 0 1px var(--ds-primary), 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary);
 }
 
 /* ==========================================================================
@@ -242,8 +243,9 @@
 }
 
 .ds-btn--secondary.ds-btn--state-disabled {
-  background-color: var(--ds-neutral-50);
+  background-color: transparent;
   color: var(--ds-neutral-300);
+  box-shadow: inset 0 0 0 1px var(--ds-neutral-200);
 }
 
 .ds-btn--link-color.ds-btn--state-disabled {
