@@ -96,6 +96,7 @@ function getSizeClasses(size: ButtonProps['size'], iconOnly: boolean, isLink: bo
 function getHierarchyClasses(hierarchy: ButtonProps['hierarchy'], isDisabled: boolean): string {
   if (isDisabled) return '';
   const map: Record<string, string> = {
+    cta: 'ds-btn--cta',
     brand: 'ds-btn--brand',
     primary: 'ds-btn--primary',
     secondary: 'ds-btn--secondary',

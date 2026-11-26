@@ -28,10 +28,37 @@
 }
 
 /* Agent F style: filled buttons are uppercase with a little tracking; link buttons stay in sentence case. */
+.ds-btn--cta,
 .ds-btn--primary,
 .ds-btn--secondary,
 .ds-btn--brand {
   text-transform: uppercase;
+}
+
+/* ==========================================================================
+   HIERARCHY: CTA (Agent F's coral call to action)
+   One per screen, for the step that moves the customer forward.
+   Accessibility (WCAG 2.2, checked 26 Nov): white on coral is 2.48:1 and fails
+   even for large text, so the label is off-black: 7.77:1 on coral, 6.40:1 on
+   the hover shade (AAA). The focus ring is off-black, because coral against the
+   off-white canvas is only 2.35:1.
+   ========================================================================== */
+.ds-btn--cta {
+  background-color: var(--ds-coral);
+  color: var(--ds-primary);
+}
+
+.ds-btn--cta:hover {
+  background-color: var(--ds-coral-hover);
+}
+
+.ds-btn--cta:focus-visible {
+  box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary);
+}
+
+.ds-btn--cta.ds-btn--state-disabled {
+  background-color: var(--ds-neutral-50);
+  color: var(--ds-neutral-300);
 }
 
 /* --- Sizes (with text) --- */

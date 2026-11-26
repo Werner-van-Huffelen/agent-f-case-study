@@ -282,8 +282,23 @@ export function Gallery() {
       </Category>
 
       <Category id="actions" title="Actions">
+        <Section title="Call to action">
+          <Variant label="cta, one per screen">
+            <Button hierarchy="cta" size="lg" iconTrailing={<Icon name="arrow-right" size={20} />}>
+              Start with VAT
+            </Button>
+          </Variant>
+          <Variant label="cta, disabled">
+            <Button hierarchy="cta" size="lg" disabled>
+              Sign off
+            </Button>
+          </Variant>
+          <p className="ds-gallery__note">
+            Off-black text on coral: 7.77:1 (6.40:1 on hover), AAA. Agent F's site uses white on coral, which is 2.48:1 and fails WCAG AA. The focus ring is off-black, since coral against the off-white canvas is 2.35:1.
+          </p>
+        </Section>
         <Section title="Button hierarchies">
-          {(['brand', 'primary', 'secondary', 'link-color', 'link-gray'] as const).map((h) => (
+          {(['cta', 'brand', 'primary', 'secondary', 'link-color', 'link-gray'] as const).map((h) => (
             <Variant key={h} label={h}>
               <Button hierarchy={h}>Confirm</Button>
             </Variant>

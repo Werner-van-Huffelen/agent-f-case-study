@@ -26,6 +26,7 @@ const PALETTE = {
   '--ds-graphite': '#2f2d28',
   '--ds-dark-brown': '#21201c',
   '--ds-coral': '#fe805c',
+  '--ds-coral-hover': '#f26b44',
   '--ds-mint': '#daf6d4',
   '--ds-baby-blue': '#badbee',
   '--ds-primary': '#0f0e0b',

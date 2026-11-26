@@ -36,6 +36,8 @@ Don't change the PRD, the customer document or the decision log. If you think on
 - BEM classes with the `ds-` prefix: `ds-[component]__[element]--[modifier]`.
 - No inline styles and no hex values in component CSS: use the CSS variables generated from `src/styles/design-tokens.ts`. No new colours.
 - Every interactive element works with the keyboard and has a visible focus state.
+- Components hug their content by default. Only text fields, selects, date pickers and tables fill their container; a layout that wants something full width says so itself.
+- One `cta` button (coral, off-black text) per screen, for the step that moves the customer forward. Never white text on coral: it fails contrast.
 
 **UI, UX and copy**
 - Werner decides the UI and UX patterns; your brief lists the ones for your work. Build to them. Don't introduce a new pattern; if you think one is needed, propose it in your report.
