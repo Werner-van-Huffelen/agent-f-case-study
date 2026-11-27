@@ -31,7 +31,7 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   // The decision shows up as answered: the group moved to Done and left the open ones.
   await page.getByRole('button', { name: /^To review/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'To review' })).toBeVisible();
-  await page.getByRole('button', { name: /^Done 1$/ }).click();
+  await page.getByRole('button', { name: /^Done \(1\)$/ }).click();
   await expect(page.getByRole('button', { name: new RegExp(`^${escape(group)}`) })).toBeVisible();
 
   // Open a number's lineage panel and close it.

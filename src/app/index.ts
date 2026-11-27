@@ -10,4 +10,4 @@ export { useProfile, useProfileNotice, useT } from '../profile';
 export { ViewPlaceholder } from './ViewPlaceholder';
 export { VIEWS, STEP_VIEWS, canOpenView, nextStep, resumeView, stepOfView, stepsFor, viewOfStep } from './views';
 export type { View } from './views';
-export type { AppState, DecisionRecord, SignOffRecord, StorageLike } from './state';
+export type { AppState, DecisionRecord, SignOffRecord, WaitingRecord, StorageLike } from './state';

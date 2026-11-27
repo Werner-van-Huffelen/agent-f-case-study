@@ -390,7 +390,7 @@ describe('decisions and who can take them', () => {
     expect((await button(/^To review/)).textContent).toContain('2 do now');
 
     // the first group is a question with no suggestion: choose, then confirm
-    fireEvent.click(await button(copy('decisions.start')));
+    fireEvent.click(await button(new RegExp(`^${copy('decisions.focus.start', { category: '' }).trim()}`)));
     const groupAddress = window.location.hash;
     expect(groupAddress).toMatch(/^#\/decisions\//);
     fireEvent.click(await screen.findByRole('radio', { name: /germany/i }));
@@ -425,7 +425,7 @@ describe('decisions and who can take them', () => {
     await renderApp({ storage });
     expect(await screen.findByRole('heading', { level: 1, name: 'Decision record' })).toBeTruthy();
     expect(screen.getByText('A read-only record of every decision and who made it.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy('decisions.start') })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Start with/ })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByRole('button', { name: copy('decisions.confirm') })).toBeNull();
     expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull();

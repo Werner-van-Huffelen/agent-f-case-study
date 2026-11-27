@@ -30,27 +30,88 @@ const financeLead = copy('role.finance_lead.name').toLowerCase(); // as it reads
 const confirmCount = (count: number) => copy('decisions.confirm.batch', { count });
 
 describe('the list of groups', () => {
-  it('shows the 11 groups in the domain order with their urgency labels, and every question counted', async () => {
+  const rowsOf = () => Array.from(document.querySelectorAll('.ds-decisions__item'));
+  const titleOfRow = (row: Element) => row.querySelector('.ds-decisions__row-title')!.textContent;
+
+  it('lists the 11 groups in the domain order, in the sections Do now, Next and Can wait', async () => {
     renderDecisions();
     expect(await screen.findByRole('heading', { level: 1, name: copy('shell.nav.review') })).toBeTruthy();
-    const items = Array.from(document.querySelectorAll('.ds-steplist__item'));
+    const items = rowsOf();
     expect(items).toHaveLength(11);
-    // Up next first, then Coming up: inside each section the domain's order holds.
-    const inList = items.map((item) => item.querySelector('.ds-steplist__title')!.textContent);
-    const expected = groups.filter((g) => g.label !== 'canWait').concat(groups.filter((g) => g.label === 'canWait')).map(titleOf);
-    expect(inList).toEqual(expected);
-    expect(screen.getByRole('button', { name: new RegExp(copy('decisions.section.later')) })).toBeTruthy();
-    expect(items[0].textContent).toContain(copy('urgency.label.doNow'));
+    // Inside each urgency section the domain's order holds; the sections follow the labels.
+    const expected = (['doNow', 'next', 'canWait'] as const).flatMap((label) => groups.filter((g) => g.label === label)).map(titleOf);
+    expect(items.map(titleOfRow)).toEqual(expected);
+    for (const label of ['doNow', 'next', 'canWait']) expect(screen.getByRole('heading', { name: new RegExp(copy(`urgency.label.${label}`)) })).toBeTruthy();
     expect(document.body.textContent).toContain(copy('decisions.list.lead', { open: 168, groups: 11 }));
   });
 
-  it('gives a row its title and its urgency badge, and nothing else: no reasons, no second line', async () => {
+  it('gives every row its category, its money at risk or why there is none, and a score bar', async () => {
     renderDecisions();
     await screen.findByRole('heading', { level: 1 });
-    const overpayment = Array.from(document.querySelectorAll('.ds-steplist__item')).find((item) => item.textContent!.includes(titleOf(byKind('overpayment'))))!;
-    expect(overpayment.querySelector('.ds-steplist__description')).toBeNull();
-    expect(overpayment.textContent).toBe(`${titleOf(byKind('overpayment'))}${copy('urgency.label.next')}`);
-    for (const reason of byKind('overpayment').questions[0].reasons) expect(overpayment.textContent).not.toContain(copy(reason.key, reason.params));
+    for (const group of groups) {
+      const row = rowsOf().find((item) => titleOfRow(item) === titleOf(group))!;
+      expect(row.textContent).toContain(copy(`shell.tier.${group.tier}`));
+      const bar = row.querySelector('progress')!;
+      expect(Number(bar.getAttribute('value'))).toBe(group.topScore);
+      const risk = row.querySelector('.ds-decisions__row-risk')!;
+      expect(risk.textContent!.length).toBeGreaterThan(0);
+      if (group.canApplyToAll && group.count > 1) expect(row.textContent).toContain(copy('decisions.quick'));
+    }
+    const noTax = groups.find((g) => g.questions[0].moneyReasonKey === 'urgency.moneyAtRisk.none.vatCharged');
+    if (noTax) expect(rowsOf().find((item) => titleOfRow(item) === titleOf(noTax))!.textContent).toContain(copy('decisions.row.noTax'));
+  });
+
+  it('says what a row waits on under its title', async () => {
+    renderDecisions();
+    await screen.findByRole('heading', { level: 1 });
+    const group = byKind('overpayment');
+    const blockers = waitingOn(groups, group, {});
+    const row = rowsOf().find((item) => titleOfRow(item) === titleOf(group))!;
+    expect(row.querySelector('.ds-decisions__row-waits')!.textContent).toBe(copy('decisions.row.waits', { titles: blockers.map(titleOf).join(', ') }));
+  });
+
+  it('leads with a card that names the Do now questions, their money and the minutes, and the one coral button', async () => {
+    renderDecisions();
+    await screen.findByRole('heading', { level: 1 });
+    const doNow = groups.filter((g) => g.label === 'doNow');
+    const questions = doNow.reduce((sum, g) => sum + g.count, 0);
+    const card = within(document.querySelector('.ds-decisions__focus') as HTMLElement);
+    expect(card.getByRole('heading').textContent).toMatch(new RegExp(`^${questions} `));
+    const risk = doNow.flatMap((g) => g.questions).reduce((sum, q) => sum + (q.moneyAtRisk?.cents ?? 0), 0);
+    if (risk > 0) expect(document.querySelector('.ds-decisions__focus')!.textContent!.replace(/\s/g, ' ')).toContain(money(risk).replace(/\s/g, ' '));
+    const start = card.getByRole('button');
+    expect(start.className).toContain('cta');
+    fireEvent.click(start);
+    expect(window.location.hash).toBe(groupHash(doNow[0].id));
+    expect(document.querySelectorAll('.ds-button--cta').length).toBeLessThanOrEqual(1);
+  });
+
+  it('names the next group when nothing is Do now, and leads on when everything is answered', async () => {
+    const doNowIds = groups.filter((g) => g.label === 'doNow').flatMap((g) => g.decisionIds);
+    renderDecisions({ state: { decisions: answered(doNowIds, 'x') } });
+    await screen.findByRole('heading', { level: 1 });
+    const next = groups.find((g) => g.label !== 'doNow')!;
+    expect(document.querySelector('.ds-decisions__focus')!.textContent).toContain(titleOf(next));
+    cleanup();
+    renderDecisions({ state: { decisions: answered(groups.flatMap((g) => g.decisionIds), 'x') } });
+    await screen.findByRole('heading', { level: 1 });
+    expect(document.querySelector('.ds-decisions__focus')!.textContent).toContain(copy('decisions.focus.done'));
+  });
+
+  it('gives the tax advisor the same list as a record, without the card or any control', async () => {
+    renderDecisions({ role: 'tax_advisor' });
+    await screen.findByRole('heading', { level: 1, name: copy('shell.nav.record') });
+    expect(document.querySelector('.ds-decisions__focus')).toBeNull();
+    expect(document.querySelectorAll('.ds-button--cta')).toHaveLength(0);
+    expect(rowsOf()).toHaveLength(11);
+    expect(document.body.textContent).toContain(copy('decisions.record.section.open', { role: financeLead }));
+  });
+
+  it('gives a cut title its full text as a tooltip, so only the title ever gives way', async () => {
+    renderDecisions();
+    await screen.findByRole('heading', { level: 1 });
+    const title = document.querySelector('.ds-decisions__row-title')!;
+    expect(title.getAttribute('title')).toBe(title.textContent);
   });
 
   it('keeps the intro line to ten words or fewer', async () => {

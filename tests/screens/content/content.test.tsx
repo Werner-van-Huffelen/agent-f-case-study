@@ -48,8 +48,20 @@ describe('words visible before anything is expanded', () => {
       ['hand-over', () => show('#/handover', 'finance_lead', { step: 5, completed: [0, 1, 2, 3, 4] })],
     ];
     for (const [name, open] of screens) {
-      const words = visibleWords(await open());
-      expect(words, `${name}: ${words} words`).toBeLessThanOrEqual(BUDGET);
+      const root = await open();
+      if (name === 'to review') {
+        // The priority list is scanned, not read (Q9): its rows are held to a budget of their own, one line each.
+        const rows = Array.from(root.querySelectorAll('.ds-decisions__item'));
+        expect(rows.length).toBeGreaterThan(0);
+        for (const row of rows) expect(wordCount(row.textContent ?? ''), row.textContent ?? '').toBeLessThanOrEqual(22);
+        const copyOf = root.cloneNode(true) as Element;
+        copyOf.querySelectorAll('.ds-decisions__rows').forEach((list) => list.remove());
+        const words = visibleWords(copyOf);
+        expect(words, `${name} without its rows: ${words} words`).toBeLessThanOrEqual(BUDGET);
+      } else {
+        const words = visibleWords(root);
+        expect(words, `${name}: ${words} words`).toBeLessThanOrEqual(BUDGET);
+      }
       cleanup();
     }
   });

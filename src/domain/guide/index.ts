@@ -2,6 +2,8 @@
 export { nextTurn, focusGroup, guideOptions, openGroups, openQuestionCount, OPEN_RECEIVABLES_TARGET, groupParams, accountTarget, invoiceTarget } from './script';
 export { acknowledge, answerChanged, answerWhy, classifyQuestion, fallbackTurn } from './answers';
 export type { GuideIntent } from './answers';
+export { optionInput, checkVatId, checkCountry, vatIdFlagReason, normalizeVatId, maskDetail, mailInvoices, replyBy } from './input';
+export type { OptionInput, VatIdCheck, VatIdProblem, MaskKind } from './input';
 export { GUIDE_STRING_KEYS } from './keys';
 export type {
   GuideAction,
