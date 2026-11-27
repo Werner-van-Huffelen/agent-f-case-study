@@ -11,6 +11,7 @@ export const STRING_AREAS = [
   'arrival',
   'home',
   'decisions',
+  'review',
   'lineage',
   'handover',
   'guide',

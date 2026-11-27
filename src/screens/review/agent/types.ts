@@ -1,0 +1,130 @@
+// The review's scripted agent (Q15, decision #116). It is a set of pure functions: from the app's state
+// and the books it works out what to say next and sends it as A2UI v1.0 messages (createSurface,
+// updateComponents, updateDataModel). It is not a model, and it never writes a figure as text: money
+// travels as cents and a currency, and the catalog shows it through `Amount`.
+import type { DecisionRecord, WaitingRecord } from '../../../app/state';
+import type { Books, DecisionGroup, PriorityRules } from '../../../domain';
+import type { Translator } from '../../../profile';
+
+// ---- A2UI v1.0 messages, as far as the agent sends them -------------------------------------------
+
+export interface A2uiComponent {
+  id: string;
+  component: string;
+  [property: string]: unknown;
+}
+
+export type A2uiMessage =
+  | { version: '1.0'; createSurface: { surfaceId: string; catalogId: string } }
+  | { version: '1.0'; updateComponents: { surfaceId: string; components: A2uiComponent[] } }
+  | { version: '1.0'; updateDataModel: { surfaceId: string; path?: string; value: unknown } }
+  | { version: '1.0'; deleteSurface: { surfaceId: string } };
+
+/** What a button does in a message: an event the renderer sends back to the agent. */
+export interface A2uiEventAction {
+  event: { name: string; context?: Record<string, unknown> };
+}
+
+/** What the renderer sends back when a button is pressed (the `action` message, as far as the agent reads it). */
+export interface AgentAction {
+  name: string;
+  surfaceId: string;
+  sourceComponentId?: string;
+  context: Record<string, unknown>;
+}
+
+// ---- what the agent reads ---------------------------------------------------------------------------
+
+export interface AgentContext {
+  books: Books;
+  /** The open questions in groups, in the order the rules give (`useAppData().groups`). */
+  groups: DecisionGroup[];
+  rules: PriorityRules;
+  decisions: Readonly<Record<string, DecisionRecord>>;
+  /** Questions the customer was asked about by e-mail: still open, waiting for a reply. */
+  waiting: Readonly<Record<string, WaitingRecord>>;
+  canDecide: boolean;
+  signedOff: boolean;
+  /** Whether the role may see e-mail addresses (the e-mail's "To" is only filled in for a role that may). */
+  canSeeContactDetails: boolean;
+  /** The company's name, for the e-mail to the customer. */
+  company: string;
+  locale: string;
+  now: Date;
+  /** The profile's words: every sentence the agent says is a string key. */
+  say: Translator['t'];
+}
+
+/** What the agent remembers between turns. It lives in the thread, is not saved, and is worked out again from the app's state after a reload. */
+export interface Memory {
+  /** Questions left for later. */
+  skipped: string[];
+  /** Groups the person wants to go through one by one. */
+  apart: string[];
+  /** Groups whose one-go offer was passed over. */
+  declined: string[];
+  /** A group the thread was asked to start at (a deep link): its questions come first. */
+  focusGroupId: string | null;
+  /** Counts the surfaces, so every turn has its own id. */
+  turn: number;
+  /** The question being asked now. */
+  live: LiveQuestion | null;
+  /** The one-go offers on the table. */
+  offers: Offer[];
+  /** The surface the offers are on. */
+  offersSurface: string | null;
+}
+
+export interface LiveQuestion {
+  surfaceId: string;
+  groupId: string;
+  decisionIds: string[];
+  /** Whether the card answers a whole group at once. */
+  batch: boolean;
+  /** Where it stands in a group walked one by one. */
+  position: { n: number; total: number } | null;
+  stage: 'card' | 'preview' | 'picker' | 'composer';
+  /** The option picked on the way to a confirm. */
+  option: string | null;
+}
+
+/** A one-go answer: every open question of these groups has the same suggested answer from the data. */
+export interface Offer {
+  id: string;
+  groupIds: string[];
+  decisionIds: string[];
+  option: string;
+}
+
+export const emptyMemory = (focusGroupId: string | null = null): Memory => ({
+  skipped: [],
+  apart: [],
+  declined: [],
+  focusGroupId,
+  turn: 0,
+  live: null,
+  offers: [],
+  offersSurface: null,
+});
+
+// ---- what the agent returns -------------------------------------------------------------------------
+
+/** What an action means for the app's own state: the thread's controller carries it out. */
+export type AppCommand =
+  | { type: 'decide'; decisionIds: string[]; option: string; groupId: string; value?: string }
+  | { type: 'undo'; decisionIds: string[] }
+  | { type: 'askCustomer'; decisionIds: string[]; groupId: string; draft: { to: string; subject: string; body: string } }
+  | { type: 'withdrawAsk'; decisionIds: string[] }
+  /** The last question is answered: on to the hand-over. */
+  | { type: 'handover' };
+
+export interface Reply {
+  messages: A2uiMessage[];
+  memory: Memory;
+  /** The surface that is the thread's focus now (where the next action is); null when nothing is asked. */
+  live: string | null;
+  /** The surfaces this reply added, in order. */
+  added: string[];
+  /** The group the address should name, so a reload starts there; null for the briefing. */
+  address: { groupId: string | null } | null;
+}

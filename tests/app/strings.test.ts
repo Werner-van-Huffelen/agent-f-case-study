@@ -62,7 +62,7 @@ describe('string areas', () => {
     expect(JSON.stringify(template)).toBe(before);
   });
 
-  it('name the twelve areas the screens use', () => {
-    expect(STRING_AREAS).toEqual(['shell', 'welcome', 'arrival', 'home', 'decisions', 'lineage', 'handover', 'guide', 'books', 'urgency', 'findings', 'effects']);
+  it('name the thirteen areas the screens use', () => {
+    expect(STRING_AREAS).toEqual(['shell', 'welcome', 'arrival', 'home', 'decisions', 'review', 'lineage', 'handover', 'guide', 'books', 'urgency', 'findings', 'effects']);
   });
 });

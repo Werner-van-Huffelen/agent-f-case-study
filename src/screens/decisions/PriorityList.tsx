@@ -4,14 +4,10 @@ import type { BadgeColor } from '../../components';
 import type { DecisionGroup } from '../../domain';
 import { useProfile, useT } from '../../profile';
 import { riskNoteKey, riskOf, scoreOf } from './focus';
-import type { Section } from './focus';
-import { LABEL_COLOR, waitingOn } from './model';
+import { waitingOn } from './model';
 import type { Decided } from './model';
 import { useDecisionText } from './text';
 import { useAppData } from '../../app/AppData';
-
-/** The urgency sections in words and colour: Do now, Next and Can wait. */
-export const SECTION_COLOR: Record<Section, BadgeColor> = LABEL_COLOR;
 
 interface RowProps {
   group: DecisionGroup;

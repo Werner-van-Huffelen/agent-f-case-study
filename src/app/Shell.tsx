@@ -16,6 +16,7 @@ import { canOpenView, stepOfView, stepsFor, viewOfStep } from './views';
 import type { View } from './views';
 import { GuidePanel } from '../screens/guide';
 import { LineagePanel } from '../screens/lineage';
+import { requestComposerFocus } from '../screens/review/focus';
 
 /** The views where the guide floats over the content instead of sitting beside it. */
 const FLOATING_GUIDE_VIEWS: readonly View[] = ['home', 'welcome'];
@@ -43,16 +44,21 @@ export function Shell() {
   const { company, groups } = useAppData();
   const { state, actions } = useApp();
   const permissions = usePermissions();
-  const { view, groupId, panel, go, closePanel, toggleGuide } = useNavigator();
+  const { view, groupId, panel: navigatorPanel, go, closePanel, toggleGuide } = useNavigator();
   const counts = useOpenCounts();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState('');
   useCommandPaletteShortcut(() => setPaletteOpen((open) => !open));
 
+  // The review is a conversation of its own, so the guide's panel doesn't open beside it; "Ask your guide"
+  // takes the person to the conversation's composer instead (Q15).
+  const inReview = view === 'decisions' && permissions.canDecide;
+  const panel = inReview && navigatorPanel?.type === 'guide' ? null : navigatorPanel;
+
   // The sidebar: collapsed by the customer's own choice, or by itself while the guide is open in a window
   // narrower than 1920px. A choice made during the automatic collapse wins until the guide closes.
   const narrow = useNarrowerThan(WIDE_WINDOW);
-  const autoCollapsed = state.guideOpen && narrow;
+  const autoCollapsed = state.guideOpen && narrow && !inReview;
   const sidebarCollapsed = autoCollapsed ? (state.sidebarGuideChoice ?? true) : state.sidebarCollapsed;
   const { toggleSidebar } = actions;
   const toggleSidebarNow = useCallback(() => toggleSidebar(autoCollapsed), [toggleSidebar, autoCollapsed]);
@@ -82,13 +88,18 @@ export function Shell() {
     document.title = `${viewTitle} · ${company}`;
   }, [viewTitle, company]);
   const firstRender = useRef(true);
+  const lastView = useRef(view);
   useEffect(() => {
+    const viewChanged = lastView.current !== view;
+    lastView.current = view;
     if (firstRender.current) {
       firstRender.current = false;
       return;
     }
+    // The review moves its own address from question to question and takes care of its own focus.
+    if (!viewChanged && inReview) return;
     document.querySelector<HTMLElement>('main')?.focus();
-  }, [view, groupId]);
+  }, [view, groupId, inReview]);
 
   const { doNow, next: nextOpen } = useMemo(() => {
     const open = { doNow: 0, next: 0 };
@@ -139,9 +150,9 @@ export function Shell() {
   const chrome = useMemo(
     () => ({
       search: { label: t('shell.search.label'), shortcut: t('shell.search.shortcut'), onOpen: () => setPaletteOpen(true) },
-      guide: { label: t(guideShown ? 'shell.guide.close' : 'shell.guide.open'), pressed: guideShown, onToggle: toggleGuide },
+      guide: { label: t(guideShown ? 'shell.guide.close' : 'shell.guide.open'), pressed: guideShown, onToggle: inReview ? requestComposerFocus : toggleGuide },
     }),
-    [t, guideShown, toggleGuide],
+    [t, guideShown, toggleGuide, inReview],
   );
 
   const Screen = SCREENS[view];

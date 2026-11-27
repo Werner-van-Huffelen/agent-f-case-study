@@ -146,16 +146,10 @@ const show = (value: unknown) => value as ReactNode;
 
 interface AppliesProps {
   group: DecisionGroup;
-  /** Whether a row can be taken out of the batch or changed. */
-  editable: boolean;
-  onApart: (decisionId: string) => void;
-  onChange: (decisionId: string) => void;
-  /** The question being answered now, marked in the list of a group answered one by one. */
-  now?: string;
 }
 
 /** "Applies to N invoices": every question of the group with what it is about, its amount and its answer. */
-export function AppliesTable({ group, editable, onApart, onChange, now }: AppliesProps) {
+export function AppliesTable({ group }: AppliesProps) {
   const t = useT();
   const { locale } = useProfile();
   const { books, findings } = useAppData();
@@ -236,13 +230,7 @@ export function AppliesTable({ group, editable, onApart, onChange, now }: Applie
           </span>
         </span>
       ),
-      answer: oneByOne ? (
-        id === now ? (
-          <Badge size="sm" color="blue-light">
-            {t('decisions.table.now')}
-          </Badge>
-        ) : null
-      ) : (
+      answer: oneByOne ? null : (
         <span className="ds-decisions__answer">
           {answer ? (
             <span className="ds-decisions__cell">
@@ -253,16 +241,6 @@ export function AppliesTable({ group, editable, onApart, onChange, now }: Applie
             <Badge size="sm" color="gray">
               {t('decisions.table.open')}
             </Badge>
-          )}
-          {editable && answer && (
-            <Button hierarchy="link-color" size="sm" onClick={() => onChange(id)}>
-              {t('decisions.change')}
-            </Button>
-          )}
-          {editable && !answer && group.canApplyToAll && (
-            <Button hierarchy="link-color" size="sm" onClick={() => onApart(id)}>
-              {t('decisions.apart')}
-            </Button>
           )}
         </span>
       ),

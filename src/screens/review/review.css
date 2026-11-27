@@ -1,0 +1,66 @@
+/* The review as one conversation (Q15): a thread in the content card, about 720px wide, and a composer under it. */
+.ds-review {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+  box-sizing: border-box;
+  font-family: var(--ds-font-sans);
+  color: var(--ds-neutral-950);
+}
+
+.ds-review__thread { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ds-review__turn { min-width: 0; scroll-margin-top: 16px; }
+.ds-review__stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ds-review__item { min-width: 0; }
+
+/* What the agent says, and what the person typed. */
+.ds-review__text { font-size: 14px; line-height: 20px; }
+.ds-review__text--lead { font-size: 16px; line-height: 24px; font-weight: 500; }
+.ds-review__text--strong { font-weight: 500; }
+.ds-review__text--muted,
+.ds-review__muted { font-size: 14px; line-height: 20px; color: var(--ds-c-7f7f79); }
+.ds-review__you { align-self: flex-end; max-width: 80%; padding: 8px 12px; border-radius: 12px; background-color: var(--ds-neutral-100); font-size: 14px; line-height: 20px; }
+.ds-review__you-label { font-weight: 600; }
+
+/* The briefing. */
+.ds-review__briefing { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-neutral-50); }
+.ds-review__briefing-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ds-review__briefing-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--ds-neutral-200); font-size: 14px; line-height: 20px; }
+.ds-review__briefing-row:first-child { border-top: 0; }
+.ds-review__briefing-money { min-width: 0; }
+
+/* A question, an offer or a step: a card in the thread. */
+.ds-review__card,
+.ds-review__step { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 20px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-content); min-width: 0; }
+.ds-review__step { background-color: var(--ds-neutral-50); }
+.ds-review__card > *,
+.ds-review__step > * { max-width: 100%; }
+.ds-review__card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ds-review__card-title { font-size: 16px; line-height: 24px; font-weight: 600; }
+.ds-review__subject { display: flex; margin: 0; }
+.ds-review__suggestion { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; width: 100%; padding: 12px 16px; border-radius: 8px; background-color: var(--ds-neutral-50); }
+.ds-review__effect { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; width: 100%; }
+.ds-review__options { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; }
+.ds-review__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ds-review__fields { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.ds-review__waiting { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 0; }
+.ds-review__fold-item { list-style: none; }
+
+/* Label and value rows: evidence, source rows. */
+.ds-review__facts { display: flex; flex-direction: column; gap: 6px; margin: 0; width: 100%; }
+.ds-review__fact { display: grid; grid-template-columns: minmax(96px, 160px) minmax(0, 1fr); gap: 4px 12px; font-size: 14px; line-height: 20px; }
+.ds-review__fact-label { color: var(--ds-c-7f7f79); }
+.ds-review__fact-value { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; overflow-wrap: anywhere; }
+
+/* The composer stays at the bottom of the card while the thread scrolls. */
+.ds-review__composer, .ds-review__composer .ds-askbox, .ds-review__composer .ds-askbox__field { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.ds-review__composer { position: sticky; bottom: 0; z-index: 1; padding: 12px 0 4px; background-color: var(--ds-content); }
+
+@media (max-width: 640px) {
+  .ds-review__briefing-row { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .ds-review__fact { grid-template-columns: 1fr; gap: 0; }
+  .ds-review__you { max-width: 100%; }
+}

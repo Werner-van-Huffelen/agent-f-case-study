@@ -30,8 +30,6 @@ async function show(hash: string, role: string, extra: Record<string, unknown> =
 }
 
 const hashOf = (group: DecisionGroup) => `#/decisions/${encodeURIComponent(group.id)}`;
-const answeredBefore = (groups: DecisionGroup[], rank: number) =>
-  Object.fromEntries(groups.filter((g) => g.rank < rank).flatMap((g) => g.decisionIds).map((id) => [id, { option: 'x', by: 'finance_lead', at: '2026-11-26T10:00:00.000Z' }]));
 
 describe('words visible before anything is expanded', () => {
   it('stay at about 80 per screen for the finance lead', async () => {
@@ -39,27 +37,17 @@ describe('words visible before anything is expanded', () => {
     const biggest = groups.reduce((a, g) => (g.count > a.count ? g : a));
     const screens: [string, () => Promise<Element>][] = [
       ['home', () => show('#/home', 'finance_lead')],
-      ['to review', () => show('#/decisions', 'finance_lead', { step: 3 })],
-      ['a group of one', () => show(hashOf(groups[0]), 'finance_lead', { step: 3 })],
-      ['the biggest group', () => show(hashOf(biggest), 'finance_lead', { step: 3 })],
+      ['the review briefing', () => show('#/decisions', 'finance_lead', { step: 3 })],
+      ['a question card', () => show(hashOf(groups[0]), 'finance_lead', { step: 3 })],
+      ['a whole-group card', () => show(hashOf(biggest), 'finance_lead', { step: 3 })],
       ['arrival', () => show('#/arrival', 'finance_lead', { step: 1, completed: [0, 1] })],
       ['hand-over', () => show('#/handover', 'finance_lead', { step: 5, completed: [0, 1, 2, 3, 4] })],
     ];
     for (const [name, open] of screens) {
       const root = await open();
-      if (name === 'to review') {
-        // The priority list is scanned, not read (Q9): its rows are held to a budget of their own, one line each.
-        const rows = Array.from(root.querySelectorAll('.ds-decisions__item'));
-        expect(rows.length).toBeGreaterThan(0);
-        for (const row of rows) expect(wordCount(row.textContent ?? ''), row.textContent ?? '').toBeLessThanOrEqual(22);
-        const copyOf = root.cloneNode(true) as Element;
-        copyOf.querySelectorAll('.ds-decisions__rows').forEach((list) => list.remove());
-        const words = visibleWords(copyOf);
-        expect(words, `${name} without its rows: ${words} words`).toBeLessThanOrEqual(BUDGET);
-      } else {
-        const words = visibleWords(root);
-        expect(words, `${name}: ${words} words`).toBeLessThanOrEqual(BUDGET);
-      }
+      // The review is a thread: its words are the conversation's; the composer and its five chips stand there all the time.
+      const words = visibleWords(root.querySelector('[role="log"]') ?? root);
+      expect(words, `${name}: ${words} words`).toBeLessThanOrEqual(BUDGET);
       cleanup();
     }
   });
@@ -77,16 +65,6 @@ describe('words visible before anything is expanded', () => {
       cleanup();
     }
   });
-
-  it('stay at about 80 in the guide, whichever group it asks about', async () => {
-    const groups = groupDecisions(await loadBooksOnce(), resolvePriorityRules(profile));
-    for (const group of groups) {
-      await show('#/decisions', 'finance_lead', { step: 3, guideOpen: true, decisions: answeredBefore(groups, group.rank) });
-      const words = visibleWords(document.querySelector('.ds-guide')!);
-      expect(words, `guide on ${group.kind}: ${words} words`).toBeLessThanOrEqual(BUDGET);
-      cleanup();
-    }
-  }, 60_000);
 
   it('puts the details behind a toggle: the home has no finding text until one is opened', async () => {
     const main = await show('#/home', 'finance_lead');
@@ -130,18 +108,6 @@ describe('no screen shows a placeholder or a missing string', () => {
       const owner = await show('#/home', 'owner', {}, customer);
       expect(owner.textContent!.match(unfilled) ?? [], `${customer} owner home`).toEqual([]);
       cleanup();
-    }
-  }, 120_000);
-
-  it('in the guide, whichever group it asks about, and in what it says after an answer', async () => {
-    const groups = groupDecisions(await loadBooksOnce(), resolvePriorityRules(profile));
-    for (const customer of customers) {
-      for (const group of groups) {
-        await show('#/decisions', 'finance_lead', { step: 3, guideOpen: true, decisions: answeredBefore(groups, group.rank) }, customer);
-        const guide = document.querySelector('.ds-guide')!;
-        expect(guide.textContent!.match(unfilled) ?? [], `${customer} guide on ${group.kind}`).toEqual([]);
-        cleanup();
-      }
     }
   }, 120_000);
 });

@@ -145,7 +145,7 @@ describe('the shell', () => {
     const books = await loadBooksOnce();
     const first = groupDecisions(books, profileRules())[0];
     goTo(groupHash(first.id));
-    await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
+    await renderApp({ storage: savedAs(NORDLICHT, { role: 'tax_advisor', completed: [0, 1, 2] }) });
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByRole('navigation', { name: 'You are here' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: copy('decisions.detail.back') }));
@@ -234,7 +234,9 @@ describe('the shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull(); // the way on is the start button
     fireEvent.click(await button(/^Start with the \d+ that need you$/));
-    expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
+    // The guide opens after the arrival (it is remembered), but not beside the review: that is a conversation of its own.
+    await waitFor(() => expect(savedOf(storage).guideOpen).toBe(true));
+    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
 
     // 3 the questions: a finance lead with open questions sees the inbox, and the step is reached, not done
     await waitFor(() => expect(window.location.hash).toMatch(/^#\/decisions/));
@@ -247,7 +249,7 @@ describe('the shell', () => {
     const second = fakeStorage({ [storageKey(NORDLICHT)]: JSON.stringify({ ...savedOf(storage), decisions: answered }) });
     goTo('#/decisions');
     await renderApp({ storage: second });
-    fireEvent.click(await button('Continue'));
+    fireEvent.click(await button(copy('review.end.handover')));
     expect(await screen.findByRole('heading', { level: 1, name: 'Invoices' })).toBeTruthy(); // 4 the books (not built yet)
     fireEvent.click(await button('Continue'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Hand it over' })).toBeTruthy(); // 5 the hand-over
@@ -275,9 +277,13 @@ describe('the shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
     expect((await screen.findByRole('complementary', { name: 'Guide' })).className).toContain('ds-shell__panel--floating');
 
+    // The review has no guide panel: "Ask your guide" goes to the conversation's composer.
     fireEvent.click(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByRole('button', { name: /^To review/ }));
     await screen.findByRole('heading', { level: 1, name: 'To review' });
-    expect(screen.getByRole('complementary', { name: 'Guide' }).className).toContain('ds-shell__panel--side');
+    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: copy('review.ask.label') })));
+    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
   });
 
   it('closes the lineage panel with Escape, returns focus to the amount and does not bring up the guide', async () => {
@@ -359,7 +365,8 @@ describe('resuming', () => {
     await renderApp({ storage }); // the address still says #/home
     expect(await screen.findByText('2 of 5 done')).toBeTruthy();
     expect(window.location.hash).toMatch(/^#\/decisions/);
-    expect(screen.getByRole('complementary', { name: 'Guide' })).toBeTruthy();
+    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull(); // the review has its own conversation
+    expect(savedOf(storage).guideOpen).toBe(true);
   });
 
   it('ignores an address that names no screen', async () => {
@@ -389,21 +396,16 @@ describe('decisions and who can take them', () => {
     await renderApp({ storage });
     expect((await button(/^To review/)).textContent).toContain('2 do now');
 
-    // the first group is a question with no suggestion: choose, then confirm
+    // the first group is the missing country, with a suggestion: one click answers it
     fireEvent.click(await button(new RegExp(`^${copy('decisions.focus.start', { category: '' }).trim()}`)));
-    const groupAddress = window.location.hash;
-    expect(groupAddress).toMatch(/^#\/decisions\//);
-    fireEvent.click(await screen.findByRole('radio', { name: /germany/i }));
-    fireEvent.click(await button(copy('decisions.confirm')));
+    fireEvent.click(await button(/Germany/));
     await waitFor(() => expect(Object.keys(savedOf(storage).decisions)).toHaveLength(1));
     expect(Object.values(savedOf(storage).decisions)[0]).toMatchObject({ by: 'finance_lead', option: 'DE', at: expect.any(String), groupId: expect.any(String) });
     expect(screen.getByRole('button', { name: /^To review/ }).textContent).toContain('1 do now');
 
-    // back in the answered group, the answer can be taken back until sign-off
-    window.history.back();
+    // the answer is a readable row in the thread, and can be taken back until sign-off
     fireEvent.click(await button(/^Undo/));
     await waitFor(() => expect(savedOf(storage).decisions).toEqual({}));
-    expect(screen.queryByRole('button', { name: /^Undo/  })).toBeNull();
     expect(screen.getByRole('button', { name: /^To review/ }).textContent).toContain('2 do now');
   });
 
@@ -414,9 +416,8 @@ describe('decisions and who can take them', () => {
     goTo(groupHash(group.id));
     const storage = preloaded('finance_lead', { decisions: answered, signedOff: { by: 'finance_lead', at: '2026-11-26T11:00:00.000Z' } });
     await renderApp({ storage });
-    expect(await screen.findByText(copy('decisions.answered.progress', { done: group.count, total: group.count }))).toBeTruthy();
+    expect(await screen.findByText(copy('review.signedOff'))).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Undo/  })).toBeNull();
-    expect(screen.getByText(copy('decisions.signedOff'))).toBeTruthy();
   });
 
   it('gives the tax advisor the decision record to read and no decide controls', async () => {

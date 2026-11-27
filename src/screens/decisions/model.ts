@@ -10,10 +10,6 @@ export type Decided = Record<string, DecisionRecord>;
 
 // ---- where a group stands ---------------------------------------------------------------------------
 
-/** The sections of the list, in the order they are shown. */
-export type Section = 'done' | 'next' | 'later';
-export const SECTIONS: readonly Section[] = ['done', 'next', 'later'];
-
 /** The group's questions, split in answered and still open, each in the group's own order. */
 export function progressOf(group: DecisionGroup, decisions: Decided): { open: string[]; decided: string[] } {
   return {
@@ -25,22 +21,6 @@ export function progressOf(group: DecisionGroup, decisions: Decided): { open: st
 /** The open questions of a group, most urgent first. */
 export function openQuestions(group: DecisionGroup, decisions: Decided) {
   return group.questions.filter((question) => !(question.decisionId in decisions));
-}
-
-/** Done when nothing is open; otherwise Up next for Do now and Next, and Coming up for Can wait. */
-export function sectionOf(group: DecisionGroup, decisions: Decided): Section {
-  if (progressOf(group, decisions).open.length === 0) return 'done';
-  return group.label === 'canWait' ? 'later' : 'next';
-}
-
-/**
- * The next group in the order that still has open questions, after `afterId` and then from the top
- * again (never the group itself). With no `afterId`, the first open group.
- */
-export function nextOpenGroup(groups: DecisionGroup[], decisions: Decided, afterId?: string): DecisionGroup | undefined {
-  const at = afterId === undefined ? -1 : groups.findIndex((group) => group.id === afterId);
-  const order = at === -1 ? groups : [...groups.slice(at + 1), ...groups.slice(0, at)];
-  return order.find((group) => progressOf(group, decisions).open.length > 0);
 }
 
 /** The groups whose open questions this group's open questions wait for, in the order of the list. */

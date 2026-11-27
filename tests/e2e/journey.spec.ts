@@ -19,27 +19,32 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await expect(page.getByText('What needs you', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Start with the \d+ that need you$/ }).click();
   await expect(page).toHaveURL(/#\/decisions\//);
+  await expect(page.getByRole('log')).toBeVisible();
 
-  // The first group: pick an answer, confirm.
-  const group = await page.getByRole('heading', { level: 1 }).innerText();
-  const answer = page.getByRole('region', { name: 'Your answer' });
-  await expect(page.getByRole('button', { name: 'Confirm answer' })).toBeDisabled();
-  await answer.getByRole('radio', { name: /Germany/ }).click();
-  await expect(answer.getByRole('radio', { name: /Germany/ })).toBeChecked();
-  await page.getByRole('button', { name: 'Confirm answer' }).click();
+  // The sidebar starts the review over with the briefing.
+  await page.getByRole('button', { name: /^To review/ }).click();
 
-  // Reload: the person continues on the screen they were on, and the answer is still there.
-  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(group);
-  const next = await page.getByRole('heading', { level: 1 }).innerText();
+  // The review is one conversation: it opens with the briefing, then offers one-go answers, then asks one question at a time.
+  await page.getByRole('button', { name: /^Start with / }).click();
+  await expect(page.getByRole('log')).toBeVisible();
+
+  // The first question has a suggestion from the data: use it.
+  const card = page.getByRole('article').last();
+  await expect(card).toContainText('Source:');
+  const group = await card.getByRole('heading', { level: 3 }).innerText();
+  await card.getByRole('button', { name: /Germany/ }).click();
+  await expect(page.getByRole('button', { name: /^Undo/ })).toBeVisible();
+  await expect(page.getByRole('article').last().getByRole('heading', { level: 3 })).not.toHaveText(group);
+  await expect(page).toHaveURL(/#\/decisions\//);
+
+  // Reload: the thread continues at the question that was being asked, and the answer is still there.
+  const next = await page.getByRole('article').last().getByRole('heading', { level: 3 }).innerText();
   await page.reload();
   await expect(page).toHaveURL(/#\/decisions/);
-  await expect(page.getByRole('heading', { level: 1, name: next })).toBeVisible();
-
-  // The decision shows up as answered: the group moved to Done and left the open ones.
+  await expect(page.getByRole('article', { name: next })).toBeVisible();
   await page.getByRole('button', { name: /^To review/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'To review' })).toBeVisible();
-  await page.getByRole('button', { name: /^Done \(1\)$/ }).click();
-  await expect(page.getByRole('button', { name: new RegExp(`^${escape(group)}`) })).toBeVisible();
+  await page.getByRole('button', { name: /^Answered so far \(1\)$/ }).click();
+  await expect(page.getByRole('button', { name: /^Undo/ })).toBeVisible();
 
   // Open a number's lineage panel and close it.
   await page.getByRole('button', { name: 'Home', exact: true }).click();
@@ -65,22 +70,26 @@ test('finance lead: takes an answer back with undo', async ({ page }) => {
   await pickRole(page, /^Finance lead/);
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: /^Start with the \d+ that need you$/ }).click();
-  const group = await page.getByRole('heading', { level: 1 }).innerText();
-  const answer = page.getByRole('region', { name: 'Your answer' });
-  await answer.getByRole('radio', { name: /Germany/ }).click();
-  await page.getByRole('button', { name: 'Confirm answer' }).click();
-
-  // Back to the answered group: it can be undone until sign-off.
   await page.getByRole('button', { name: /^To review/ }).click();
-  await page.getByRole('button', { name: /^Done \(1\)$/ }).click();
-  await page.getByRole('button', { name: new RegExp(`^${escape(group)}`) }).click();
-  await expect(page.getByRole('heading', { level: 1, name: group })).toBeVisible();
-  await page.getByRole('button', { name: /^Undo /}).click();
+  await page.getByRole('button', { name: /^Start with / }).click();
+  const card = page.getByRole('article').last();
+  const group = await card.getByRole('heading', { level: 3 }).innerText();
+  await card.getByRole('button', { name: /Germany/ }).click();
 
-  // The question is open again: nothing is answered, and the options are back.
-  await expect(page.getByRole('button', { name: /^Undo /})).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Your answer' }).getByRole('radio', { name: /Germany/ })).not.toBeChecked();
-  await expect(page.getByRole('button', { name: 'Confirm answer' })).toBeDisabled();
+  // Undo takes the answer back and the agent asks the question again.
+  await page.getByRole('button', { name: /^Undo/ }).click();
+  await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
+  await expect(page.getByRole('article', { name: group }).last().getByRole('button', { name: /Germany/ })).toBeVisible();
+});
+
+test('finance lead: the review starts with the most urgent question, not with an offer', async ({ page }) => {
+  await pickRole(page, /^Finance lead/);
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await page.getByRole('button', { name: /^Start with the \d+ that need you$/ }).click();
+  await page.getByRole('button', { name: /^To review/ }).click();
+  await page.getByRole('button', { name: /^Start with / }).click();
+  await expect(page.getByRole('article').last().getByRole('button', { name: /Germany/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Answer all \d+$/ })).toHaveCount(0);
 });
 
 test('managing director: sees one screen, with nothing to decide', async ({ page }) => {
@@ -92,7 +101,7 @@ test('managing director: sees one screen, with nothing to decide', async ({ page
   // Another screen's address does not open it.
   await page.goto('/#/decisions');
   await expect(page.getByRole('heading', { name: 'Not available for your role' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Confirm answer' })).toHaveCount(0);
+  await expect(page.getByRole('log')).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sign off the books' })).toHaveCount(0);
 });
@@ -108,8 +117,6 @@ test('tax advisor: sees the decision record, without decide controls', async ({ 
   await expect(page.getByRole('heading', { level: 1, name: /which country/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirm answer' })).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.getByRole('log')).toHaveCount(0);
+  await expect(page.getByRole('textbox')).toHaveCount(0);
 });
-
-function escape(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}

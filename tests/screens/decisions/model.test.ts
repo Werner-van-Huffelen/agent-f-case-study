@@ -3,7 +3,7 @@ import { decisionEffect, groupDecisions } from '../../../src/domain';
 import type { Books, DecisionGroup } from '../../../src/domain';
 import { loadProfile, resolvePriorityRules } from '../../../src/profile';
 import type { DecisionRecord } from '../../../src/app/state';
-import { combineEffects, decidedClusters, nextOpenGroup, progressOf, sectionOf, suggestionSpread, titleParams, waitingOn } from '../../../src/screens/decisions/model';
+import { combineEffects, decidedClusters, progressOf, suggestionSpread, titleParams, waitingOn } from '../../../src/screens/decisions/model';
 import { loadBooksOnce } from '../../app/helpers';
 
 let books: Books;
@@ -24,31 +24,11 @@ describe('the groups the screen works from', () => {
   });
 });
 
-describe('progressOf and sectionOf', () => {
-  it('put a group with nothing answered under Up next or Coming up by its label, and an answered one under Done', () => {
-    const doNow = groups.find((g) => g.label === 'doNow')!;
-    const canWait = groups.find((g) => g.label === 'canWait')!;
-    expect(sectionOf(doNow, {})).toBe('next');
-    expect(sectionOf(canWait, {})).toBe('later');
-    expect(sectionOf(doNow, answer(doNow.decisionIds))).toBe('done');
-  });
-
-  it('count a partly answered group as open', () => {
+describe('progressOf', () => {
+  it('counts a partly answered group as open', () => {
     const group = groups.find((g) => g.count > 1)!;
     const some = answer([group.decisionIds[0]]);
     expect(progressOf(group, some)).toEqual({ open: group.decisionIds.slice(1), decided: [group.decisionIds[0]] });
-    expect(sectionOf(group, some)).not.toBe('done');
-  });
-});
-
-describe('nextOpenGroup', () => {
-  it('is the next group in the order that still has open questions, wrapping round, and nothing when all are answered', () => {
-    expect(nextOpenGroup(groups, {}, groups[0].id)?.id).toBe(groups[1].id);
-    expect(nextOpenGroup(groups, answer(groups[1].decisionIds), groups[0].id)?.id).toBe(groups[2].id);
-    const allButFirst = answer(groups.slice(1).flatMap((g) => g.decisionIds));
-    expect(nextOpenGroup(groups, allButFirst, groups[3].id)?.id).toBe(groups[0].id);
-    expect(nextOpenGroup(groups, allButFirst, groups[0].id)).toBeUndefined();
-    expect(nextOpenGroup(groups, answer(groups.flatMap((g) => g.decisionIds)))).toBeUndefined();
   });
 });
 

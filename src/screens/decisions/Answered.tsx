@@ -75,7 +75,7 @@ export function AnsweredList({ group, clusters, editable, onUndo }: { group: Dec
   );
 }
 
-function AnsweredRow({ cluster, editable, onUndo }: { cluster: Cluster; editable: boolean; onUndo: (ids: string[]) => void }) {
+export function AnsweredRow({ cluster, editable, onUndo }: { cluster: Cluster; editable: boolean; onUndo: (ids: string[]) => void }) {
   const t = useT();
   const text = useDecisionText();
   const { books } = useAppData();

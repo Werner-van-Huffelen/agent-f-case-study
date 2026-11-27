@@ -17,9 +17,9 @@ afterEach(cleanup);
 beforeEach(() => window.history.replaceState(null, '', '#/home'));
 
 describe('signal colours (Q5)', () => {
-  it('the To review list colours each urgency with its words: Do now red, Next amber, Can wait grey', async () => {
+  it('the review briefing colours each urgency with its words: Do now red, Next amber, Can wait grey', async () => {
     const { container } = renderDecisions();
-    await screen.findAllByRole('heading', { level: 2 });
+    await screen.findByText(copy('review.briefing.lead', { count: 168 }));
     const colour = (label: string) => {
       const badge = Array.from(container.querySelectorAll('.ds-badge')).find((b) => b.textContent === copy(`urgency.label.${label}`));
       return badge?.className ?? '';

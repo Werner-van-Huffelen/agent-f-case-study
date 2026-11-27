@@ -114,7 +114,8 @@ export function EffectLine({ effect }: { effect: CombinedEffect }) {
   const sentence = first
     ? t(first.key, { ...first.params, ...(named(first.params.from) !== undefined ? { fromName: named(first.params.from)! } : {}), ...(named(first.params.to) !== undefined ? { toName: named(first.params.to)! } : {}) })
     : '';
-  const extra = effect.noChange && effect.status === 'derived' ? t('decisions.effect.noChange') : null;
+  // The sentence already says when nothing changes; the plain line is only for an effect with no sentence.
+  const extra = !sentence && effect.noChange && effect.status === 'derived' ? t('decisions.effect.noChange') : null;
   return (
     <p className="ds-decisions__effect-line">
       {sentence} {extra}

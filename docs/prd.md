@@ -218,9 +218,18 @@ The heart of the product.
   - **Dependencies are a hard rule:** a question about a partner's master data comes before every question on that partner's records, whatever the scores; the blocked question says what it's waiting on.
   - **Every label shows its top two reasons.** Weights, points, thresholds and effort estimates live in the rules, so a profile can change them; effort estimates get calibrated with the time-per-decision metric.
   - Tier order: Tax, Payments, Bookings, Housekeeping, Safe to accept (payments change what is owed, as the customer document promises).
-- **Detail:** the question in plain language, the evidence (invoice, transaction, partner, source row), the options from `decisions.json`, the suggestion and why, and "applies to N invoices" with the list.
-- **Effect before commit:** every option shows the effect on the books, before and after.
-- **Batch:** rounding (24), €10 overpayments (18) and per-description classification, with a preview and a confirm.
+- **The review is one conversation (decision #116, Q15).** `#/decisions` is a thread led by a scripted agent (no model), in the white content card, about 720px wide. The agent speaks in short sentences; cards inside the thread carry the facts and the answer controls. The screen and the guide no longer repeat each other, and the guide panel does not open on the review pages ("Ask your guide" in the header focuses the thread's composer).
+  - **Opening:** a briefing with Do now, Next and Can wait: open questions, money at risk (an `Amount`), about how many minutes, and the one coral Start button. A returning person also gets the answers so far behind a toggle, each with Undo.
+  - **One-go offers:** only where every open question of a group (or of several groups of the same kind) has the same suggested answer from the data, and that answer needs nothing typed or picked. The offer says how many questions share it, where it comes from and what it changes. Accepting records one decision per question; "One by one" walks them.
+  - **One question at a time:** after the offers, one card per question in the exact order of the urgency groups; a group that takes one answer for all of it is one card. A card shows urgency and category, the subject (payment, invoice or partner), the suggestion from the data (Q10) with its source row and the records behind it, what it changes in the books, and the answer buttons. An answer that needs a record picked, a typed VAT id or country, or the simulated e-mail to the customer (Q7) opens a picker or composer in the thread; Confirm waits for the pick or a valid value. Another answer shows its effect and asks to confirm.
+  - **Answered turns** collapse to the readable row of Q14 with Undo (until sign-off). A question can be left for later and comes back at the end. After the last question the agent says what is done and leads to the hand-over with the screen's one coral button.
+  - **Typed questions** in a composer at the bottom answer a fixed set from the data: why this comes first, why this suggestion (with the source rows), what changes in my books, skip, and what is left. Anything else gets a line listing these. Nothing is invented and no figure is typed into code.
+  - **A2UI v1.0.** The agent is pure functions (`src/screens/review/agent`) that emit `createSurface`, `updateComponents` and `updateDataModel`, one surface per turn. A custom catalog (`src/screens/review/catalog`) maps Stack, Text, Fold, Actions, Briefing, QuestionCard, AnswerPreview, RecordPicker, Composer, EvidenceList, EffectCard, AnsweredItem and BatchOffer to design system components. Every button is an A2UI action; the thread's controller maps it to the app's actions (decide, undo, ask the customer, withdraw) and then asks the agent for its next turn.
+  - **Roles:** only roles that can decide get the thread. The tax advisor keeps the read-only decision record. Masking (F12) and bank-detail permissions apply inside the cards.
+  - **Keyboard and screen readers:** the thread is a polite live region, focus moves to the first control of each new turn, and it works with the sidebar collapsed and at narrow widths.
+- **Detail (the decision record):** the question in plain language, the evidence (invoice, transaction, partner, source row), what was answered and by whom, and "applies to N invoices" with the list.
+- **Effect before commit:** every answer shows the effect on the books, before and after, before it is confirmed.
+- **Batch:** rounding (24), €10 overpayments (18) and the payments no invoice matches (25) are one-go offers when the data suggests the same answer for all; classification is one card per description.
 - **Undo:** every decision records who, when and what changed, and can be changed until sign-off.
 - Figures that depend on an open decision are marked provisional (F14).
 - **Done when:** a test shows 168 questions become the expected 11 groups with VAT first; batch and undo work; the decision log shows author and time.
@@ -252,7 +261,7 @@ One component, used everywhere.
 - **Done when:** any invoice, partner or account can be reached without the mouse.
 
 ### F9. The guide
-A conversation docked beside the screens, like Claude's side panel.
+A conversation docked beside the screens, like Claude's side panel. On the review pages the conversation is the review itself (see F4) and the panel does not open there.
 - Opens after the arrival replay; collapses to a bar while the customer works in the screens.
 - Works at the level of the 11 groups, in the recommended order.
 - Decisions are made through option buttons from `decisions.json`, with the effect shown before confirming. Free text is for "why?" only.
@@ -372,3 +381,4 @@ A deterministic parser turns the sentence into a filter object, using the fields
 | 26 Nov 2026 | F4: urgency score and labels per question; payments before bookings (decision #65). |
 | 26 Nov 2026 | Reworded: the onboarding is the first touchpoint, not "the heart of the product" (decision #21). |
 | 26 Nov 2026 | Merged F2 (arrival replay), F3 (arrival overview) and F17 (onboarding) into F1, onboarding on first open (decision #20). |
+| 27 Nov 2026 | F4 and F9: the review is one conversation built with A2UI v1.0; the guide panel no longer opens on the review pages (decision #116, Q15). |

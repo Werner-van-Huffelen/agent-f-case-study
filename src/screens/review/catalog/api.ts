@@ -1,0 +1,168 @@
+// The review's catalog, A2UI v1.0: what the agent may put in a message. Each entry is a schema (this file)
+// and a React component built from the design system (`components.tsx`). The agent can't send anything
+// that isn't here, and nothing here runs code from a message.
+import { z } from 'zod';
+import { CommonSchemas } from '@a2ui/web_core/v1_0';
+import type { CombinedEffect } from '../../decisions/model';
+
+export { CATALOG_ID } from '../agent/messages';
+
+const Action = CommonSchemas.Action;
+
+/** An amount: cents and a currency, shown with `Amount`. With a target it opens its lineage. */
+const AmountShape = z.object({
+  cents: z.number().int(),
+  currency: z.string(),
+  label: z.string(),
+  target: z.object({ kind: z.string(), id: z.string() }).optional(),
+});
+
+/** What an answer does in the books: the domain's own shape, built by the agent from the data. */
+const EffectShape = z.custom<CombinedEffect>((value) => typeof value === 'object' && value !== null);
+
+const EvidenceRowShape = z.object({ label: z.string(), text: z.string().optional(), amount: AmountShape.optional() });
+
+const hierarchy = z.enum(['cta', 'primary', 'secondary', 'link-color']);
+
+export const StackApi = { name: 'Stack', schema: z.object({ children: CommonSchemas.ChildList }) };
+
+export const TextApi = {
+  name: 'Text',
+  schema: z.object({ text: CommonSchemas.DynamicString, variant: z.enum(['lead', 'body', 'muted']).optional() }),
+};
+
+export const FoldApi = {
+  name: 'Fold',
+  schema: z.object({ label: CommonSchemas.DynamicString, children: CommonSchemas.ChildList, open: z.boolean().optional() }),
+};
+
+export const ActionsApi = {
+  name: 'Actions',
+  schema: z.object({ actions: z.array(z.object({ label: z.string(), hierarchy, onPress: Action })) }),
+};
+
+export const BriefingApi = {
+  name: 'Briefing',
+  schema: z.object({
+    rows: z.array(
+      z.object({
+        key: z.string(),
+        label: z.string(),
+        tone: z.enum(['error', 'warning', 'gray']),
+        questions: z.string(),
+        amount: AmountShape.nullable(),
+        note: z.string().nullable(),
+        minutes: z.string(),
+      }),
+    ),
+    waiting: z.string().nullable(),
+    startLabel: z.string().optional(),
+    onStart: Action.optional(),
+  }),
+};
+
+export const QuestionCardApi = {
+  name: 'QuestionCard',
+  schema: z.object({
+    urgency: z.object({ key: z.string(), label: z.string(), tone: z.enum(['error', 'warning', 'gray']) }),
+    category: z.string(),
+    title: z.string(),
+    position: z.string().optional(),
+    /** The question the card is about, for the subject line (a payment, an invoice, a partner). */
+    decisionId: z.string().optional(),
+    prompt: z.string().optional(),
+    batchNote: z.string().optional(),
+    note: z.string().optional(),
+    suggestion: z.object({ sentence: z.string(), source: z.string(), rows: z.array(EvidenceRowShape) }).nullable(),
+    noSuggestion: z.string().nullable(),
+    effect: EffectShape.nullable(),
+    options: z.array(z.object({ id: z.string(), label: z.string(), suggested: z.boolean(), onPick: Action })),
+    selected: z.string().nullable(),
+    moreLabel: z.string(),
+    labels: z.object({ skip: z.string(), why: z.string(), whyAnswer: z.string(), effect: z.string(), rows: z.string() }),
+    onSkip: Action,
+    onWhy: Action,
+    onWhyAnswer: Action,
+  }),
+};
+
+export const AnswerPreviewApi = {
+  name: 'AnswerPreview',
+  schema: z.object({ lead: z.string(), effect: EffectShape, confirmLabel: z.string(), backLabel: z.string(), onConfirm: Action, onBack: Action }),
+};
+
+export const RecordPickerApi = {
+  name: 'RecordPicker',
+  schema: z.object({
+    decisionId: z.string(),
+    option: z.string(),
+    title: z.string(),
+    picked: CommonSchemas.DynamicString,
+    confirmLabel: z.string(),
+    backLabel: z.string(),
+    onConfirm: Action,
+    onBack: Action,
+  }),
+};
+
+export const ComposerApi = {
+  name: 'Composer',
+  schema: z.object({
+    kind: z.enum(['vatId', 'country', 'email']),
+    decisionId: z.string(),
+    option: z.string(),
+    prompt: z.string(),
+    effect: EffectShape,
+    value: CommonSchemas.DynamicString,
+    to: CommonSchemas.DynamicString,
+    subject: CommonSchemas.DynamicString,
+    body: CommonSchemas.DynamicString,
+    confirmLabel: z.string(),
+    backLabel: z.string(),
+    onConfirm: Action,
+    onBack: Action,
+  }),
+};
+
+export const EvidenceListApi = { name: 'EvidenceList', schema: z.object({ rows: z.array(EvidenceRowShape) }) };
+
+export const EffectCardApi = { name: 'EffectCard', schema: z.object({ title: z.string(), effect: EffectShape }) };
+
+export const AnsweredItemApi = {
+  name: 'AnsweredItem',
+  schema: z.object({ decisionIds: z.array(z.string()), onUndo: Action, onWithdraw: Action }),
+};
+
+export const BatchOfferApi = {
+  name: 'BatchOffer',
+  schema: z.object({
+    titles: z.array(z.string()),
+    count: z.number().int(),
+    countLine: z.string(),
+    answer: z.string(),
+    source: z.string(),
+    why: z.string().optional(),
+    effect: EffectShape,
+    lead: z.boolean(),
+    acceptLabel: z.string(),
+    apartLabel: z.string(),
+    onAccept: Action,
+    onApart: Action,
+  }),
+};
+
+export const APIS = [
+  StackApi,
+  TextApi,
+  FoldApi,
+  ActionsApi,
+  BriefingApi,
+  QuestionCardApi,
+  AnswerPreviewApi,
+  RecordPickerApi,
+  ComposerApi,
+  EvidenceListApi,
+  EffectCardApi,
+  AnsweredItemApi,
+  BatchOfferApi,
+] as const;
