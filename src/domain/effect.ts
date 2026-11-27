@@ -95,6 +95,7 @@ export const EFFECT_SUMMARY_KEYS = [
   'effect.possibleDuplicatePartner.keepBoth',
   'effect.missingCountry.domestic',
   'effect.missingCountry.other',
+  'effect.missingCountry.named',
   'effect.malformedVatId.enter',
   'effect.malformedVatId.askCustomer',
 ] as const;
@@ -144,6 +145,8 @@ export interface OptionEffect {
 export interface EffectChoice {
   /** The record an option needs chosen: the invoice to assign a receipt to, the credit note a refund closes. */
   recordId?: string;
+  /** A value the answer carries, such as the country typed for "Another country". */
+  value?: string;
 }
 
 export function decisionEffect(books: Books, decisionId: string, optionId: string, choice: EffectChoice = {}): OptionEffect {
@@ -404,7 +407,7 @@ const duplicatePartner: Builder = (books, decision, optionId, _choice, base) => 
   return noChange(base, optionId === 'merge' ? partners : []);
 };
 
-const missingCountry: Builder = (books, decision, optionId, _choice, base) => {
+const missingCountry: Builder = (books, decision, optionId, choice, base) => {
   const partnerId = partnerOf(books, decision);
   if (partnerId === undefined) return undefined;
   const invoices = books.invoicesByPartner.get(partnerId) ?? [];
@@ -413,6 +416,8 @@ const missingCountry: Builder = (books, decision, optionId, _choice, base) => {
   if (domesticCountries(books).has(optionId) && chargedVat) {
     return { ...noChange(base, [{ kind: 'partner', id: partnerId }]), summaryKey: 'effect.missingCountry.domestic', params: { country: optionId } };
   }
+  // Name the country when the answer carries one; otherwise say "another country".
+  if (choice.value) return { ...base, records, summaryKey: 'effect.missingCountry.named', params: { country: choice.value }, unknownKeys: ['effect.unknown.vatTreatment'] };
   return { ...base, records, summaryKey: 'effect.missingCountry.other', unknownKeys: ['effect.unknown.vatTreatment'] };
 };
 

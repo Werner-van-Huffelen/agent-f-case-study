@@ -16,6 +16,7 @@
     "effect.possibleDuplicatePartner.keepBoth": "Both records stay, so nothing changes.",
     "effect.missingCountry.domestic": "The country is set to {country}, and their invoices keep the VAT they have now.",
     "effect.missingCountry.other": "The country is set to another country. Their invoices may need booking again.",
+    "effect.missingCountry.named": "The country is set to {country}. Their invoices may need booking again.",
     "effect.malformedVatId.enter": "The VAT id you enter replaces the one we have, and is checked against the EU's VIES service.",
     "effect.malformedVatId.askCustomer": "A request goes to the {vocab.customer}. Nothing changes in your books until they answer.",
     "effect.unknown.summary": "Your data doesn't show what this answer does to your books.",

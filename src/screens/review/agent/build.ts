@@ -95,7 +95,7 @@ export function evidenceRows(ctx: AgentContext, suggestion: Suggestion): Evidenc
 /** What an answer does in the books, for every question of the unit. `value` is the record picked, where the answer points at one. */
 export function effectOf(ctx: AgentContext, decisionIds: string[], option: string, value?: string) {
   const first = decisionOf(ctx, decisionIds[0]);
-  const pick = value !== undefined && recordKindFor(first.type, option) !== null ? { recordId: value } : {};
+  const pick = value === undefined ? {} : recordKindFor(first.type, option) !== null ? { recordId: value } : { value };
   return combineEffects(decisionIds.map((id) => decisionEffect(ctx.books, id, option, pick)));
 }
 

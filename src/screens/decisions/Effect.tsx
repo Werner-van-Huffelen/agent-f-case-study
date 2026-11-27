@@ -5,6 +5,7 @@ import type { TableColumn } from '../../components';
 import { useAppData } from '../../app/AppData';
 import { useT } from '../../profile';
 import { Figure } from './Figure';
+import { useCountryName } from './country';
 import { invoiceTarget, targetOfTotal, transactionTarget } from './model';
 import type { CombinedEffect } from './model';
 
@@ -24,6 +25,7 @@ const TOTAL_LABEL_KEYS: Record<string, string> = {
  */
 export function Effect({ effect, headingLevel = 2, titleKey = 'decisions.effect.title', hideTitle = false }: { effect: CombinedEffect; headingLevel?: 2 | 3; titleKey?: string; hideTitle?: boolean }) {
   const t = useT();
+  const countryName = useCountryName();
   const { books } = useAppData();
   const headingId = useId();
   const Heading = `h${headingLevel}` as 'h2' | 'h3';
@@ -31,8 +33,10 @@ export function Effect({ effect, headingLevel = 2, titleKey = 'decisions.effect.
   const lineText = (key: string, params: Record<string, string | number>) => {
     const from = typeof params.from === 'string' ? params.from : undefined;
     const to = typeof params.to === 'string' ? params.to : undefined;
+    const country = typeof params.country === 'string' && /^[A-Z]{2}$/.test(params.country) ? countryName(params.country) : undefined;
     return t(key, {
       ...params,
+      ...(country !== undefined ? { country } : {}),
       ...(from !== undefined ? { fromName: books.accountById.get(from)?.name ?? from } : {}),
       ...(to !== undefined ? { toName: books.accountById.get(to)?.name ?? to } : {}),
     });
@@ -107,12 +111,13 @@ export function Effect({ effect, headingLevel = 2, titleKey = 'decisions.effect.
  */
 export function EffectLine({ effect }: { effect: CombinedEffect }) {
   const t = useT();
+  const countryName = useCountryName();
   const { books } = useAppData();
   if (effect.status === 'needsChoice') return null;
   const first = effect.summaries[0];
   const named = (id: unknown) => (typeof id === 'string' ? (books.accountById.get(id)?.name ?? id) : undefined);
   const sentence = first
-    ? t(first.key, { ...first.params, ...(named(first.params.from) !== undefined ? { fromName: named(first.params.from)! } : {}), ...(named(first.params.to) !== undefined ? { toName: named(first.params.to)! } : {}) })
+    ? t(first.key, { ...first.params, ...(typeof first.params.country === 'string' && /^[A-Z]{2}$/.test(first.params.country) ? { country: countryName(first.params.country) } : {}), ...(named(first.params.from) !== undefined ? { fromName: named(first.params.from)! } : {}), ...(named(first.params.to) !== undefined ? { toName: named(first.params.to)! } : {}) })
     : '';
   // The sentence already says when nothing changes; the plain line is only for an effect with no sentence.
   const extra = !sentence && effect.noChange && effect.status === 'derived' ? t('decisions.effect.noChange') : null;

@@ -377,9 +377,10 @@ function answered(ctx: AgentContext, draft: Draft, live: LiveQuestion): void {
 }
 
 /** A step that was open (a preview, a field to type in, the e-mail) is closed; the question is back at its card. */
-function closeStep(ctx: AgentContext, draft: Draft, live: LiveQuestion, key = 'review.step.dropped'): LiveQuestion {
+function closeStep(ctx: AgentContext, draft: Draft, live: LiveQuestion, key: string | null = 'review.step.dropped'): LiveQuestion {
   if (live.stage === 'card') return live;
-  draft.messages.push(updateComponents(live.surfaceId, [stack('root', ['result']), textOf('result', ctx.say(key), 'muted')]));
+  // null: the step led on to the next one (a typed value after its prompt), so it leaves no line behind.
+  draft.messages.push(updateComponents(live.surfaceId, key === null ? [stack('root', [])] : [stack('root', ['result']), textOf('result', ctx.say(key), 'muted')]));
   return { ...live, surfaceId: live.card, stage: 'card', option: null, value: null };
 }
 
@@ -419,7 +420,7 @@ function choose(ctx: AgentContext, draft: Draft, before: LiveQuestion, option: s
 function give(ctx: AgentContext, draft: Draft, before: LiveQuestion, option: string, value: string): void {
   const given = option === '' ? null : valueFor(ctx, before, option, value);
   if (given === null) return;
-  const live = closeStep(ctx, draft, before);
+  const live = closeStep(ctx, draft, before, null);
   const surfaceId = add(draft, [stack('root', ['lead', 'step']), lead(ctx, 'review.lead.choose'), previewStep(ctx, unitOf(live), option, given)]);
   draft.memory = { ...draft.memory, live: { ...live, surfaceId, stage: 'preview', option, value: given.value } };
   draft.live = surfaceId;

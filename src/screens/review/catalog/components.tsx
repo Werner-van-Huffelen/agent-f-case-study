@@ -264,8 +264,9 @@ export const Records = createComponentImplementation(RecordsApi, ({ props }) => 
 export const AnswerPreview = createComponentImplementation(AnswerPreviewApi, ({ props }) => {
   const live = useIsLive();
   return (
-    <section className="ds-review__step">
-      <p className="ds-review__text ds-review__text--strong">{props.lead}</p>
+    <section className="ds-review__step" aria-label={props.lead}>
+      {/* One title, the effect as plain sentences, what the data doesn't show as a quiet note (decision 127). */}
+      <h3 className="ds-review__card-title">{props.lead}</h3>
       <Effect effect={props.effect} hideTitle />
       {live && (
         <div className="ds-review__actions">
