@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { App } from '../../../src/app/App';
-import { resetQuickCheck } from '../../../src/screens/home/answers';
 import { resetGuideSessions } from '../../../src/screens/guide/session';
 import { groupDecisions } from '../../../src/domain';
 import type { DecisionGroup } from '../../../src/domain';
@@ -18,7 +17,6 @@ const profile = loadProfile('nordlicht');
 const customers = ['nordlicht', 'example-saas'];
 
 beforeEach(() => {
-  resetQuickCheck();
   resetGuideSessions();
 });
 afterEach(cleanup);

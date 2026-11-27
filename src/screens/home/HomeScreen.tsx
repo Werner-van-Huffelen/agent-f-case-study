@@ -117,7 +117,7 @@ function FullHome() {
             currency={currency}
             locale={locale}
             state={openCounts.total > 0 ? 'provisional' : 'final'}
-            stateLabel={openCounts.total > 0 ? t(openCounts.total === 1 ? 'home.figure.receivables.provisional.one' : 'home.figure.receivables.provisional', { count: openCounts.total }) : undefined}
+            stateLabel={openCounts.total > 0 ? t('home.figure.receivables.provisional') : undefined}
             onOpen={trace('openReceivables')}
           />
         </li>

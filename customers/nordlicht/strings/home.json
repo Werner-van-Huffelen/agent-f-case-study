@@ -2,8 +2,7 @@
   "en": {
     "home.figures.label": "What arrived",
     "home.figure.receivables": "Open receivables",
-    "home.figure.receivables.provisional": "Provisional while {count} questions are open",
-    "home.figure.receivables.provisional.one": "Provisional while one question is open",
+    "home.figure.receivables.provisional": "Provisional",
     "home.figure.creditNotes": "Open credit notes",
     "home.figure.payables": "Open payables",
     "home.figure.balance": "Books balance",

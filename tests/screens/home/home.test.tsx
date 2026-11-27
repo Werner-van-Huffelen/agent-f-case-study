@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../../src/app/App';
-import { resetQuickCheck } from '../../../src/screens/home/answers';
 import { formatMoney, toCents } from '../../../src/data/money';
 import { findWhileChecking, groupDecisions } from '../../../src/domain';
 import { resolvePriorityRules, loadProfile } from '../../../src/profile';
@@ -16,7 +15,6 @@ const normal = (text: string) => text.replace(/\s/g, ' ');
 
 beforeEach(() => {
   window.history.replaceState(null, '', '#/home');
-  resetQuickCheck();
 });
 afterEach(cleanup);
 
@@ -123,7 +121,9 @@ describe('the home screen: the quick check', () => {
 
   it('opens the people and the language on Change, and records a correction as a finding for the tax advisor', async () => {
     const b = await books();
-    await renderHome('finance_lead');
+    const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1] });
+    render(<App load={loadBooksOnce} storage={storage} />);
+    await screen.findByRole('heading', { level: 1, name: 'Your books' });
     const card = screen.getByRole('region', { name: 'Is this you?' });
     fireEvent.click(within(card).getByRole('button', { name: 'Change' }));
     for (const user of b.summary.customer.users) expect(card.textContent).toContain(user.name);
@@ -135,9 +135,29 @@ describe('the home screen: the quick check', () => {
     expect(findings.getByText(/We work in German/)).toBeTruthy();
     cleanup();
 
-    await renderHome('tax_advisor');
+    // The advisor opens the same saved state, so the correction survived the "reload".
+    const key = Object.keys(storage.data)[0];
+    storage.data[key] = JSON.stringify({ ...JSON.parse(storage.data[key]), role: 'tax_advisor' });
+    render(<App load={loadBooksOnce} storage={storage} />);
+    await screen.findByRole('heading', { level: 1, name: 'Your books' });
     const advisorFindings = within(screen.getByRole('region', { name: 'Found while checking' }));
     expect(advisorFindings.getByText(/We work in German/)).toBeTruthy();
+  });
+});
+
+describe('the home screen: the quick check answers are kept', () => {
+  it('keeps a confirmation after a reload', async () => {
+    await renderHome('finance_lead', { quickCheck: { company: { status: 'confirmed' } } });
+    expect(within(screen.getByRole('region', { name: 'Is this you?' })).getByText('Confirmed')).toBeTruthy();
+  });
+
+  it('opens the form on Change with the saved note, and keeps the answer if the person cancels', async () => {
+    await renderHome('finance_lead', { quickCheck: { company: { status: 'corrected', note: 'We work in German', by: 'finance_lead' } } });
+    const card = screen.getByRole('region', { name: 'Is this you?' });
+    fireEvent.click(within(card).getByRole('button', { name: 'Change' }));
+    expect((within(card).getByLabelText('What is different?') as HTMLInputElement).value).toBe('We work in German');
+    fireEvent.click(within(card).getByRole('button', { name: 'Cancel' }));
+    expect(within(card).getByText(/We work in German/)).toBeTruthy();
   });
 });
 
@@ -189,7 +209,7 @@ describe('the home screen: open receivables', () => {
 
   it('marks the open receivables provisional while questions are open, as the hand-over does', async () => {
     await renderHome('finance_lead');
-    expect(receivablesCard().getAttribute('aria-label') ?? receivablesCard().textContent).toMatch(/Provisional while \d+ questions are open/);
+    expect(receivablesCard().getAttribute('aria-label') ?? receivablesCard().textContent).toMatch(/Provisional/);
   });
 
   it('shows them as final when no question is open', async () => {
