@@ -10,16 +10,23 @@
 
 /* The next step: the one thing to do, and the one button that does it. */
 .ds-home__next {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  /* The text on the left, the button beside it on the right (decision 138); it wraps under on a narrow screen. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 24px;
+  row-gap: 8px;
   padding: 24px;
   border: 1px solid var(--ds-neutral-200);
   border-radius: 16px;
-  background-color: var(--ds-surface);
+  background-color: var(--ds-content);
 }
-.ds-home__next .ds-home__actions { margin-top: 8px; }
+.ds-home__next > * { grid-column: 1; }
+.ds-home__next > .ds-home__actions { grid-column: 2; grid-row: 1 / span 3; justify-self: end; }
+@media (max-width: 640px) {
+  .ds-home__next { grid-template-columns: minmax(0, 1fr); }
+  .ds-home__next > .ds-home__actions { grid-column: 1; grid-row: auto; justify-self: start; }
+}
 
 .ds-home__figures {
   display: grid;
