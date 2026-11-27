@@ -30,14 +30,16 @@ export type GuideAction =
   | { type: 'go'; view: GuideView; groupId?: string }
   | { type: 'lineage'; target: GuideLineageTarget }
   /** Pick an answer: the guide shows its effect first and asks to confirm. */
-  | { type: 'choose'; groupId: string; option: string }
+  | { type: 'choose'; groupId: string; option: string; value?: string }
   /** The same store action the screens use. */
-  | { type: 'decide'; groupId: string; decisionIds: string[]; option: string }
+  | { type: 'decide'; groupId: string; decisionIds: string[]; option: string; value?: string }
   | { type: 'undo'; decisionIds: string[] }
   /** Go back from the effect to the options. */
   | { type: 'cancel' }
   /** The answer needs a typed value or a message: go to the group and open the composer there. */
   | { type: 'compose'; groupId: string; option: string }
+  /** An outside lookup (a VAT id on the company's website or in VIES): designed, not run. The guide says so. */
+  | { type: 'lookup'; groupId: string }
   /** Leave a group for later. */
   | { type: 'skip'; groupId: string }
   /** Bring the groups left for later back. */
@@ -123,7 +125,7 @@ export interface GuideInput {
   /** Groups the person left for later. */
   skipped: readonly string[];
   /** An answer picked and waiting to be confirmed. */
-  pending: { groupId: string; option: string } | null;
+  pending: { groupId: string; option: string; value?: string } | null;
 }
 
 /** The words that tell a free-text question's meaning, in the customer's language (`guide.keywords.*`). */
