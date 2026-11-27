@@ -164,7 +164,9 @@ export function HandoverScreen() {
             name: signedBy,
             role: signedRole,
             date: dateFormat.format(new Date(signedOff.at)),
-          })}
+          })}{' '}
+          {/* Ready for the VAT return only when nothing is open; otherwise say what stays provisional (decision 126). */}
+          {counts.total === 0 ? t('handover.signoff.done.ready') : counted('handover.signoff.done.open', counts.total)}
           {invitedRoles.length > 0 && (
             <>
               {' '}
@@ -204,7 +206,7 @@ export function HandoverScreen() {
 
       <Disclosure label={t('handover.summary.heading')}>
         <div className="ds-handover__summary">
-          <p className="ds-handover__line">{t('handover.summary.endState')}</p>
+          <p className="ds-handover__line">{t(counts.total === 0 ? 'handover.summary.endState' : 'handover.summary.endStateOpen')}</p>
           <div className="ds-handover__figure">
             <Amount
               cents={books.openItems.receivables}

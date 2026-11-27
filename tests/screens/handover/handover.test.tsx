@@ -191,8 +191,14 @@ describe('the summary', () => {
     expect((screen.getByRole('button', { name: 'Sign off the books' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('ends on "ready for the first VAT return", not "import done"', async () => {
+  it('says the figures stay provisional while questions are open, never "ready for the first VAT return" (decision 126)', async () => {
     await renderHandover(saved('finance_lead'));
+    expect(screen.getByText(/stay provisional after you sign off/)).toBeTruthy();
+    expect(screen.queryByText(/ready for the first VAT return/)).toBeNull();
+  });
+
+  it('ends on "ready for the first VAT return" once every question is answered', async () => {
+    await renderHandover(saved('finance_lead', { decisions: await answers(() => false) }));
     expect(screen.getByText(/the books are ready for the first VAT return and the first month-end close/)).toBeTruthy();
   });
 });
