@@ -135,7 +135,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
 
 ## Rest of wave 3 (Werner 27 Nov: "continue the queue from wave 3" after Q15)
 
-- [ ] Q16 · Books screens (F6): Invoices, Bank, Accounts, Customers, Suppliers, VAT replace the placeholders (after Q15)
+- [ ] Q16 · Books screens (F6): Invoices, Bank, Accounts, Customers, Suppliers, VAT replace the placeholders (started early with Q15, #117)
   - Tables with filters, a count and a total; every amount an `Amount` that opens lineage; "no payment found yet", never "overdue"; totals per view match `summary.json` (tests).
   - Masking (F12) and role lenses (F11): no bank or contact details for the tax advisor; the managing director sees totals.
   - States (F14): loading, empty, provisional, failed.
