@@ -154,6 +154,6 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Then Werner's review: copy, patterns, every screen.
 
 ## Loose ends from the wave 3 walkthrough
-- [ ] Q19 · Small clean-ups: review nits 10, 12, 14; the flaky accounts and partners tests (time out under parallel load); the review briefing keeps its first count ("168") while the header shows the live one ("166"), which reads as a mismatch.
+- [ ] Q19 · Small clean-ups: the parser keeps "and" in a partner name ("Weber Systeme and") and offers suppliers as candidates for a name on sales invoices (only customers fit); review nits 10, 12, 14; the flaky accounts and partners tests (time out under parallel load); the review briefing keeps its first count ("168") while the header shows the live one ("166"), which reads as a mismatch.
 - [x] Q20 · Answers above the chatbox, context in the card (Werner 27 Nov, #121)
 
