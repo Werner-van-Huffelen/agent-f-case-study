@@ -132,3 +132,22 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Answered items stay readable in the thread with Undo (Q14). After the last question the agent leads to the hand-over.
   - No guide panel on the review pages. The tax advisor keeps the read-only record.
 
+
+## Rest of wave 3 (Werner 27 Nov: "continue the queue from wave 3" after Q15)
+
+- [ ] Q16 · Books screens (F6): Invoices, Bank, Accounts, Customers, Suppliers, VAT replace the placeholders (after Q15)
+  - Tables with filters, a count and a total; every amount an `Amount` that opens lineage; "no payment found yet", never "overdue"; totals per view match `summary.json` (tests).
+  - Masking (F12) and role lenses (F11): no bank or contact details for the tax advisor; the managing director sees totals.
+  - States (F14): loading, empty, provisional, failed.
+  - Invoices is step 4's screen: the open receivables open down to their rows. The arrival overview's counts and the home figure cards link here.
+  - Owns `src/screens/{books,bank,accounts,customers,suppliers,vat}/`; runs in parallel with Q17.
+- [ ] Q17 · Ask for your own view (F18, the A7 Views agent) (after Q15, with Q16)
+  - A deterministic parser from sentence to filter object (EN and DE, profile words), at least 20 phrasings tested; filters shown and editable; unknown words named, never dropped; a name that fits two partners asks which one.
+  - The result is a table with count and total (Amounts), matching a recompute; saved views under "My views" in the sidebar, surviving a reload; permissions as F12.
+  - Ask in the command palette (⌘K) and in the review thread's composer (Q15).
+  - Owns `src/domain/views/`, `src/screens/views/`.
+- [ ] Q18 · Wave 3 gate (after Q16 and Q17)
+  - Opus reviewer on the diff since 8875773 (Q15, Q16, Q17).
+  - Verifier (Haiku) in the browser: every screen with the keyboard, under reduced motion, in each role.
+  - Export the wave's transcripts to `docs/agents/transcripts/`.
+  - Then Werner's review: copy, patterns, every screen.
