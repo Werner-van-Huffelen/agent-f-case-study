@@ -314,10 +314,10 @@ describe('the answers above the chatbox', () => {
     const group = groupOfKind('missingCountry');
     const r = open(ctx(), emptyMemory(group.id));
     const buttons = buttonsOn(r.messages);
-    expect(buttons.map((b) => b.label)).toEqual(['Germany', 'Another country', say('review.ask.skip')]);
-    expect(buttons.map((b) => b.hierarchy)).toEqual(['cta', 'secondary', 'secondary']);
+    expect(buttons.map((b) => b.label)).toEqual(['Germany', 'Another country', say('review.answer.contact', { partner: partnerNameOf(group) }), say('review.ask.skip')]);
+    expect(buttons.map((b) => b.hierarchy)).toEqual(['cta', 'secondary', 'secondary', 'secondary']);
     expect(buttons.filter((b) => b.focus).map((b) => b.label)).toEqual(['Germany']);
-    expect(buttons.map((b) => b.onPress.event.name)).toEqual(['answer', 'choose', 'skip']);
+    expect(buttons.map((b) => b.onPress.event.name)).toEqual(['answer', 'choose', 'choose', 'skip']);
     expect(r.focus).toBe('dock');
   });
 

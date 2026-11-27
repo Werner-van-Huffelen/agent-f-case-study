@@ -390,7 +390,7 @@ function choose(ctx: AgentContext, draft: Draft, before: LiveQuestion, option: s
   const step = stepFor(ctx, unit, option);
   if (step.kind === 'composer' && step.input === 'email') {
     const { component, data } = composerStep(ctx, unit, option);
-    const surfaceId = add(draft, [stack('root', ['lead', 'step']), lead(ctx, 'review.lead.choose'), component], data);
+    const surfaceId = add(draft, [stack('root', ['lead', 'step']), lead(ctx, 'review.lead.mail'), component], data);
     draft.memory = { ...draft.memory, live: { ...live, surfaceId, stage: 'composer', option, value: null } };
     draft.live = surfaceId;
     draft.focus = 'turn';

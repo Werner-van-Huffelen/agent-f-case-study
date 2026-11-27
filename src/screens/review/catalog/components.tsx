@@ -357,7 +357,7 @@ export const Composer = createComponentImplementation(ComposerApi, ({ props }) =
           }}
         />
       )}
-      <EffectBlock effect={props.effect} />
+      {props.effect && <EffectBlock effect={props.effect} />}
       {live && (
         <div className="ds-review__actions">
           <Button hierarchy="cta" disabled={!valid} onClick={confirm}>

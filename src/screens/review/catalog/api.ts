@@ -129,7 +129,7 @@ export const ComposerApi = {
     decisionId: z.string(),
     option: z.string(),
     prompt: z.string(),
-    effect: EffectShape,
+    effect: EffectShape.optional(),
     value: CommonSchemas.DynamicString,
     to: CommonSchemas.DynamicString,
     subject: CommonSchemas.DynamicString,

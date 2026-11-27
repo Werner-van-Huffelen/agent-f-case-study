@@ -99,6 +99,29 @@ export function effectOf(ctx: AgentContext, decisionIds: string[], option: strin
   return combineEffects(decisionIds.map((id) => decisionEffect(ctx.books, id, option, pick)));
 }
 
+// ---- asking the customer -----------------------------------------------------------------------------------------
+
+/** The pseudo-option of "Contact <partner>" where the engine has no option for it: it never becomes a decision. */
+export const CONTACT = 'contact';
+
+/** The e-mail template a question type has, or null where there is nothing sensible to ask. */
+export function contactKind(decisionType: string): 'country' | 'receipt' | 'refund' | 'overpayment' | 'duplicate' | null {
+  switch (decisionType) {
+    case 'missing_country':
+      return 'country';
+    case 'unmatched_receipt':
+      return 'receipt';
+    case 'unexplained_refund':
+      return 'refund';
+    case 'overpayment':
+      return 'overpayment';
+    case 'possible_duplicate_partner':
+      return 'duplicate';
+    default:
+      return null;
+  }
+}
+
 // ---- the options of a question --------------------------------------------------------------------------------------
 
 export type Step = { kind: 'preview' } | { kind: 'picker'; record: 'invoice' | 'credit_note' } | { kind: 'composer'; input: 'vatId' | 'country' | 'email' };
@@ -106,6 +129,7 @@ export type Step = { kind: 'preview' } | { kind: 'picker'; record: 'invoice' | '
 /** What choosing an option needs before it can be confirmed: a look at the effect, a record picked, or something typed. */
 export function stepFor(ctx: AgentContext, unit: Pick<Unit, 'decisionIds'>, option: string): Step {
   const first = decisionOf(ctx, unit.decisionIds[0]);
+  if (option === CONTACT && unit.decisionIds.length === 1 && contactKind(first.type) !== null) return { kind: 'composer', input: 'email' };
   const single = unit.decisionIds.length === 1;
   const input = optionInput(first.type, option);
   if (input !== null && single) return { kind: 'composer', input: input.kind };
@@ -187,6 +211,11 @@ export function answerButtons(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'd
   const suggested = suggestion !== null && offered.some((o) => o.id === suggestion.option) ? suggestion : null;
   const partnerId = partnerOf(ctx.books, decisionOf(ctx, unit.decisionIds[0]));
   const partner = partnerId ? ctx.books.partnerById.get(partnerId)?.name : undefined;
+  const first = decisionOf(ctx, unit.decisionIds[0]);
+  const extra =
+    unit.decisionIds.length === 1 && partner && contactKind(first.type) !== null && !offered.some((o) => o.id === 'ask_customer')
+      ? [{ id: CONTACT, label: say('review.answer.contact', { partner }), aliases: [], suggested: false }]
+      : [];
   const named = (id: string, label: string) => (id === 'ask_customer' && partner ? say('review.answer.contact', { partner }) : label);
   return [
     ...(suggested
@@ -203,6 +232,7 @@ export function answerButtons(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'd
     ...offered
       .filter((o) => !(suggested && suggested.value === undefined && o.id === suggested.option))
       .map((o) => ({ id: o.id, label: named(o.id, o.label), aliases: named(o.id, o.label) === o.label ? [] : [o.label], suggested: false })),
+    ...extra,
   ];
 }
 
@@ -270,11 +300,13 @@ export function composerStep(ctx: AgentContext, unit: Unit, option: string): { c
   const partnerName = partner?.name ?? '';
   const invoiceIds = (partnerId ? (books.invoicesByPartner.get(partnerId) ?? []) : []).map((i) => i.id);
   const listed = mailInvoices(invoiceIds);
+  const kind = option === CONTACT ? contactKind(decision.type) : null;
+  const replyDate = new Intl.DateTimeFormat(ctx.wordsLocale ?? ctx.locale, { dateStyle: 'long' }).format(replyBy(ctx.now));
   const data: Record<string, unknown> = {
     value: '',
     to: ctx.canSeeContactDetails ? (partner?.email ?? '') : '',
-    subject: say('guide.mail.malformedVatId.subject', { company: ctx.company }),
-    body: say('guide.mail.malformedVatId.body', {
+    subject: kind ? say(`review.mail.${kind}.subject`, { company: ctx.company, partner: partnerName }) : say('guide.mail.malformedVatId.subject', { company: ctx.company }),
+    body: kind ? say(`review.mail.${kind}.body`, { company: ctx.company, partner: partnerName, replyBy: replyDate }) : say('guide.mail.malformedVatId.body', {
       company: ctx.company,
       partner: partnerName,
       vatId: partner?.vat_id || say('books.unknown'),
@@ -291,7 +323,7 @@ export function composerStep(ctx: AgentContext, unit: Unit, option: string): { c
       decisionId: unit.decisionIds[0],
       option,
       prompt: say('guide.overlay.email.prompt', { partner: partnerName }),
-      effect: effectOf(ctx, unit.decisionIds, option),
+      ...(option === CONTACT ? {} : { effect: effectOf(ctx, unit.decisionIds, option) }),
       value: bound('/value'),
       to: bound('/to'),
       subject: bound('/subject'),

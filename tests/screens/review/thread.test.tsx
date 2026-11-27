@@ -166,8 +166,8 @@ describe('one question at a time', () => {
     await screen.findByRole('article', { name: titleOf(group) });
     const dock = await answers();
     const buttons = dock.getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual(['Germany', 'Another country', copy('review.ask.skip')]);
-    expect(buttons.map((b) => b.className.match(/ds-btn--(cta|secondary)/)?.[1])).toEqual(['cta', 'secondary', 'secondary']);
+    expect(buttons.map((b) => b.textContent)).toEqual(['Germany', 'Another country', expect.stringMatching(/^Contact /), copy('review.ask.skip')]);
+    expect(buttons.map((b) => b.className.match(/ds-btn--(cta|secondary)/)?.[1])).toEqual(['cta', 'secondary', 'secondary', 'secondary']);
     expect(document.querySelectorAll('.ds-btn--cta')).toHaveLength(1);
     // The questions about this step sit under the chatbox.
     const chips = within(screen.getByRole('list', { name: copy('review.ask.chips') })).getAllByRole('button');
@@ -330,5 +330,29 @@ describe('another answer shows its effect first', () => {
     expect(saved(storage).decisions).toEqual({});
     fireEvent.click(screen.getByRole('button', { name: copy('review.preview.confirm', { count: 1 }) }));
     await waitFor(() => expect(saved(storage).decisions[group.decisionIds[0]]).toMatchObject({ option: 'book_other' }));
+  });
+});
+
+describe('contact the customer where the engine has no such option', () => {
+  it('is offered on the country question, sends the simulated e-mail, marks the question as waiting with no decision, and can be withdrawn', async () => {
+    const group = byKind('missingCountry');
+    const id = group.decisionIds[0];
+    const partner = books.partnerById.get(books.decisionById.get(id)!.references.find((r) => r.partner)!.partner!)!;
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const { storage } = renderDecisions({ hash: groupHash(group.id) });
+    await screen.findByRole('article', { name: titleOf(group) });
+    await answer(copy('review.answer.contact', { partner: partner.name }));
+    await screen.findByLabelText(copy('guide.overlay.mail.subject'));
+    fireEvent.click(screen.getByRole('button', { name: copy('guide.overlay.mail.send') }));
+    await waitFor(() => expect(saved(storage).waiting[id]).toMatchObject({ groupId: group.id }));
+    expect(saved(storage).decisions[id]).toBeUndefined();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    // The address is masked in the waiting row, and Withdraw puts the question back.
+    expect(document.body.textContent).not.toContain(partner.email);
+    fireEvent.click(await screen.findByRole('button', { name: copy('decisions.waiting.withdraw') }));
+    await waitFor(() => expect(saved(storage).waiting[id]).toBeUndefined());
+    expect(saved(storage).decisions).toEqual({});
+    vi.unstubAllGlobals();
   });
 });

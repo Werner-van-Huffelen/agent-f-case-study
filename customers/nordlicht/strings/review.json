@@ -28,6 +28,7 @@
     "review.lead.next": "Next question.",
     "review.lead.again": "Back to the question.",
     "review.lead.choose": "Check what changes, then confirm.",
+    "review.lead.mail": "Here is the e-mail. Change it if you like, then send it.",
     "review.lead.undone": "Undone. Here is the question again.",
     "review.lead.withdrawn": "Withdrawn. Here is the question again.",
     "review.card.position": "Question {n} of {total}",
@@ -110,6 +111,16 @@
     "review.reply.answered": "This is what you answered so far.",
     "review.reply.nothingAnswered": "You haven't answered anything yet.",
     "review.reply.notCountry": "“{text}” isn't a country I know. Try the name or the two-letter code.",
-    "review.reply.notRecord": "“{text}” isn't one of the options. Pick one from the list."
+    "review.reply.notRecord": "“{text}” isn't one of the options. Pick one from the list.",
+    "review.mail.country.subject": "Which country is {partner} in?",
+    "review.mail.country.body": "Hello,\n\nWe are moving the books of {company} to a new system. We don't know which country {partner} is in, and the country decides the VAT on the invoices we sent.\n\nCould you tell us the country by {replyBy}?\n\nThank you,\n{company}",
+    "review.mail.receipt.subject": "A payment we can't match",
+    "review.mail.receipt.body": "Hello,\n\nWe are moving the books of {company} to a new system. We received a payment that we can't match to an invoice, and it may be from {partner}.\n\nCould you tell us which invoice it is for by {replyBy}?\n\nThank you,\n{company}",
+    "review.mail.refund.subject": "A refund we can't match",
+    "review.mail.refund.body": "Hello,\n\nWe are moving the books of {company} to a new system. We sent a refund that we can't match to a credit note, and it may be for {partner}.\n\nCould you tell us which credit note it belongs to by {replyBy}?\n\nThank you,\n{company}",
+    "review.mail.overpayment.subject": "Your payment was higher than the invoice",
+    "review.mail.overpayment.body": "Hello,\n\nWe are moving the books of {company} to a new system. {partner} paid more than the invoice came to.\n\nWould you like us to keep the extra as credit for your next invoice, or to refund it? Please let us know by {replyBy}.\n\nThank you,\n{company}",
+    "review.mail.duplicate.subject": "Is this the same company?",
+    "review.mail.duplicate.body": "Hello,\n\nWe are moving the books of {company} to a new system. We have two records for {partner}, with the same name, VAT id and bank account.\n\nCould you confirm that they are the same company by {replyBy}?\n\nThank you,\n{company}"
   }
 }
