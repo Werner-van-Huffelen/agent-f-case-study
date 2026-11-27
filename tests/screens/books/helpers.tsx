@@ -1,13 +1,8 @@
-import { configure, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { App } from '../../../src/app/App';
 import { formatMoney } from '../../../src/data/money';
 import { loadProfile } from '../../../src/profile';
 import { loadBooksOnce, savedAs } from '../../app/helpers';
-
-// Mounting the whole app on the real books is real work (0.1 to 0.5 s alone, and a test file may mount it a
-// dozen times). Testing Library waits 1 s by default, only twice what a quiet machine needs, so under parallel
-// load the wait ran out before the screen did. The waits end as soon as the screen is there; this is only the ceiling.
-configure({ asyncUtilTimeout: 10000 });
 
 export const NORDLICHT = 'nordlicht';
 export const profile = loadProfile(NORDLICHT);
@@ -27,6 +22,10 @@ export async function openScreen(hash: string, role: string, title: string, extr
   const storage = savedAs(customer, { role, completed: [0, 1, 2, 3], step: 3, ...extra });
   render(<App load={loadBooksOnce} storage={storage} />);
   await screen.findByRole('heading', { level: 1, name: title });
+  // The books arrive outside any act(), so React commits the screen but may still hold its effects back (under load it
+  // yields after the render). Until they run, the screen isn't subscribed to the filter stores: a click or a typed search
+  // then changes the store with nobody listening, and the table keeps showing the unfiltered rows. Let them run first.
+  await act(async () => {});
   return storage;
 }
 
