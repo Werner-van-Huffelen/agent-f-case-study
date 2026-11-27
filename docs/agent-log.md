@@ -186,3 +186,21 @@ Template for each run:
 **Got wrong / left:** the sidebar labels wrapped and spilled over the content card while the rail widened (the agent flagged it). I fixed it: the expanded content fades in after the width settles. Segmented controls, filter/sort and the row menu from reference 2 weren't built; no screen needs them yet.
 **Caught by:** the agent's own report, then my check in the browser mid-animation.
 **Checks:** 577 unit tests, `npm run check` clean, 2 e2e journeys pass.
+
+## Run 30 · Q12 three bugs from the e2e test · Sonnet · main checkout · 27 Nov
+
+**Did:** Escape on the lineage closes the guide too; no "Finance lead (Finance lead)" at sign-off; the radio input covers its card so the radio itself takes the click. Each with a test that fails without the fix.
+**Got wrong / left:** reversed an earlier behaviour (guide back floating) without asking; it said so, and I logged it (#113).
+**Checks:** 580 unit tests, check clean, 2 e2e pass.
+
+## Run 31 · Q4 Your books are in · Sonnet · worktree · 27 Nov
+
+**Did:** step 1 ends in a summary: what needs you (2 / 140 / 26, plus 4 found), what came over, on the way, the balance as lineage amounts; the replay behind "How it got here"; header CTA "Start with the 2 that need you".
+**Got wrong / left:** the e2e journey still clicked the old Continue; I rewrote that part on merge. `guide.option.watchArrival` still has the old name (guide agent's file). The invoice counts open the Books placeholder.
+**Checks:** 584 unit tests, check clean, 2 e2e pass, browser look at 1440.
+
+## Run 32 · Q2 Opus review of wave 3 · Opus · read-only · 27 Nov
+
+**Did:** 4 must-fix, 10 should-fix, 9 nits in `docs/agents/reviews/wave3.md`.
+**Caught:** a real partner name typed into a test (in history since f51b844); confirm without the required pick on the unmatched receipts (same class as C15); IBANs and e-mails not masked (F12); invisible focus in the role switcher. Triage in #114.
+
