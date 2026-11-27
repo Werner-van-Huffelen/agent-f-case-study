@@ -10,7 +10,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "tsc --noEmit && node scripts/check.mjs && node scripts/make-theme.mjs --check",
-    "new-customer": "node scripts/new-customer.mjs"
+    "new-customer": "node scripts/new-customer.mjs",
+    "export-transcripts": "node scripts/export-transcripts.mjs"
   },
   "dependencies": {
     "@a2ui/react": "^0.16.1",
