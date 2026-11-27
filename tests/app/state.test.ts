@@ -10,7 +10,7 @@ const AT = '2026-11-26T10:00:00.000Z';
 
 describe('the app state', () => {
   it('starts with no role, no progress and nothing decided', () => {
-    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, guideOpen: false, sidebarCollapsed: false, sidebarGuideChoice: null, signedOff: null });
+    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, sidebarGuideChoice: null, signedOff: null });
   });
 
   it('stores the role', () => {
@@ -107,6 +107,7 @@ describe('saving and resuming', () => {
       step: 0,
       completed: [1],
       decisions: { d2: { option: 'a', by: 'owner', at: AT } },
+      waiting: {},
       guideOpen: false,
       sidebarCollapsed: false,
       sidebarGuideChoice: null,

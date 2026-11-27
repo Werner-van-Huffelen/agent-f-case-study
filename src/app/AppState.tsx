@@ -13,7 +13,11 @@ export interface AppActions {
   /** Marks a step done. Completing the arrival (step 1) opens the guide. */
   completeStep: (step: number) => void;
   /** Records one answer for one or more decisions (one answer for a whole group). Does nothing without `canDecide`, or after sign-off. */
-  decide: (decisionIds: string[], option: string, groupId?: string) => void;
+  decide: (decisionIds: string[], option: string, groupId?: string, value?: string) => void;
+  /** Records that the customer was asked by e-mail (simulated: nothing is sent). The questions stay open. */
+  askCustomer: (decisionIds: string[], draft: { to: string; subject: string; body: string }, groupId?: string) => void;
+  /** Takes the "asked the customer" state back. */
+  withdrawAsk: (decisionIds: string[]) => void;
   /** Takes answers back. Does nothing without `canDecide`, or after sign-off. */
   undo: (decisionIds: string[]) => void;
   setGuideOpen: (open: boolean) => void;
@@ -65,8 +69,14 @@ export function AppStateProvider({ storage, now = () => new Date(), children }: 
       selectRole: (role) => dispatch({ type: 'selectRole', role }),
       reachStep: (step) => dispatch({ type: 'reach', step }),
       completeStep: (step) => dispatch({ type: 'completeStep', step }),
-      decide: (decisionIds, option, groupId) => {
-        if (live.current.permissions.canDecide) dispatch({ type: 'decide', decisionIds, option, groupId, at: live.current.now().toISOString() });
+      decide: (decisionIds, option, groupId, value) => {
+        if (live.current.permissions.canDecide) dispatch({ type: 'decide', decisionIds, option, groupId, value, at: live.current.now().toISOString() });
+      },
+      askCustomer: (decisionIds, draft, groupId) => {
+        if (live.current.permissions.canDecide) dispatch({ type: 'ask', decisionIds, groupId, ...draft, at: live.current.now().toISOString() });
+      },
+      withdrawAsk: (decisionIds) => {
+        if (live.current.permissions.canDecide) dispatch({ type: 'unask', decisionIds });
       },
       undo: (decisionIds) => {
         if (live.current.permissions.canDecide) dispatch({ type: 'undo', decisionIds });

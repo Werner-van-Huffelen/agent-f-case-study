@@ -14,6 +14,19 @@ export interface DecisionRecord {
   at: string;
   /** The group it was answered through, when one answer was applied to a group. */
   groupId?: string;
+  /** What was typed for an option that needs a value (a VAT id, a country). */
+  value?: string;
+}
+
+/** The customer was asked (simulated: nothing is sent); the question stays open until the reply comes. */
+export interface WaitingRecord {
+  by: string;
+  /** ISO time the e-mail was "sent". */
+  at: string;
+  to: string;
+  subject: string;
+  body: string;
+  groupId?: string;
 }
 
 export interface SignOffRecord {
@@ -30,6 +43,8 @@ export interface AppState {
   completed: number[];
   /** Decision id to the answer. Undoable until sign-off. */
   decisions: Record<string, DecisionRecord>;
+  /** Decision id to the e-mail the customer was asked with. These questions are still open. */
+  waiting: Record<string, WaitingRecord>;
   guideOpen: boolean;
   /** The customer's own choice: the sidebar is collapsed to its icon rail. */
   sidebarCollapsed: boolean;
@@ -47,6 +62,7 @@ export const initialState = (): AppState => ({
   step: 0,
   completed: [],
   decisions: {},
+  waiting: {},
   guideOpen: false,
   sidebarCollapsed: false,
   sidebarGuideChoice: null,
@@ -57,7 +73,9 @@ export type AppAction =
   | { type: 'selectRole'; role: string }
   | { type: 'reach'; step: number }
   | { type: 'completeStep'; step: number }
-  | { type: 'decide'; decisionIds: string[]; option: string; at: string; groupId?: string }
+  | { type: 'decide'; decisionIds: string[]; option: string; at: string; groupId?: string; value?: string }
+  | { type: 'ask'; decisionIds: string[]; at: string; to: string; subject: string; body: string; groupId?: string }
+  | { type: 'unask'; decisionIds: string[] }
   | { type: 'undo'; decisionIds: string[] }
   | { type: 'setGuideOpen'; open: boolean }
   | { type: 'toggleSidebar'; /** True while the guide is open in a narrow window, where the sidebar collapses by itself. */ autoCollapsed: boolean }
@@ -90,10 +108,34 @@ export function reducer(state: AppState, action: AppAction): AppState {
       // Nothing changes after sign-off, and nobody decides without a role.
       if (state.signedOff || state.role === null || action.decisionIds.length === 0) return state;
       const decisions = { ...state.decisions };
+      const waiting = { ...state.waiting };
       for (const id of action.decisionIds) {
-        decisions[id] = { option: action.option, by: state.role, at: action.at, ...(action.groupId ? { groupId: action.groupId } : {}) };
+        decisions[id] = {
+          option: action.option,
+          by: state.role,
+          at: action.at,
+          ...(action.groupId ? { groupId: action.groupId } : {}),
+          ...(action.value !== undefined ? { value: action.value } : {}),
+        };
+        delete waiting[id];
       }
-      return { ...state, decisions };
+      return { ...state, decisions, waiting };
+    }
+
+    case 'ask': {
+      if (state.signedOff || state.role === null || action.decisionIds.length === 0) return state;
+      const waiting = { ...state.waiting };
+      for (const id of action.decisionIds) {
+        waiting[id] = { by: state.role, at: action.at, to: action.to, subject: action.subject, body: action.body, ...(action.groupId ? { groupId: action.groupId } : {}) };
+      }
+      return { ...state, waiting };
+    }
+
+    case 'unask': {
+      if (state.signedOff || !action.decisionIds.some((id) => id in state.waiting)) return state;
+      const waiting = { ...state.waiting };
+      for (const id of action.decisionIds) delete waiting[id];
+      return { ...state, waiting };
     }
 
     case 'undo': {
@@ -162,7 +204,28 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
     if (isRecord(saved.decisions)) {
       for (const [id, record] of Object.entries(saved.decisions)) {
         if (isRecord(record) && typeof record.option === 'string' && typeof record.by === 'string' && typeof record.at === 'string') {
-          decisions[id] = { option: record.option, by: record.by, at: record.at, ...(typeof record.groupId === 'string' ? { groupId: record.groupId } : {}) };
+          decisions[id] = {
+            option: record.option,
+            by: record.by,
+            at: record.at,
+            ...(typeof record.groupId === 'string' ? { groupId: record.groupId } : {}),
+            ...(typeof record.value === 'string' ? { value: record.value } : {}),
+          };
+        }
+      }
+    }
+    const waiting: Record<string, WaitingRecord> = {};
+    if (isRecord(saved.waiting)) {
+      for (const [id, record] of Object.entries(saved.waiting)) {
+        if (isRecord(record) && ['by', 'at', 'to', 'subject', 'body'].every((k) => typeof record[k] === 'string')) {
+          waiting[id] = {
+            by: record.by as string,
+            at: record.at as string,
+            to: record.to as string,
+            subject: record.subject as string,
+            body: record.body as string,
+            ...(typeof record.groupId === 'string' ? { groupId: record.groupId } : {}),
+          };
         }
       }
     }
@@ -179,6 +242,7 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       step: typeof saved.step === 'number' && validStep(saved.step) ? saved.step : 0,
       completed,
       decisions,
+      waiting,
       guideOpen: saved.guideOpen === true,
       sidebarCollapsed: saved.sidebarCollapsed === true,
       sidebarGuideChoice: typeof saved.sidebarGuideChoice === 'boolean' ? saved.sidebarGuideChoice : null,
