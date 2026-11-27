@@ -110,7 +110,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - **The native radio sits on top of its card and blocks clicks** on the decision options: the whole card must be clickable and the radio stay operable by keyboard and screen reader.
   - Tests for each, and update `tests/e2e/journey.spec.ts` to use Escape and to click the option card once fixed.
 
-- [ ] Q13 · Rework the guide side panel: variations first, Werner picks (after the rest of the queue, including Q10)
+- [~] Q13 (replaced by Q15, #115) · Rework the guide side panel: variations first, Werner picks (after the rest of the queue, including Q10)
   - **Ask first:** design three to four genuinely different variations of the guide panel and show them to Werner before building one (inline mockups with the real data, like the To review concepts; use the `prototype` skill if a live picker in the app is better). Build only the variation he picks.
   - Directions to explore (each must keep the guide's rules: suggestions with their source, decisions through buttons with the effect shown, nothing invented, the screen and the guide never repeating each other):
     - **A conversation** like a chat assistant: messages with answer buttons, the composer at the bottom.
@@ -124,3 +124,11 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - **Fix:** one compact "Answered" list, a progress line on top ("3 of 25 answered"). Each row names its subject and the result in one line, e.g. "€1.240,00 · 14.03.2026 → Invoice RE-2026-0412", with a small Undo text button and the who/when on hover or in the expanded row. Rows of a batch answer (one decision for many) stay one row: "12 payments → Create a customer". "What it changed in your books" moves into the expanded row.
   - The open question shows its own payment first (amount, date, reference, masked counterpart), so you know what you're answering before the options. In one-by-one groups, "Applies to 25 payments" becomes the list of open payments, with the current one marked.
   - Same treatment for the tax advisor's read-only record.
+
+- [ ] Q15 · The review as one conversation, built with A2UI (Werner 27 Nov, #116: concept 1 with concept 3's briefing)
+  - A scripted agent (no model) leads the review in a thread and composes each turn from a custom A2UI v1.0 catalog of our own components. Every button is an A2UI action that goes back to the agent, which calls the app's actions (decide, undo, askCustomer).
+  - Opens with the briefing: Do now / Next / Can wait with counts, money at risk and a time estimate, the first step's button, and one-go offers for groups whose questions share the same suggested answer.
+  - Then one question at a time as a card: subject (payment, invoice, partner), the suggestion with its source row, what it changes in the books, answer buttons, record picker or composer where needed. Typed questions answered from a fixed set (why first, why this suggestion, show the source, what changes, skip).
+  - Answered items stay readable in the thread with Undo (Q14). After the last question the agent leads to the hand-over.
+  - No guide panel on the review pages. The tax advisor keeps the read-only record.
+
