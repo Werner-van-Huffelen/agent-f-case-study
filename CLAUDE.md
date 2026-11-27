@@ -47,6 +47,7 @@ Don't change the PRD, the customer document or the decision log. If you think on
 - Don't use so much text. Say the conclusion in one or two short sentences; put explanations behind a closed fold.
 - Try other visual ways to communicate before writing a paragraph: a number with a badge, a small bar, a before/after pair, a status colour with its word, a table row, an icon with a label.
 - Where text can't be avoided, break it down with colour and visual hierarchy: a clear lead, smaller muted detail, signal colours (with their word) for what matters, spacing between groups. Never one even wall of text.
+- Dividers are full width: a line between rows or sections runs edge to edge of its container (a card's divider bleeds through the card's padding), never an inset stub (Werner, decision 139).
 
 **Clear, natural sentences (Werner, 27 Nov)**
 - Use the standard finance terms the users know: receivables, payables, credit note, VAT id, invoice, booking, account. Don't replace them with homemade paraphrases (this replaces the plain-language rule of earlier the same day).

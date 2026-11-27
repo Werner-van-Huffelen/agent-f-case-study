@@ -155,6 +155,7 @@ Every decision on this project, newest at the bottom. It feeds the agent log and
 | 136 | 27 Nov | Werner | The home's next step says it in one generic sentence, "2 issues need your attention right now, as they might affect your VAT return.", with the button "Start review", and sits under the figure cards. | "2 questions need you first" with "They can change your VAT return." and "Start on the questions", above the cards. | Without context it made no sense: which questions, why, and what "they can change your VAT return" meant. | When nothing is Do now: "N issues are still open. None of them affects your VAT return." |
 | 137 | 27 Nov | Werner | No sand background inside the content area: every card and section there uses the same white as the content card, separated by a hairline border or spacing. Sand stays for the canvas around the card (and hover, selected and disabled states). | Sand-tinted cards and sections inside the white content card (figure cards, the next step, the briefing, the review's steps and context block, tables). | [[ ]] | Q25. |
 | 138 | 27 Nov | Werner | On home, "Start review" sits beside the next-step text, on the right, not below it; on a narrow screen it wraps under. The Do now badge sits above the text. | The button under the text. | [[ ]] | home.css grid. |
+| 139 | 27 Nov | Werner | Rule of thumb: dividers are full width, edge to edge of their container; inside a card they bleed through its padding. | Dividers inset by the card's or list's padding. | [[ ]] | Added to CLAUDE.md; Q27 applies it across the screens. |
 
 ---
 
