@@ -204,3 +204,9 @@ Template for each run:
 **Did:** 4 must-fix, 10 should-fix, 9 nits in `docs/agents/reviews/wave3.md`.
 **Caught:** a real partner name typed into a test (in history since f51b844); confirm without the required pick on the unmatched receipts (same class as C15); IBANs and e-mails not masked (F12); invisible focus in the role switcher. Triage in #114.
 
+
+## Run 33 · Review fixes on hand-over and home (Q2 items 5, 8, 9, 10, 13, 14) · Sonnet · worktree · 27 Nov
+
+**Did:** the hand-over no longer counts open tax questions twice; open receivables on home are "Provisional" while questions are open; opening them from home completes step 4; quick-check answers live in app state (survive a reload, cleared by Start again, only for roles that can decide); sidebar focus rings in `--ds-primary`; e2e gains a reload, an undo and the managing director's one screen.
+**Got wrong / left:** the new undo test used the old "Done 1" label; I fixed it on merge, along with a conflict in the initial-state test against the guide agent's `waiting` field. Reload is tested with the hash kept, not from `/`.
+**Checks:** 603 unit tests, check clean, 4 e2e pass.
