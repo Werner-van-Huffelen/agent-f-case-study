@@ -84,7 +84,8 @@ describe('the hand-over: sign-off never blocks (decision #89)', () => {
     const list = checklist();
     expect(list.getByText(said('handover.check.doNow.open', count))).toBeTruthy();
     const taxOpen = await openTax();
-    if (taxOpen > 0) expect(list.getByText(said('handover.check.tax.open', taxOpen))).toBeTruthy();
+    // The tax line counts the tax questions that aren't Do now, so no question counts twice.
+    if (taxOpen > count) expect(list.getByText(/more tax questions? (is|are) still open/)).toBeTruthy();
 
     fireEvent.click(list.getByRole('button', { name: 'Go to the first open question' }));
     expect(window.location.hash).toMatch(/^#\/decisions/);
@@ -96,6 +97,9 @@ describe('the hand-over: sign-off never blocks (decision #89)', () => {
     await renderHandover(storage);
     expect(await openDoNow()).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Sign off the books' }));
+    // Signing off asks first (decision 123); nothing is signed until it is confirmed.
+    expect(stateOf(storage).signedOff).toBeNull();
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sign off' }));
     await waitFor(() => expect(stateOf(storage).signedOff).toEqual({ by: 'finance_lead', at: NOW.toISOString() }));
     expect(await screen.findByText('Signed off')).toBeTruthy();
     expect(stateOf(storage).completed).toContain(5);
@@ -142,6 +146,7 @@ describe('signing off', () => {
     expect(button.disabled).toBe(false);
     expect(screen.queryByText(/Do now questions are still open/)).toBeNull();
     fireEvent.click(button);
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sign off' }));
 
     await waitFor(() => expect(stateOf(storage).signedOff).toEqual({ by: 'finance_lead', at: NOW.toISOString() }));
     const done = await screen.findByText('Signed off');

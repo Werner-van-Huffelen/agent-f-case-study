@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Amount, Badge, Button, Disclosure } from '../../components';
+import { Alert, Amount, Badge, Button, Disclosure, Modal } from '../../components';
 import type { BadgeColor } from '../../components';
 import { useT, useProfile } from '../../profile';
 import { useAppData, useOpenCounts } from '../../app/AppData';
@@ -51,7 +51,8 @@ export function HandoverScreen() {
     [groups, decided],
   );
   const taxGroups = openGroups.filter((e) => e.group.tier === 'tax');
-  const taxOpen = taxGroups.reduce((n, e) => n + e.open, 0);
+  // Tax questions that aren't Do now: the Do now ones have their own line, so no question counts twice.
+  const taxOpen = taxGroups.reduce((n, e) => n + e.group.questions.filter((q) => q.label !== 'doNow' && isOpen(q.decisionId)).length, 0);
   // Where the warning's link goes: the first open Do now question, else the first open tax group.
   const firstOpenGroupId = doNow.firstGroupId ?? taxGroups[0]?.group.id ?? null;
   // Neither Do now nor tax: those two have their own lines, so a question never counts twice.
@@ -89,7 +90,7 @@ export function HandoverScreen() {
     },
     {
       key: 'other',
-      status: otherOpen === 0 ? 'done' : 'wait',
+      status: otherOpen === 0 ? 'done' : 'open',
       text: otherOpen === 0 ? t('handover.check.other.done') : counted('handover.check.other.open', otherOpen),
     },
     {
@@ -105,7 +106,10 @@ export function HandoverScreen() {
   const signedRole = signedOff ? nameOfRole(signedOff.by) : '';
   const { invoices_loaded, bank_transactions_matched, bank_transactions_loaded } = books.summary.counts;
 
+  // Signing off locks every answer for good, so it asks first (decision 123).
+  const [confirming, setConfirming] = useState(false);
   const signOff = () => {
+    setConfirming(false);
     actions.signOff();
     actions.completeStep(5);
   };
@@ -117,11 +121,20 @@ export function HandoverScreen() {
       subtitle={t('handover.lead')}
       actions={
         permissions.canSignOff && !signedOff ? (
-          <Button hierarchy="cta" size="sm" onClick={signOff}>
+          <Button hierarchy="cta" size="sm" onClick={() => setConfirming(true)}>
             {t('handover.signoff.button')}
           </Button>
         ) : undefined
       }
+    />
+    <Modal
+      open={confirming}
+      onCancel={() => setConfirming(false)}
+      onConfirm={signOff}
+      title={t('handover.confirm.title')}
+      description={counts.total === 0 ? t('handover.confirm.body') : t('handover.confirm.bodyOpen', { count: counts.total })}
+      confirmLabel={t('handover.confirm.yes')}
+      cancelLabel={t('handover.confirm.no')}
     />
     <div className="ds-handover">
 

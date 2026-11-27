@@ -63,6 +63,7 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await page.goto('/#/handover');
   await expect(page.getByRole('heading', { level: 1, name: 'Hand it over' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign off the books' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign off', exact: true }).click();
   const status = page.getByRole('status');
   await expect(status.getByText('Signed off', { exact: true })).toBeVisible();
   await expect(status).toHaveText(/^Signed off\s*Finance lead signed off on/);

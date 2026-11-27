@@ -258,6 +258,7 @@ describe('the shell', () => {
     fireEvent.click(await button('Continue'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Hand it over' })).toBeTruthy(); // 5 the hand-over
     fireEvent.click(screen.getByRole('button', { name: 'Sign off the books' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sign off' }));
     await waitFor(() => expect(savedOf(second).completed).toEqual([0, 1, 2, 3, 4, 5]));
     expect(savedOf(second).signedOff).toMatchObject({ by: 'finance_lead' });
     expect(screen.getByRole('status').textContent).not.toContain('Finance lead (Finance lead)');
