@@ -10,7 +10,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - **Clear, natural sentences (Werner, 27 Nov):** keep the standard finance terms (receivables, payables, credit note, VAT id); fix the phrasing instead. Rewrite every string per "Clear, natural sentences" in `CLAUDE.md` (Werner's three examples are there with their rewrites): full ordinary sentences, what to know or do first, then why; no telegraphic fragments or semicolon riddles. Read each one aloud. Werner reviews the result.
   - **Tighter targets (Werner, 27 Nov: "still a lot of text"):** at most about 80 visible words per screen before expanding (measured 27 Nov: home 131, To review 160, arrival 170, hand-over 553), intro lines at most 10 words, list rows title plus badge only, one-sentence paragraphs, labels as short phrases. Hand-over first: it's the worst. The budgets are in `CLAUDE.md`; update `a5-content-pass.md` to match before resuming.
   - The pass stopped halfway on 26 Nov (usage limit). Its partial edits are uncommitted in `src/screens/` and `customers/*/strings/`. Resume the same agent (SendMessage) so it continues from where it stopped; if that isn't possible, start a new run on the same brief from the current files. Then click through home, To review, a group, arrival, hand-over and the guide for the finance lead, the tax advisor and the managing director. Commit.
-- [ ] Q2 · Opus reviewer on wave 3
+- [x] Q2 · Opus reviewer on wave 3
   - Review the screens, the integration and the content pass (the diff since the wave 2 fixes, commit `69adddc`). Fix must-fixes with a Sonnet run; save the review in `docs/agents/reviews/wave3.md`.
 - [x] Q3 · End-to-end journey test (Playwright) (done 27 Nov)
   - Add Playwright as a dev dependency, one test from sign-in to sign-off for the finance lead, and `npm run test:e2e`. **Ask first** if a browser download is needed.
@@ -19,7 +19,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
 
 <!-- Add tickets below, Q4 onwards. -->
 
-- [ ] Q4 · Step 1 becomes "Your books are in", ending in a summary (after Q1, which touches the same screen)
+- [x] Q4 · Step 1 becomes "Your books are in", ending in a summary (after Q1, which touches the same screen)
   - Rename step 1 from "Watch your books arrive" to **"Your books are in"** everywhere: onboarding step title, sidebar "Getting started" text, breadcrumb, guide, both profiles' strings, the PRD (F1) and the customer document where it names the step.
   - After the replay of the loads, an **overview** of what came over, all figures from the data (none typed into code), each opening its lineage or list:
     - **Records by kind:** 1,280 sales invoices, 40 credit notes, 450 supplier invoices; 101 customers, 60 suppliers; 1,362 bank transactions (1,329 matched); 25 accounts.
@@ -75,7 +75,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Leave out from the reference: the promotional card, the purple, the dark-mode toggle (not in scope).
   - Tests: no `banner` landmark in the shell; each screen renders its title, subtitle and actions in its own header; the command palette opens from the header's search.
 
-- [ ] Q9 · To review: a focus card plus the priority list (concept A + C's focus card, Werner 27 Nov) (after Q1, with Q5 and Q8)
+- [x] Q9 · To review: a focus card plus the priority list (concept A + C's focus card, Werner 27 Nov) (after Q1, with Q5 and Q8)
   - **Focus card on top:** what to do now in one card: e.g. "2 tax questions need you first", one line with what depends on them (the VAT at risk, summed from the urgency model) and the estimated minutes, and the screen's one coral button ("Start with VAT"). When nothing is Do now, it names the next thing; when everything is answered, it leads to hand-over.
   - **Below: one list in the exact order of the urgency score**, in sections Do now / Next / Can wait (Q5 colours), and a collapsed Done section. Every row: the **category** (Tax, Payments, Bookings, Housekeeping, Safe to accept) as a tag, the group title, the money at risk (or "no tax at stake" / "master data"), a small score bar, and a "Quick" tag where one answer covers the group. Dependencies as "Waits on …" under the row. One line per row, per the text budgets.
   - Rows must not clip when the guide panel is open (today the badges are cut off on the right): wrap or truncate the title, never the badge.
@@ -104,7 +104,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Spacing: generous padding inside the card, aligned left edges between header, filters, cards and table.
   - Tests: the sidebar has no border; the content card renders on the white token; pages render their header and controls.
 
-- [ ] Q12 · Three bugs found by the end-to-end test (after Q8/Q11)
+- [x] Q12 · Three bugs found by the end-to-end test (done 27 Nov, dfc172a; Escape on the lineage now also closes the guide)
   - **Escape in the lineage panel opens the guide** instead of closing the panel and returning focus to the amount that opened it.
   - **Sign-off shows "Finance lead (Finance lead)"**: the role name twice. Show the role once (there are no person names in the engine's users).
   - **The native radio sits on top of its card and blocks clicks** on the decision options: the whole card must be clickable and the radio stay operable by keyboard and screen reader.
@@ -118,3 +118,9 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
     - **A checklist companion:** the onboarding steps and open groups as a short checklist with the guide's note on the current one.
     - **An inline assistant:** no permanent panel; the guide appears next to the thing it's about (a group, a figure) and as a composer at the bottom of the page.
   - Consider for each: how it looks next to the white content card (#109), on narrow screens with the sidebar collapsed (Q6), for the tax advisor (read-only), and with the composer for typed answers and the customer e-mail (Q7).
+
+- [ ] Q14 · Answered questions you can read (Werner, 27 Nov: "I still don't understand what happened here") (with Q9, same agent)
+  - **What's wrong:** in a one-by-one group (e.g. the 25 payments that match no invoice), every answer shows as its own large card: "1 answered", "Finance lead chose “Assign to an invoice” on 27.11.2026, 01:26", Undo. The card never says which payment it was, or which invoice it went to, so three identical cards tell you nothing. Below them, "Applies to 25 payments" contradicts answering one by one.
+  - **Fix:** one compact "Answered" list, a progress line on top ("3 of 25 answered"). Each row names its subject and the result in one line, e.g. "€1.240,00 · 14.03.2026 → Invoice RE-2026-0412", with a small Undo text button and the who/when on hover or in the expanded row. Rows of a batch answer (one decision for many) stay one row: "12 payments → Create a customer". "What it changed in your books" moves into the expanded row.
+  - The open question shows its own payment first (amount, date, reference, masked counterpart), so you know what you're answering before the options. In one-by-one groups, "Applies to 25 payments" becomes the list of open payments, with the current one marked.
+  - Same treatment for the tax advisor's read-only record.

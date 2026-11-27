@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ScreenHeader, useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useT } from '../../app';
+import { ScreenHeader, stepsFor, useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useT } from '../../app';
 import { toCents } from '../../data/money';
 import { Alert, Button, FigureCard, Icon } from '../../components';
 import type { LineageTotalId } from '../../domain';
@@ -44,7 +44,11 @@ function FullHome() {
   const { debits_eur: debits, balanced } = books.summary.balance_check;
   const currency = baseCurrency;
   const locale = profile.locale;
-  const trace = (id: LineageTotalId) => () => openPanel({ type: 'lineage', target: { kind: 'total', id } });
+  const trace = (id: LineageTotalId) => () => {
+    // Opening the open receivables is the "show where a number came from" step (4), from here as from the guide.
+    if (id === 'openReceivables' && stepsFor(permissions.view).includes(4)) actions.completeStep(4);
+    openPanel({ type: 'lineage', target: { kind: 'total', id } });
+  };
 
   // The one coral button: the step that moves this role forward. Once no "Do now" question is left,
   // that step is handing the books over (decision #85).
@@ -112,6 +116,8 @@ function FullHome() {
             cents={openItems.receivables}
             currency={currency}
             locale={locale}
+            state={openCounts.total > 0 ? 'provisional' : 'final'}
+            stateLabel={openCounts.total > 0 ? t('home.figure.receivables.provisional') : undefined}
             onOpen={trace('openReceivables')}
           />
         </li>

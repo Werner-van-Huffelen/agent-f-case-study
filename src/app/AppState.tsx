@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { getPermissions, useProfile } from '../profile';
 import type { Permissions, RoleView } from '../profile';
 import { browserStorage, clearState, initialState, loadState, reducer, saveState } from './state';
-import type { AppState, StorageLike } from './state';
+import type { AppState, QuickCheckAnswer, QuickCheckItem, StorageLike } from './state';
 
 export interface AppActions {
   /** Stores the role the person is looking as. */
@@ -25,6 +25,8 @@ export interface AppActions {
   toggleSidebar: (autoCollapsed: boolean) => void;
   /** Signs the books off as the current role. Does nothing without `canSignOff`, or when already signed. */
   signOff: () => void;
+  /** Records (or, with null, takes back) the quick check's answer for these items. Does nothing without `canDecide`. */
+  answerQuickCheck: (items: QuickCheckItem[], answer: QuickCheckAnswer | null) => void;
   /** Back to the start of the walkthrough: no role, no progress, no decisions. */
   reset: () => void;
 }
@@ -85,6 +87,9 @@ export function AppStateProvider({ storage, now = () => new Date(), children }: 
       toggleSidebar: (autoCollapsed) => dispatch({ type: 'toggleSidebar', autoCollapsed }),
       signOff: () => {
         if (live.current.permissions.canSignOff) dispatch({ type: 'signOff', at: live.current.now().toISOString() });
+      },
+      answerQuickCheck: (items, answer) => {
+        if (live.current.permissions.canDecide) dispatch({ type: 'answerQuickCheck', items, answer });
       },
       reset: () => {
         clearState(live.current.store, live.current.customerId);

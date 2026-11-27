@@ -63,7 +63,8 @@
   padding: 8px; border: none; border-radius: 8px; background: transparent;
   font: inherit; color: var(--ds-primary); cursor: pointer; text-align: left;
 }
-.ds-app__role-option:hover, .ds-app__role-option:focus-visible { outline: none; background-color: var(--ds-neutral-50); }
+.ds-app__role-option:hover { background-color: var(--ds-neutral-50); }
+.ds-app__role-option:focus-visible { outline: none; background-color: var(--ds-neutral-50); box-shadow: inset 0 0 0 2px var(--ds-primary); }
 .ds-app__role-option[aria-checked='true'] { background-color: var(--ds-neutral-50); }
 .ds-app__role-option-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .ds-app__role-option-name { font-size: 14px; line-height: 20px; font-weight: 500; }

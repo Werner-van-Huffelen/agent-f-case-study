@@ -197,7 +197,7 @@ describe('asking', () => {
   it('answers "why?" from the data: the group\'s own sentence, its reasons and the money at risk as an Amount', async () => {
     renderGuide(saved(FINANCE));
     fireEvent.click(await button('Why is Tax first?'));
-    const lead = await screen.findByText(/^We don't know which country Müller Metall GmbH is in/);
+    const lead = await screen.findByText(/^We don't know which country .+ is in/);
     const answer = lead.closest('article')!;
     expect(answer.textContent).not.toMatch(/\{[\w.]+\}/);
     // The money at risk is an Amount in the answer, not part of a sentence.

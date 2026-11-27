@@ -36,6 +36,7 @@
     "handover.signoff.readonly.title": "Only the {role} can sign off the books.",
     "handover.signoff.done.title": "Signed off",
     "handover.signoff.done.body": "{name} ({role}) signed off on {date}, so the books are ready for the first VAT return.",
+    "handover.signoff.done.bodyRole": "{role} signed off on {date}, so the books are ready for the first VAT return.",
     "handover.check.doNow.open.one": "One Do now question is still open.",
     "handover.check.tax.open.one": "One tax question is still open.",
     "handover.check.other.open.one": "One other question is still open.",

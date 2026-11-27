@@ -81,9 +81,10 @@ export function NavigationProvider({ defaultView, children }: { defaultView: Vie
     [setGuideOpen],
   );
   const closePanel = useCallback(() => {
-    if (lineage) setLineage(null);
-    else setGuideOpen(false);
-  }, [lineage, setGuideOpen]);
+    // The lineage panel stood in for the guide; closing it (Esc or Close) must not bring the guide back.
+    setLineage(null);
+    setGuideOpen(false);
+  }, [setGuideOpen]);
   const toggleGuide = useCallback(() => {
     if (lineage) setLineage(null);
     else setGuideOpen(!guideOpen);

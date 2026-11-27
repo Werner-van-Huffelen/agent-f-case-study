@@ -54,7 +54,10 @@ export function HandoverScreen() {
   const taxOpen = taxGroups.reduce((n, e) => n + e.open, 0);
   // Where the warning's link goes: the first open Do now question, else the first open tax group.
   const firstOpenGroupId = doNow.firstGroupId ?? taxGroups[0]?.group.id ?? null;
-  const otherOpen = counts.total - doNow.count;
+  // Neither Do now nor tax: those two have their own lines, so a question never counts twice.
+  const otherOpen = groups
+    .filter((g) => g.tier !== 'tax')
+    .reduce((n, g) => n + g.questions.filter((q) => q.label !== 'doNow' && isOpen(q.decisionId)).length, 0);
 
   const nameOfRole = (roleId: string): string => {
     const definition = Object.prototype.hasOwnProperty.call(profile.roles, roleId) ? profile.roles[roleId] : undefined;
@@ -98,6 +101,8 @@ export function HandoverScreen() {
 
   const signedOff = state.signedOff;
   const signedBy = signedOff ? (users.find((user) => user.role === signedOff.by)?.name ?? nameOfRole(signedOff.by)) : '';
+  // The engine's users carry no person names, only the role: say the role once.
+  const signedRole = signedOff ? nameOfRole(signedOff.by) : '';
   const { invoices_loaded, bank_transactions_matched, bank_transactions_loaded } = books.summary.counts;
 
   const signOff = () => {
@@ -122,7 +127,11 @@ export function HandoverScreen() {
 
       {signedOff && (
         <Alert variant="success" title={t('handover.signoff.done.title')}>
-          {t('handover.signoff.done.body', { name: signedBy, role: nameOfRole(signedOff.by), date: dateFormat.format(new Date(signedOff.at)) })}
+          {t(signedBy === signedRole ? 'handover.signoff.done.bodyRole' : 'handover.signoff.done.body', {
+            name: signedBy,
+            role: signedRole,
+            date: dateFormat.format(new Date(signedOff.at)),
+          })}
         </Alert>
       )}
 

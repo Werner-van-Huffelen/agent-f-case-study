@@ -34,6 +34,11 @@ export interface SignOffRecord {
   at: string;
 }
 
+/** The quick check's items on the home screen (F1, step 2). */
+export type QuickCheckItem = 'company' | 'people' | 'language';
+/** A confirmed detail, or a correction: a note for the tax advisor, never a change to the data. */
+export type QuickCheckAnswer = { status: 'confirmed' } | { status: 'corrected'; note: string; by: string };
+
 export interface AppState {
   version: 1;
   role: string | null;
@@ -54,6 +59,8 @@ export interface AppState {
    */
   sidebarGuideChoice: boolean | null;
   signedOff: SignOffRecord | null;
+  /** The quick check's answers on the home screen. */
+  quickCheck: Partial<Record<QuickCheckItem, QuickCheckAnswer>>;
 }
 
 export const initialState = (): AppState => ({
@@ -67,6 +74,7 @@ export const initialState = (): AppState => ({
   sidebarCollapsed: false,
   sidebarGuideChoice: null,
   signedOff: null,
+  quickCheck: {},
 });
 
 export type AppAction =
@@ -80,6 +88,7 @@ export type AppAction =
   | { type: 'setGuideOpen'; open: boolean }
   | { type: 'toggleSidebar'; /** True while the guide is open in a narrow window, where the sidebar collapses by itself. */ autoCollapsed: boolean }
   | { type: 'signOff'; at: string }
+  | { type: 'answerQuickCheck'; items: QuickCheckItem[]; /** Null takes the answers back. */ answer: QuickCheckAnswer | null }
   | { type: 'reset' };
 
 const validStep = (step: number): boolean => Number.isInteger(step) && step >= 0 && step <= LAST_STEP;
@@ -163,6 +172,15 @@ export function reducer(state: AppState, action: AppAction): AppState {
     case 'signOff':
       return state.signedOff || state.role === null ? state : { ...state, signedOff: { by: state.role, at: action.at } };
 
+    case 'answerQuickCheck': {
+      const quickCheck = { ...state.quickCheck };
+      for (const item of action.items) {
+        if (action.answer) quickCheck[item] = action.answer;
+        else delete quickCheck[item];
+      }
+      return { ...state, quickCheck };
+    }
+
     case 'reset':
       return initialState();
   }
@@ -236,6 +254,15 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       isRecord(saved.signedOff) && typeof saved.signedOff.by === 'string' && typeof saved.signedOff.at === 'string'
         ? { by: saved.signedOff.by, at: saved.signedOff.at }
         : null;
+    const quickCheck: AppState['quickCheck'] = {};
+    if (isRecord(saved.quickCheck)) {
+      for (const item of ['company', 'people', 'language'] as const) {
+        const answer = saved.quickCheck[item];
+        if (!isRecord(answer)) continue;
+        if (answer.status === 'confirmed') quickCheck[item] = { status: 'confirmed' };
+        else if (answer.status === 'corrected' && typeof answer.note === 'string' && typeof answer.by === 'string') quickCheck[item] = { status: 'corrected', note: answer.note, by: answer.by };
+      }
+    }
     return {
       version: 1,
       role: typeof saved.role === 'string' ? saved.role : null,
@@ -247,6 +274,7 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       sidebarCollapsed: saved.sidebarCollapsed === true,
       sidebarGuideChoice: typeof saved.sidebarGuideChoice === 'boolean' ? saved.sidebarGuideChoice : null,
       signedOff,
+      quickCheck,
     };
   } catch {
     return fresh;
