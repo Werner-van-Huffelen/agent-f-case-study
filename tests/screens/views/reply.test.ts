@@ -155,3 +155,48 @@ describe('roles', () => {
     }
   });
 });
+
+describe('what the reply says about the figures', () => {
+  const withEnv = (sentence: string, extra: Partial<ReturnType<typeof env>> & { settled?: ReadonlySet<string>; openQuestions?: number }, screen?: ViewTarget) => {
+    const parsed = parseView(sentence, { partners: books.partners, accounts: books.accounts, locale: profile.locale, profileWords: profile.vocabulary, today: TODAY, screen });
+    return buildReply({ ...env('finance_lead'), ...extra }, 1, sentence, readingOf(parsed));
+  };
+
+  it('counts the open questions without the ones answered here, and gives no total of money it cannot open', () => {
+    const open = withEnv('open questions', {});
+    expect(open.chips.some((chip) => chip.kind === 'status')).toBe(true);
+    expect(open.count).toBe(books.decisions.length);
+    expect(open.totals).toEqual([]);
+    expect(open.noTotalKey).toBe('views.reply.questions.noTotal');
+    expect(t(open.noTotalKey!)).not.toBe(open.noTotalKey);
+    const settled = new Set(books.decisions.slice(0, 7).map((d) => d.id));
+    expect(withEnv('open questions', { settled }).count).toBe(books.decisions.length - 7);
+    // Without "open" in the sentence, answered questions are still questions.
+    expect(withEnv('questions', { settled }).count).toBe(books.decisions.length);
+  });
+
+  it('says how many rows in another currency are left out of the total, as the footer does', () => {
+    const invoices = withEnv('invoices', {}, 'invoices');
+    const foreign = books.invoices.filter((i) => i.payment.open.currency !== books.baseCurrency).length;
+    expect(foreign).toBeGreaterThan(0);
+    expect(invoices.otherCurrency).toBe(foreign);
+    const bank = withEnv('bank transactions', {}, 'bank_transactions');
+    expect(bank.otherCurrency).toBe(books.bankTransactions.filter((tx) => tx.amount.currency !== books.baseCurrency).length);
+    expect(withEnv('accounts', {}, 'accounts').otherCurrency).toBe(0);
+  });
+
+  it('marks what customers owe provisional while a question is open, and nothing else', () => {
+    const sales = (extra: { openQuestions?: number }) => withEnv('invoices', extra, 'invoices').totals;
+    expect(sales({ openQuestions: 3 }).filter((total) => total.provisional).map((total) => total.labelKey)).toEqual(['books.invoices.total.sales']);
+    expect(sales({ openQuestions: 0 }).some((total) => total.provisional)).toBe(false);
+    expect(withEnv('bank transactions', { openQuestions: 3 }, 'bank_transactions').totals.some((total) => total.provisional)).toBe(false);
+  });
+
+  it('answers an amount too large for integer cents as not understood, and does not throw', () => {
+    const huge = '100000000000000000000';
+    for (const target of ['invoices', 'bank_transactions', 'vat', 'accounts'] as const) {
+      const r = withEnv(`${target.replace('_', ' ')} over ${huge} €`, {}, target);
+      expect(r.kind, target).toBe('nothing');
+    }
+  });
+});

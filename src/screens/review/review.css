@@ -21,7 +21,7 @@
 .ds-review__text--lead { font-size: 16px; line-height: 24px; font-weight: 500; }
 .ds-review__text--strong { font-weight: 500; }
 .ds-review__text--muted,
-.ds-review__muted { font-size: 14px; line-height: 20px; color: var(--ds-c-7f7f79); }
+.ds-review__muted { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
 .ds-review__you { align-self: flex-end; max-width: 80%; padding: 8px 12px; border-radius: 12px; background-color: var(--ds-neutral-100); font-size: 14px; line-height: 20px; }
 .ds-review__you-label { font-weight: 600; }
 
@@ -52,7 +52,7 @@
 /* Label and value rows: evidence, source rows. */
 .ds-review__facts { display: flex; flex-direction: column; gap: 6px; margin: 0; width: 100%; }
 .ds-review__fact { display: grid; grid-template-columns: minmax(96px, 160px) minmax(0, 1fr); gap: 4px 12px; font-size: 14px; line-height: 20px; }
-.ds-review__fact-label { color: var(--ds-c-7f7f79); }
+.ds-review__fact-label { color: var(--ds-c-61615b); }
 .ds-review__fact-value { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; overflow-wrap: anywhere; }
 
 /* The composer stays at the bottom of the card while the thread scrolls. */

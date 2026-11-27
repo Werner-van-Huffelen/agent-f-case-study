@@ -164,7 +164,7 @@ describe('the home screen: the quick check answers are kept', () => {
 describe('the home screen: hand it over', () => {
   it('stays hidden while Do now questions are open', async () => {
     await renderHome('finance_lead');
-    expect(screen.queryByRole('button', { name: 'Hand it over' })).toBeNull();
+    expect(within(screen.getByRole('main')).queryByRole('button', { name: 'Hand it over' })).toBeNull(); // the sidebar has its own link to it
     expect(screen.getByRole('button', { name: 'Start on the questions' })).toBeTruthy();
   });
 
@@ -176,7 +176,7 @@ describe('the home screen: hand it over', () => {
     );
     await renderHome('finance_lead', { decisions });
     expect(screen.getByRole('region', { name: 'Ready to hand over' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Hand it over' }));
+    fireEvent.click(within(screen.getByRole('main')).getByRole('button', { name: 'Hand it over' }));
     await waitFor(() => expect(window.location.hash).toBe('#/handover'));
   });
 });
@@ -199,7 +199,7 @@ describe('the home screen: roles', () => {
     expect(screen.getByRole('region', { name: 'Found while checking' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: "Yes, that's right" })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Start on the questions' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Hand it over' })).toBeNull();
+    expect(within(screen.getByRole('main')).queryByRole('button', { name: 'Hand it over' })).toBeNull(); // the sidebar has its own link to it
     expect(screen.getByRole('button', { name: 'Follow a number to its source' })).toBeTruthy();
   });
 });

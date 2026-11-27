@@ -116,7 +116,8 @@ export function partnerOpen(books: Books, target: PartnerTarget): PartnerOpen | 
   const currency = books.baseCurrency;
   const invoices = (books.invoicesByPartner.get(partner.id) ?? []).filter((invoice) => inDates(invoice.date, target.dateFrom, target.dateTo));
   const open = (invoice: (typeof invoices)[number]) => ({ id: invoice.id, partnerId: partner.id, open: { cents: toCents(invoice.payment.open.amount), currency: invoice.payment.open.currency } });
-  const counted = invoices.filter((invoice) => (partner.type === 'customer' ? invoice.direction === 'receivable' : invoice.direction === 'payable') && invoice.type === 'invoice');
+  // The same rule as openItemsOf: receivables are a customer's invoices only (credit notes are listed apart); payables are every payable.
+  const counted = invoices.filter((invoice) => (partner.type === 'customer' ? invoice.direction === 'receivable' && invoice.type === 'invoice' : invoice.direction === 'payable'));
   const inBase = counted.filter((invoice) => invoice.payment.open.currency === currency).map(open).filter((line) => line.open.cents > 0);
   return {
     invoices: inBase,

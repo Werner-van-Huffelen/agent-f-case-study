@@ -89,6 +89,8 @@ export const ViewReplyView = forwardRef<HTMLElement, Props>(function ViewReplyVi
                   currency={total.currency}
                   locale={locale}
                   align="start"
+                  state={total.provisional ? 'provisional' : 'final'}
+                  stateLabel={total.provisional ? t('books.provisional') : undefined}
                   label={total.lineage ? t(total.labelKey) : undefined}
                   onOpen={total.lineage ? open(total.lineage) : undefined}
                 />
@@ -97,6 +99,8 @@ export const ViewReplyView = forwardRef<HTMLElement, Props>(function ViewReplyVi
           ))}
         </dl>
       )}
+      {!asking && reply.otherCurrency > 0 && <p className="ds-guide__line ds-views__muted">{t(reply.target === 'invoices' ? 'books.invoices.othercurrency' : 'books.bank.othercurrency', { count: count(reply.otherCurrency) })}</p>}
+      {!asking && reply.noTotalKey && <p className="ds-guide__line ds-views__muted">{t(reply.noTotalKey)}</p>}
       {!asking && reply.withoutAmount > 0 && <p className="ds-guide__line ds-views__muted">{t('views.reply.withoutAmount', { count: count(reply.withoutAmount) })}</p>}
       {!asking && reply.count === 0 && <p className="ds-guide__line">{reply.loosen ? t('views.reply.empty.loosen', { chip: reply.loosen }) : t('views.reply.empty')}</p>}
 

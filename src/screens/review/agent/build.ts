@@ -7,7 +7,7 @@ import type { Decision } from '../../../data/types';
 import { LABEL_COLOR, combineEffects, titleParams } from '../../decisions/model';
 import { riskNoteKey } from '../../decisions/focus';
 import { act, bound, stack, textOf } from './messages';
-import { answeredClusters, briefingNumbers } from './plan';
+import { answeredClusters, blockersOf, briefingNumbers, settledIds } from './plan';
 import type { Unit } from './plan';
 import type { A2uiComponent, AgentContext } from './types';
 
@@ -127,6 +127,14 @@ function flagNote(ctx: AgentContext, decisionId: string): string | null {
   return problem ? ctx.say(problem.key, { ...problem.params, countryName: countryName(ctx, partner.country) }) : null;
 }
 
+/** The groups a unit's questions still wait for, each once: what the card says it waits on. */
+export function waitsFor(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>) {
+  const group = groupOf(ctx, unit.groupId);
+  const settled = settledIds(ctx);
+  const found = unit.decisionIds.flatMap((id) => blockersOf(ctx.groups, group, id, settled));
+  return ctx.groups.filter((g) => found.includes(g));
+}
+
 export function questionCard(ctx: AgentContext, unit: Unit, selected: string | null): A2uiComponent {
   const { say } = ctx;
   const group = groupOf(ctx, unit.groupId);
@@ -134,6 +142,7 @@ export function questionCard(ctx: AgentContext, unit: Unit, selected: string | n
   const single = unit.decisionIds.length === 1;
   const question = group.questions.find((q) => q.decisionId === unit.decisionIds[0])!;
   const offered = offeredOptions(ctx, unit);
+  const waits = waitsFor(ctx, unit);
 
   const suggestedOption = suggestion !== null && offered.some((o) => o.id === suggestion.option) ? suggestion : null;
   const options = [
@@ -162,6 +171,7 @@ export function questionCard(ctx: AgentContext, unit: Unit, selected: string | n
     ...(unit.position ? { position: say('review.card.position', { n: unit.position.n, total: unit.position.total }) } : {}),
     ...(single ? { decisionId: unit.decisionIds[0] } : { batchNote: say('review.card.batch', { count: unit.decisionIds.length }) }),
     ...(single && flagNote(ctx, unit.decisionIds[0]) ? { note: flagNote(ctx, unit.decisionIds[0]) } : {}),
+    ...(waits.length > 0 ? { waits: { label: say('review.card.waits'), links: waits.map((g) => ({ label: titleOf(ctx, g.id), onPress: act('goTo', { groupId: g.id }) })) } } : {}),
     suggestion: suggestedOption
       ? { sentence: say(suggestedOption.key, suggestedOption.params as Record<string, string | number>), source: say(suggestedOption.source.key, suggestedOption.source.params as Record<string, string | number>), rows: evidenceRows(ctx, suggestedOption) }
       : null,
@@ -224,7 +234,7 @@ export function composerStep(ctx: AgentContext, unit: Unit, option: string, inpu
         body: say('guide.mail.malformedVatId.body', {
           company: ctx.company,
           partner: partnerName,
-          vatId: partner?.vat_id || '–',
+          vatId: partner?.vat_id || say('books.unknown'),
           invoices: listed.more > 0 ? say('guide.mail.moreInvoices', { listed: listed.listed.join(', '), more: listed.more }) : listed.listed.join(', '),
           replyBy: new Intl.DateTimeFormat(ctx.wordsLocale ?? ctx.locale, { dateStyle: 'long' }).format(replyBy(ctx.now)),
         }),

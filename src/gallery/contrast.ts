@@ -19,6 +19,7 @@ export const SIGNAL_PAIRS: SignalPair[] = [
   { name: 'Badge blue', use: 'Running, waiting on someone', text: '--ds-c-175cd3', background: '--ds-c-eff8ff' },
   { name: 'Figure, error', use: 'Do now count on a card', text: '--ds-c-b42318', background: '--ds-surface' },
   { name: 'Figure, warning', use: 'Next and found counts on a card', text: '--ds-c-b54708', background: '--ds-surface' },
+  { name: 'Review muted text', use: 'Source lines, labels and minutes on the review cards', text: '--ds-c-61615b', background: '--ds-neutral-50' },
   { name: 'Sidebar rail, error', use: 'To review count, collapsed', text: '--ds-white', background: '--ds-c-b42318' },
 ];
 

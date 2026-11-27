@@ -45,8 +45,16 @@ function rangeOf(amount: AmountRange | null, dates: DateRange | null, base: stri
   if (amount !== null) {
     if (amount.currency !== null && amount.currency !== base) skipped.push('amount');
     else {
-      if (amount.min !== null) range.amountMin = safeCents(amount.min) + (amount.minInclusive ? 0 : 1);
-      if (amount.max !== null) range.amountMax = safeCents(amount.max) - (amount.maxInclusive ? 0 : 1);
+      try {
+        if (amount.min !== null) range.amountMin = safeCents(amount.min) + (amount.minInclusive ? 0 : 1);
+        if (amount.max !== null) range.amountMax = safeCents(amount.max) - (amount.maxInclusive ? 0 : 1);
+      } catch (error) {
+        // An amount too large for integer cents is never filtered on; the reply says the sentence wasn't understood.
+        if (!(error instanceof RangeError)) throw error;
+        delete range.amountMin;
+        delete range.amountMax;
+        skipped.push('amount');
+      }
     }
   }
   if (dates !== null) {

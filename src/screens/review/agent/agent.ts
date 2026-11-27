@@ -1,12 +1,12 @@
 // The review's scripted agent. `open` starts the thread, `commandsOf` says what an action means for the
 // app (decide, undo, ask the customer), `respond` composes the next turn from the app's state after
 // that, and `typed` answers a typed question from a fixed set. All of them are pure.
-import { checkCountry, checkVatId, partnerOf } from '../../../domain';
+import { candidateRecords, checkCountry, checkVatId, partnerOf } from '../../../domain';
 import { decidedClusters, titleParams } from '../../decisions/model';
-import { briefingNumbers, leftForLater, offerEffect, offersFor, openOf, queue, settledIds, waitingIds } from './plan';
+import { briefingNumbers, isBlocked, leftForLater, offerEffect, offersFor, openOf, queue, settledIds, waitingIds } from './plan';
 import type { Unit } from './plan';
 import type { EvidenceRow } from './build';
-import { answeredItem, briefingComponent, briefingComponents, composerStep, decisionOf, effectOf, evidenceRows, groupOf, optionLabel, pickerStep, previewStep, questionCard, stepFor, suggestionFor, titleOf } from './build';
+import { answeredItem, waitsFor, briefingComponent, briefingComponents, composerStep, decisionOf, effectOf, evidenceRows, groupOf, optionLabel, pickerStep, previewStep, questionCard, stepFor, suggestionFor, titleOf } from './build';
 import { classify } from './intents';
 import { act, newSurface, stack, textOf, updateComponents, updateDataModel } from './messages';
 import { emptyMemory } from './types';
@@ -192,7 +192,8 @@ export function commandsOf(ctx: AgentContext, memory: Memory, action: AgentActio
       if (!option) return [];
       const first = decisionOf(ctx, live.decisionIds[0]);
       const step = stepFor(ctx, { decisionIds: live.decisionIds }, option);
-      if (step.kind === 'composer' && action.name === 'confirm') {
+      // `answer` (a suggestion) is held to the same checks as `confirm`: the thread never stores a value nobody checked.
+      if (step.kind === 'composer') {
         if (step.input === 'email') {
           const to = stringOf(action.context.to);
           const subject = stringOf(action.context.subject);
@@ -206,19 +207,25 @@ export function commandsOf(ctx: AgentContext, memory: Memory, action: AgentActio
         return check.valid ? [{ type: 'decide', decisionIds: live.decisionIds, option, groupId: live.groupId, value: check.value }] : [];
       }
       const value = stringOf(action.context.value);
-      if (step.kind === 'picker' && action.name === 'confirm' && value === undefined) return [];
+      if (step.kind === 'picker') {
+        const fits = candidateRecords(ctx.books, live.decisionIds[0], option).some((candidate) => candidate.recordId === value);
+        if (value === undefined || !fits) return [];
+      }
       return [{ type: 'decide', decisionIds: live.decisionIds, option, groupId: live.groupId, ...(value !== undefined ? { value } : {}) }];
     }
     case 'offerAccept': {
       const offer = memory.offers.find((o) => o.id === action.context.offerId);
       if (!offer) return [];
       // One answer for every question of the offer; each group keeps its own id in the record.
-      return offer.groupIds.map((groupId) => ({
-        type: 'decide' as const,
-        decisionIds: offer.decisionIds.filter((id) => groupOf(ctx, groupId).decisionIds.includes(id)),
-        option: offer.option,
-        groupId,
-      }));
+      // A question that waits for another one still open is never answered by an offer, even if it was open when the offer was made.
+      return offer.groupIds
+        .map((groupId) => ({
+          type: 'decide' as const,
+          decisionIds: offer.decisionIds.filter((id) => groupOf(ctx, groupId).decisionIds.includes(id) && !isBlocked(ctx, id)),
+          option: offer.option,
+          groupId,
+        }))
+        .filter((command) => command.decisionIds.length > 0);
     }
     case 'undo':
       return [{ type: 'undo', decisionIds: idsOf(action.context.decisionIds) }];
@@ -244,8 +251,7 @@ export function respond(ctx: AgentContext, memory: Memory, action: AgentAction):
       break;
     }
     case 'offerAccept':
-    case 'offerApart':
-    case 'offersAllApart': {
+    case 'offerApart': {
       resolveOffers(ctx, draft, action);
       break;
     }
@@ -290,8 +296,20 @@ export function respond(ctx: AgentContext, memory: Memory, action: AgentAction):
     case 'withdraw': {
       const reposeLead = action.name === 'undo' ? 'review.lead.undone' : 'review.lead.withdrawn';
       draft.messages.push(updateComponents(action.surfaceId, [textOf(action.sourceComponentId ?? 'result', ctx.say(action.name === 'undo' ? 'review.undone' : 'review.withdrawn'), 'muted')]));
+      // The question on the table is put aside first: it is asked again where it belongs, so it never shows twice.
+      if (live) setAside(ctx, draft, live);
       // The question is open again: it is asked next, where it belongs in the order.
       askNext(ctx, draft, reposeLead);
+      break;
+    }
+    case 'goTo': {
+      // A link to the group a question waits on: it comes next, even if it was left for later.
+      const groupId = stringOf(action.context.groupId);
+      if (groupId === undefined || !ctx.groups.some((g) => g.id === groupId)) break;
+      if (live) setAside(ctx, draft, live);
+      const ids = groupOf(ctx, groupId).decisionIds;
+      draft.memory = { ...draft.memory, focusGroupId: groupId, skipped: draft.memory.skipped.filter((id) => !ids.includes(id)), apart: draft.memory.apart.filter((id) => id !== groupId) };
+      askNext(ctx, draft, 'review.lead.first');
       break;
     }
     case 'resume': {
@@ -325,6 +343,12 @@ function choose(ctx: AgentContext, draft: Draft, live: NonNullable<Memory['live'
   draft.live = live.surfaceId;
 }
 
+/** The question that was on the table is replaced by a muted line, so it isn't left in the thread as a card nobody can answer. */
+function setAside(ctx: AgentContext, draft: Draft, live: NonNullable<Memory['live']>): void {
+  draft.messages.push(updateComponents(live.surfaceId, [stack('root', ['result']), textOf('result', ctx.say('review.setAside', { title: titleOf(ctx, live.groupId) }), 'muted')]));
+  draft.memory = { ...draft.memory, live: null };
+}
+
 function skip(ctx: AgentContext, draft: Draft, live: NonNullable<Memory['live']>): void {
   draft.memory = { ...draft.memory, skipped: [...draft.memory.skipped, ...live.decisionIds], live: null };
   draft.messages.push(updateComponents(live.surfaceId, [stack('root', ['result']), textOf('result', ctx.say('review.skipped', { title: titleOf(ctx, live.groupId) }), 'muted')]));
@@ -335,7 +359,7 @@ function resolveOffers(ctx: AgentContext, draft: Draft, action: AgentAction): vo
   const surface = draft.memory.offersSurface;
   if (surface === null) return;
   const pending = draft.memory.offers;
-  const targets = action.name === 'offersAllApart' ? pending : pending.filter((o) => o.id === action.context.offerId);
+  const targets = pending.filter((o) => o.id === action.context.offerId);
   const updates: A2uiComponent[] = [];
   for (const offer of targets) {
     if (action.name === 'offerAccept') {
@@ -412,7 +436,12 @@ function reply(ctx: AgentContext, draft: Draft, intent: 'whyFirst' | 'whySuggest
     const group = groupOf(ctx, unit.groupId);
     const question = group.questions.find((q) => q.decisionId === unit.decisionIds[0])!;
     put(textOf('t', say(group.whyKey, titleParamsOf(ctx, unit.groupId)), 'body'));
-    const rows: EvidenceRow[] = question.reasons.filter((r) => r.key !== 'urgency.reason.moneyAtRisk').map((r) => ({ label: say('review.why.reason'), text: say(r.key, r.params) }));
+    // What it waits on is worked out from what is open now, in words: once the other question is answered, the line is gone.
+    const waits = waitsFor(ctx, { groupId: unit.groupId, decisionIds: [unit.decisionIds[0]] });
+    const rows: EvidenceRow[] = [
+      ...(waits.length > 0 ? [{ label: say('review.why.reason'), text: say('urgency.reason.waitingOn', { ids: waits.map((g) => titleOf(ctx, g.id)).join(', ') }) }] : []),
+      ...question.reasons.filter((r) => r.key !== 'urgency.reason.moneyAtRisk' && r.key !== 'urgency.reason.waitingOn').map((r) => ({ label: say('review.why.reason'), text: say(r.key, r.params) })),
+    ];
     if (question.moneyAtRisk && question.moneyAtRisk.cents > 0) {
       rows.push({ label: say('review.briefing.atRisk'), amount: { cents: question.moneyAtRisk.cents, currency: question.moneyAtRisk.currency, label: say('review.briefing.atRisk') } });
     } else if (question.moneyReasonKey) {

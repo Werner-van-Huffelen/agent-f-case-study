@@ -113,6 +113,7 @@ export function Shell() {
     add('customers', 'users-01', 'shell.nav.section.contacts');
     add('suppliers', 'truck-01', 'shell.nav.section.contacts');
     add('vat', 'receipt-check', 'shell.nav.section.reports');
+    add('handover', 'check-circle', 'shell.nav.section.reports');
     return [...list, ...myViews.items];
   }, [t, roleView, permissions.canDecide, doNow, nextOpen, decidedCount, counts.total, myViews.items]);
 

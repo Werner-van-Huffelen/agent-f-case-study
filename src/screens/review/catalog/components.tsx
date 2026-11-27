@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { createComponentImplementation } from '@a2ui/react';
 import { Catalog } from '@a2ui/web_core';
 import { Badge, Button, Disclosure, InputField, Tag, TextareaField } from '../../../components';
+import { Masked } from '../../books/shared/parts';
 import { useAppData } from '../../../app/AppData';
 import { useApp, usePermissions } from '../../../app/AppState';
 import { checkCountry, checkVatId, decisionEffect, partnerOf } from '../../../domain';
@@ -170,8 +171,9 @@ export const QuestionCard = createComponentImplementation(QuestionCardApi, ({ pr
   const [lead, ...others] = props.options;
   const suggested = lead?.suggested ? lead : null;
   const rest = suggested ? others : props.options;
-  const choose = (option: (typeof props.options)[number]) => (
-    <Button key={option.id} hierarchy="secondary" size={BUTTON_SIZE} onClick={press(option.onPick)}>
+  // The turn's main control takes the focus: the suggested answer, or else the first answer.
+  const choose = (option: (typeof props.options)[number], index = 1) => (
+    <Button key={option.id} hierarchy="secondary" size={BUTTON_SIZE} data-autofocus={index === 0 ? '' : undefined} onClick={press(option.onPick)}>
       {option.label}
     </Button>
   );
@@ -193,6 +195,23 @@ export const QuestionCard = createComponentImplementation(QuestionCardApi, ({ pr
       {props.prompt && <p className="ds-review__text">{props.prompt}</p>}
       {props.batchNote && <p className="ds-review__text">{props.batchNote}</p>}
       {props.note && <p className="ds-review__text">{props.note}</p>}
+      {props.waits && (
+        <p className="ds-review__text ds-review__waits">
+          {props.waits.label}{' '}
+          {props.waits.links.map((link, index) => (
+            <span key={link.label}>
+              {index > 0 && ', '}
+              {live ? (
+                <Button hierarchy="link-color" size="sm" onClick={press(link.onPress)}>
+                  {link.label}
+                </Button>
+              ) : (
+                link.label
+              )}
+            </span>
+          ))}
+        </p>
+      )}
 
       {live && (
         <>
@@ -224,18 +243,18 @@ export const QuestionCard = createComponentImplementation(QuestionCardApi, ({ pr
         <div className="ds-review__options">
           <div className="ds-review__actions">
             {suggested && (
-              <Button hierarchy="cta" size={BUTTON_SIZE} onClick={press(suggested.onPick)}>
+              <Button hierarchy="cta" size={BUTTON_SIZE} data-autofocus="" onClick={press(suggested.onPick)}>
                 {suggested.label}
               </Button>
             )}
-            {!suggested && rest.map(choose)}
+            {!suggested && rest.map((option, index) => choose(option, index))}
             <Button hierarchy="link-color" size="sm" onClick={press(props.onSkip)}>
               {props.labels.skip}
             </Button>
           </div>
           {suggested && rest.length > 0 && (
             <Disclosure label={props.moreLabel}>
-              <div className="ds-review__actions">{rest.map(choose)}</div>
+              <div className="ds-review__actions">{rest.map((option) => choose(option))}</div>
             </Disclosure>
           )}
           <div className="ds-review__actions">
@@ -263,7 +282,7 @@ export const AnswerPreview = createComponentImplementation(AnswerPreviewApi, ({ 
       <Effect effect={props.effect} hideTitle />
       {live && (
         <div className="ds-review__actions">
-          <Button hierarchy="cta" onClick={press(props.onConfirm)}>
+          <Button hierarchy="cta" data-autofocus="" onClick={press(props.onConfirm)}>
             {props.confirmLabel}
           </Button>
           <Button hierarchy="secondary" onClick={press(props.onBack)}>
@@ -392,7 +411,9 @@ export const AnsweredItem = createComponentImplementation(AnsweredItemApi, ({ pr
     const waiting = state.waiting[asked];
     return (
       <div className="ds-review__waiting">
-        <p className="ds-review__text">{t('decisions.waiting.sent', { to: waiting.to, when: text.when(waiting.at) })}</p>
+        <p className="ds-review__text">
+          {t('review.waiting.sent', { when: text.when(waiting.at) })} <Masked kind="email" value={waiting.to} name={t('books.partners.email.name')} />
+        </p>
         <Disclosure label={t('decisions.waiting.show')}>
           <p className="ds-decisions__text ds-decisions__mail">
             <strong>{waiting.subject}</strong>

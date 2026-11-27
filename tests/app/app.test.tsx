@@ -152,7 +152,7 @@ describe('the shell', () => {
     expect(window.location.hash).toBe('#/decisions');
   });
 
-  it('gives the finance lead Home, To review, and the three sections with their items, and nothing for found-while-checking or hand-over', async () => {
+  it('gives the finance lead Home, To review, and the three sections with their items, and nothing for found-while-checking', async () => {
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
     const sidebar = within(await screen.findByRole('complementary', { name: 'Sidebar navigation' }));
     expect(sidebar.getByRole('button', { name: /^Home/ })).toBeTruthy();
@@ -160,9 +160,8 @@ describe('the shell', () => {
     const names = (group: string) => within(sidebar.getByRole('group', { name: group })).getAllByRole('button').map((b) => b.textContent);
     expect(names('Books')).toEqual(['Invoices', 'Bank', 'Accounts']);
     expect(names('Contacts')).toEqual(['Customers', 'Suppliers']);
-    expect(names('Reports')).toEqual(['VAT']);
+    expect(names('Reports')).toEqual(['VAT', 'Hand it over']);
     expect(sidebar.queryByRole('button', { name: /Found while checking/ })).toBeNull();
-    expect(sidebar.queryByRole('button', { name: /Hand it over/ })).toBeNull();
     expect(sidebar.queryByRole('button', { name: /^Tax/ })).toBeNull(); // no tier children any more
   });
 
@@ -172,6 +171,7 @@ describe('the shell', () => {
     const sidebar = within(await screen.findByRole('complementary', { name: 'Sidebar navigation' }));
     expect(sidebar.getByRole('button', { name: /^Decision record/ }).textContent).toContain('2 decided');
     expect(sidebar.queryByRole('button', { name: /^To review/ })).toBeNull();
+    expect(within(sidebar.getByRole('group', { name: 'Reports' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['VAT', 'Hand it over']);
   });
 
   it('shows the managing director Home only', async () => {
@@ -180,6 +180,7 @@ describe('the shell', () => {
     const sidebar = within(await screen.findByRole('complementary', { name: 'Sidebar navigation' }));
     expect(sidebar.getByRole('button', { name: /^Home/ })).toBeTruthy();
     expect(sidebar.queryByRole('group')).toBeNull();
+    expect(sidebar.queryByRole('button', { name: /Hand it over/ })).toBeNull();
     expect(sidebar.getAllByRole('navigation').flatMap((n) => within(n).queryAllByRole('button'))).toHaveLength(1);
   });
 
@@ -249,7 +250,7 @@ describe('the shell', () => {
     const second = fakeStorage({ [storageKey(NORDLICHT)]: JSON.stringify({ ...savedOf(storage), decisions: answered }) });
     goTo('#/decisions');
     await renderApp({ storage: second });
-    fireEvent.click(await button(copy('review.end.handover')));
+    fireEvent.click(await within(await screen.findByRole('main')).findByRole('button', { name: copy('review.end.handover') }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Invoices' })).toBeTruthy(); // 4 the books: the step is done when a figure's lineage is opened
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
     fireEvent.click(within(document.querySelector('.ds-list__totals') as HTMLElement).getByRole('button', { name: /^Open receivables/ }));

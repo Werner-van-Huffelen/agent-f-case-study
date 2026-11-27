@@ -26,6 +26,7 @@ const ctx = (extra: Partial<AgentContext> = {}): AgentContext => ({
 const answered = (ids: string[], option = 'x') => Object.fromEntries(ids.map((id) => [id, { option, by: 'finance_lead', at: '2026-11-25T09:00:00.000Z' }]));
 const action = (name: string, surfaceId: string, context: Record<string, unknown> = {}): AgentAction => ({ name, surfaceId, sourceComponentId: 'x', context });
 const components = (messages: A2uiMessage[]): A2uiComponent[] => messages.flatMap((m) => ('updateComponents' in m ? m.updateComponents.components : []));
+const groupOfKind = (kind: string) => groups.find((g) => g.kind === kind)!;
 const find = (messages: A2uiMessage[], name: string) => components(messages).filter((c) => c.component === name);
 
 describe('the agent speaks A2UI v1.0', () => {
@@ -114,9 +115,13 @@ describe('the order', () => {
   it('asks in the exact order of the groups and their questions, a whole group at once where one answer fits', () => {
     const c = ctx();
     const units = queue(c, emptyMemory({} as never) as Memory);
-    const expected = groups.flatMap((g) => (g.canApplyToAll && g.count > 1 ? [g.id] : g.questions.map(() => g.id)));
+    // Every blocker is still open here, so a question that waits is asked on its own, after the batch of the others.
+    const free = (g: DecisionGroup) => g.questions.filter((q) => q.blockedBy.length === 0);
+    const held = (g: DecisionGroup) => g.questions.filter((q) => q.blockedBy.length > 0);
+    const batched = (g: DecisionGroup) => g.canApplyToAll && free(g).length > 1;
+    const expected = groups.flatMap((g) => (batched(g) ? [g.id, ...held(g).map(() => g.id)] : g.questions.map(() => g.id)));
     expect(units.map((u) => u.groupId)).toEqual(expected);
-    expect(units.filter((u) => !u.batch).map((u) => u.decisionIds[0])).toEqual(groups.filter((g) => !(g.canApplyToAll && g.count > 1)).flatMap((g) => g.questions.map((q) => q.decisionId)));
+    expect(units.filter((u) => !u.batch).map((u) => u.decisionIds[0])).toEqual(groups.flatMap((g) => (batched(g) ? held(g) : g.questions).map((q) => q.decisionId)));
   });
 
   it('starts at the group a deep link names, then goes on in order', () => {
@@ -175,3 +180,91 @@ describe('typed questions', () => {
     expect(reply.memory.skipped).toEqual(groups[0].decisionIds);
   });
 });
+
+describe('a question that waits for another', () => {
+  const group = (kind: string) => groups.find((g) => g.kind === kind)!;
+  const blocked = () => groups.flatMap((g) => g.questions.filter((q) => q.blockedBy.length > 0).map((q) => q.decisionId));
+  const titleOf = (g: DecisionGroup) => say(g.titleKey, g.params as Record<string, string | number>);
+  /** The rounding group's memory with every free question left for later, so the first question asked is one that waits. */
+  const heldFirst = (): Memory => {
+    const rounding = group('roundingDifference');
+    return { ...emptyMemory(rounding.id), skipped: rounding.decisionIds.filter((id) => !blocked().includes(id)) };
+  };
+
+  it('is never in a batch card or a one-go offer while what it waits for is open', () => {
+    expect(blocked().length).toBeGreaterThan(0);
+    for (const memory of [emptyMemory(), { ...emptyMemory(), skipped: group('possibleDuplicatePartner').decisionIds }]) {
+      for (const unit of queue(ctx(), memory)) if (unit.batch) expect(unit.decisionIds.filter((id) => blocked().includes(id))).toEqual([]);
+      expect(offersFor(ctx(), memory).flatMap((o) => o.decisionIds).filter((id) => blocked().includes(id))).toEqual([]);
+    }
+  });
+
+  it('is part of the batch again once what it waited for is answered', () => {
+    const rounding = group('roundingDifference');
+    const open = queue(ctx({ decisions: answered(groups.flatMap((g) => g.questions.filter((q) => rounding.questions.some((r) => r.blockedBy.includes(q.decisionId))).map((q) => q.decisionId))) }), emptyMemory(rounding.id));
+    expect(open.find((u) => u.groupId === rounding.id)!.decisionIds).toEqual(rounding.decisionIds);
+  });
+
+  it('says what it waits on in words: the title of the group, as a link back to it, and never a raw id', () => {
+    const r = open(ctx(), heldFirst());
+    const card = find(r.messages, 'QuestionCard')[0];
+    const waits = card.waits as { label: string; links: { label: string; onPress: { event: { name: string; context: { groupId: string } } } }[] };
+    expect(waits.label).toBe(say('review.card.waits'));
+    const duplicate = group('possibleDuplicatePartner');
+    expect(waits.links.map((l) => l.label)).toContain(titleOf(duplicate));
+    expect(waits.links.every((l) => !/D\d{4}/.test(l.label))).toBe(true);
+    expect(waits.links.map((l) => l.onPress.event)).toContainEqual({ name: 'goTo', context: { groupId: duplicate.id } });
+  });
+
+  it('goes to the group it waits on when the link is pressed, even if that was left for later, and puts the card aside', () => {
+    const duplicate = group('possibleDuplicatePartner');
+    const memory = { ...heldFirst(), skipped: [...heldFirst().skipped, ...duplicate.decisionIds] };
+    const c = ctx();
+    const first = open(c, memory);
+    const next = respond(c, first.memory, action('goTo', first.live!, { groupId: duplicate.id }));
+    expect(find(next.messages, 'QuestionCard')[0].title).toBe(titleOf(duplicate));
+    expect(String(find(next.messages, 'Text').find((x) => x.id === 'result')!.text)).toBe(say('review.setAside', { title: titleOf(group('roundingDifference')) }));
+    expect(next.address).toEqual({ groupId: duplicate.id });
+  });
+
+  it('is named in "Why first?" while it is open, by title, and no longer once it is answered', () => {
+    const c = ctx();
+    const first = open(c, heldFirst());
+    const why = (context: AgentContext, memory: Memory) => (find(typed(context, memory, say('review.ask.whyFirst')).messages, 'EvidenceList')[0].rows as { text?: string }[]).map((row) => row.text ?? '');
+    const before = why(c, first.memory);
+    expect(before.some((text) => text.startsWith('Answer ') && !/D\d{4}/.test(text))).toBe(true);
+    expect(before.every((text) => !/D\d{4}/.test(text))).toBe(true);
+    expect(before.some((text) => text.includes(titleOf(group('possibleDuplicatePartner'))))).toBe(true);
+    const after = ctx({ decisions: answered([...group('possibleDuplicatePartner').decisionIds, ...group('missingCountry').decisionIds]) });
+    expect(why(after, { ...first.memory }).some((text) => text.startsWith('Answer '))).toBe(false);
+  });
+});
+
+describe('undo and the card on the table', () => {
+  it('replaces the live card with a muted line, so the question is never on the thread twice', () => {
+    const c = ctx();
+    const first = open(c, emptyMemory(groups[0].id));
+    const next = respond(c, first.memory, action('undo', 'turn0', { decisionIds: [groups[1].decisionIds[0]] }));
+    const retired = next.messages.filter((m) => 'updateComponents' in m && m.updateComponents.surfaceId === first.live);
+    expect(retired).toHaveLength(1);
+    expect(components(retired).map((x) => x.component)).toEqual(['Stack', 'Text']);
+    expect(find(next.messages, 'QuestionCard')).toHaveLength(1);
+    expect(next.memory.live!.surfaceId).not.toBe(first.live);
+  });
+});
+
+describe('an answer from a suggestion is held to the same checks as a confirm', () => {
+  it('stores no country that is not one, nor a record that is not among the candidates', () => {
+    const c = ctx();
+    const country = groupOfKind('missingCountry');
+    const r = open(c, emptyMemory(country.id));
+    const live = r.memory.live!;
+    expect(commandsOf(c, r.memory, action('answer', live.surfaceId, { option: 'other', value: 'not a country' }))).toEqual([]);
+    expect(commandsOf(c, r.memory, action('answer', live.surfaceId, { option: 'other', value: 'DE' }))).toEqual([expect.objectContaining({ type: 'decide', value: 'DE' })]);
+    const receipts = groupOfKind('unmatchedReceipt');
+    const p = open(c, emptyMemory(receipts.id));
+    expect(commandsOf(c, p.memory, action('answer', p.memory.live!.surfaceId, { option: 'assign_invoice', value: 'NOT-A-RECORD' }))).toEqual([]);
+    expect(commandsOf(c, p.memory, action('answer', p.memory.live!.surfaceId, { option: 'assign_invoice' }))).toEqual([]);
+  });
+});
+

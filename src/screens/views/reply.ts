@@ -5,9 +5,9 @@ import type { View } from '../../app';
 import type { Permissions, Translator } from '../../profile';
 import type { SelectionTarget } from '../../app/Navigation';
 import type { Books } from '../../domain';
-import { countAndTotal, describeFilter, filterFromJson, filterToJson, stripForRole, viewRows } from '../../domain/views';
+import { applyFilter, countAndTotal, describeFilter, filterFromJson, filterToJson, stripForRole, viewRows } from '../../domain/views';
 import type { Ambiguity, ChipText, ParsedView, ViewFilter, ViewTarget } from '../../domain/views';
-import { safeCents } from './cents';
+import { amountOutOfRange, safeCents } from './cents';
 import { selectionRows } from '../lineage/rows';
 import { planScreen } from './plan';
 import { VIEW_OF_TARGET } from './targets';
@@ -25,6 +25,8 @@ export interface ViewTotal {
   cents: number;
   /** The rows behind it: always, except for a role that sees totals only. */
   lineage: SelectionTarget | null;
+  /** Depends on a question that is still open: the screen's footer marks the same figure provisional. */
+  provisional: boolean;
 }
 
 export interface ViewReply {
@@ -55,6 +57,10 @@ export interface ViewReply {
   filter: string;
   count: number;
   totals: ViewTotal[];
+  /** Rows in another currency: counted, but left out of the totals, as the footer under the table says. */
+  otherCurrency: number;
+  /** The string key of why there is no total, when the count stands alone (the review questions: their money at risk has no rows to open). */
+  noTotalKey: string | null;
   /** Rows with no amount to add (a question that affects no figure). They are counted, never given a value. */
   withoutAmount: number;
   /** Set when nothing matches: the chip to loosen first, because without it something would. */
@@ -71,6 +77,10 @@ export interface ReplyEnv {
   locale: string;
   /** For the words in dates: the interface language in the same region, for example `en-DE`. */
   wordsLocale: string;
+  /** The questions answered or asked of the customer in this walkthrough: the "open" filter leaves them out. */
+  settled?: ReadonlySet<string>;
+  /** How many questions are still open; the footers mark the sales receivables provisional while there are any. Everything counts as open when left out. */
+  openQuestions?: number;
 }
 
 /** What the parser found, as far as the reply needs it. */
@@ -137,6 +147,8 @@ interface Measured {
   count: number;
   totals: ViewTotal[];
   withoutAmount: number;
+  otherCurrency: number;
+  noTotalKey: string | null;
 }
 
 /**
@@ -147,18 +159,30 @@ interface Measured {
 function measure(env: ReplyEnv, filter: ViewFilter): Measured {
   const { books, permissions } = env;
   const plan = planScreen(filter, books.baseCurrency);
+  if (filter.target === 'questions') {
+    // The review has no screen to count with. It is the parser's filter, with answered questions left out when the sentence says "open".
+    // The money at risk is worked out per question and has no rows to open behind a total, so the count stands alone.
+    const rows = stripForRole(filter.target, viewRows(books, filter.target) as never, permissions) as never[];
+    const kept = applyFilter(rows as never, filter as never) as unknown as { decision: { id: string } }[];
+    const open = filter.status.includes('open') ? kept.filter((row) => !env.settled?.has(row.decision.id)) : kept;
+    return { count: open.length, totals: [], withoutAmount: 0, otherCurrency: 0, noTotalKey: 'views.reply.questions.noTotal' };
+  }
   if (plan.selections.length === 0) {
     const rows = stripForRole(filter.target, viewRows(books, filter.target) as never, permissions) as never[];
     const result = countAndTotal(rows as never, filter as never);
     return {
       count: result.count,
       withoutAmount: result.withoutAmount,
-      totals: Object.entries(result.totals).map(([currency, cents]) => ({ labelKey: 'views.reply.total', currency, cents: safeCents(cents), lineage: null })),
+      otherCurrency: 0,
+      noTotalKey: null,
+      totals: Object.entries(result.totals).map(([currency, cents]) => ({ labelKey: 'views.reply.total', currency, cents: safeCents(cents), lineage: null, provisional: false })),
     };
   }
   const context = { groupOfPartner: new Map<string, string>(), seeBankDetails: permissions.canSeeBankDetails };
   let count = 0;
+  let otherCurrency = 0;
   const totals: ViewTotal[] = [];
+  const pending = (env.openQuestions ?? books.decisions.length) > 0;
   const invoices = filter.target === 'invoices';
   plan.selections.forEach((selection, index) => {
     const found = selectionRows(books, selection.target, context);
@@ -166,14 +190,19 @@ function measure(env: ReplyEnv, filter: ViewFilter): Measured {
     if (invoices) count += found.rows.length;
     else if (index === 0) count = found.rows.length;
     // The footer shows a figure for each kind that has rows; the other screens always show theirs.
-    if (!invoices || found.rows.length > 0) totals.push({ labelKey: selection.labelKey, currency: found.total.currency, cents: found.total.cents, lineage: selection.target });
+    otherCurrency += found.rows.filter((row) => !row.inTotal).length;
+    // The footers mark what customers owe as provisional while a question is open, and nothing else.
+    const provisional = pending && (selection.labelKey === 'books.invoices.total.sales' || selection.target.screen === 'customers');
+    if (!invoices || found.rows.length > 0) totals.push({ labelKey: selection.labelKey, currency: found.total.currency, cents: found.total.cents, lineage: selection.target, provisional });
   });
-  return { count, totals: count === 0 ? [] : totals, withoutAmount: 0 };
+  return { count, totals: count === 0 ? [] : totals, withoutAmount: 0, otherCurrency: count === 0 ? 0 : otherCurrency, noTotalKey: null };
 }
 
 export function buildReply(env: ReplyEnv, id: number, sentence: string, reading: Reading): ViewReply {
   const { books, permissions } = env;
   const { target, filter } = reading;
+  // An amount too large to hold as cents can't be filtered on: the sentence is answered as not understood, never thrown at.
+  if (amountOutOfRange(filter)) return nothingReply(id, sentence, [], target);
   const view = VIEW_OF_TARGET[target];
   const totalsOnly = permissions.view === 'overview';
   const chips = chipsOf(env, filter);
@@ -209,6 +238,8 @@ export function buildReply(env: ReplyEnv, id: number, sentence: string, reading:
     count: result.count,
     totals,
     withoutAmount: result.withoutAmount,
+    otherCurrency: result.otherCurrency,
+    noTotalKey: result.count > 0 ? result.noTotalKey : null,
     loosen,
     label: sentence.trim(),
   };
@@ -235,6 +266,8 @@ export function nothingReply(id: number, sentence: string, unknown: string[], ta
     count: 0,
     totals: [],
     withoutAmount: 0,
+    otherCurrency: 0,
+    noTotalKey: null,
     loosen: null,
     label: sentence.trim(),
   };

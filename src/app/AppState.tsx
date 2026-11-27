@@ -125,6 +125,11 @@ export function useApp(): { state: AppState; actions: AppActions } {
   return { state, actions };
 }
 
+/** The app's clock: a test's clock, or the system's. */
+export function useNow(): () => Date {
+  return useAppContext().now;
+}
+
 /** Today, for words like "last quarter": the app's clock. */
 export function useToday(): () => string {
   const { now } = useAppContext();

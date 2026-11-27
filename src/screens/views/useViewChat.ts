@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { wordsLocale } from '../../profile';
-import { canOpenView, useApp, useAppData, useNavigator, usePermissions, useProfile, useT, useToday } from '../../app';
+import { canOpenView, useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useProfile, useT, useToday } from '../../app';
 import type { View } from '../../app';
 import { filterFromJson, parseView } from '../../domain/views';
 import type { ViewContext, ViewFilter } from '../../domain/views';
@@ -57,7 +57,12 @@ export function useViewChat(): ViewChat {
   const contextFor = useViewContext();
   const counter = useRef(0);
 
-  const env = useMemo<ReplyEnv>(() => ({ books, permissions, t, locale: profile.locale, wordsLocale: wordsLocale(profile) }), [books, permissions, t, profile]);
+  const settled = useMemo(() => new Set([...Object.keys(state.decisions), ...Object.keys(state.waiting)]), [state.decisions, state.waiting]);
+  const openQuestions = useOpenCounts().total;
+  const env = useMemo<ReplyEnv>(
+    () => ({ books, permissions, t, locale: profile.locale, wordsLocale: wordsLocale(profile), settled, openQuestions }),
+    [books, permissions, t, profile, settled, openQuestions],
+  );
   const mine = state.role === null ? [] : (state.savedViews[state.role] ?? []);
 
   const reply = useCallback(

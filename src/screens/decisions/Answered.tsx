@@ -129,7 +129,7 @@ export function RecordPicker({ decisionId, option, value, onPick }: { decisionId
     { key: 'choose', label: '', render: show },
   ];
   if (candidates.length === 0) return <p className="ds-decisions__text">{t('decisions.pick.none')}</p>;
-  const rows = candidates.map((candidate) => {
+  const rows = candidates.map((candidate, index) => {
     const invoice = books.invoiceById.get(candidate.recordId)!;
     return {
       key: candidate.recordId,
@@ -146,7 +146,7 @@ export function RecordPicker({ decisionId, option, value, onPick }: { decisionId
         </Badge>
       ),
       choose: (
-        <Button hierarchy={value === candidate.recordId ? 'primary' : 'secondary'} size="sm" aria-pressed={value === candidate.recordId} onClick={() => onPick(candidate.recordId)}>
+        <Button hierarchy={value === candidate.recordId ? 'primary' : 'secondary'} size="sm" data-autofocus={index === 0 ? '' : undefined} aria-pressed={value === candidate.recordId} onClick={() => onPick(candidate.recordId)}>
           {t(value === candidate.recordId ? 'decisions.pick.chosen' : 'decisions.pick.choose')}
           <span className="ds-decisions__sr"> {invoice.id}</span>
         </Button>

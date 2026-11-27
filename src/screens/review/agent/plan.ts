@@ -17,6 +17,25 @@ export const settledIds = (ctx: Pick<AgentContext, 'decisions' | 'waiting'>): De
 /** The open questions of a group, most urgent first. */
 export const openOf = (group: DecisionGroup, settled: Decided): string[] => group.questions.map((q) => q.decisionId).filter((id) => !(id in settled));
 
+/** The groups holding the open questions that this question waits for, in the order of the list. Empty when it waits for nothing. */
+export function blockersOf(groups: DecisionGroup[], group: DecisionGroup, decisionId: string, settled: Decided): DecisionGroup[] {
+  const question = group.questions.find((q) => q.decisionId === decisionId);
+  if (!question) return [];
+  const owners = new Set(
+    question.blockedBy.flatMap((blocker) => {
+      const owner = groups.find((g) => g.id !== group.id && g.decisionIds.includes(blocker));
+      return owner !== undefined && !(blocker in settled) ? [owner.id] : [];
+    }),
+  );
+  return groups.filter((g) => owners.has(g.id));
+}
+
+/** Whether a question still waits for another group's open question. */
+export const isBlocked = (ctx: Pick<AgentContext, 'groups' | 'decisions' | 'waiting'>, decisionId: string): boolean => {
+  const group = ctx.groups.find((g) => g.decisionIds.includes(decisionId));
+  return group !== undefined && blockersOf(ctx.groups, group, decisionId, settledIds(ctx)).length > 0;
+};
+
 /** One thing the thread asks at a time: one question, or the whole group when one answer fits all of it. */
 export interface Unit {
   groupId: string;
@@ -40,12 +59,14 @@ export function allUnits(ctx: AgentContext, memory: Memory): Unit[] {
   for (const group of orderedGroups(ctx, memory)) {
     const open = openOf(group, settled);
     if (open.length === 0) continue;
-    if (group.canApplyToAll && open.length > 1 && !memory.apart.includes(group.id)) {
-      units.push({ groupId: group.id, decisionIds: open, batch: true, position: null });
-      continue;
-    }
+    // A question that waits for another group's open question is never part of a batch: it is asked on its own, with what it waits on.
+    const free = open.filter((id) => blockersOf(ctx.groups, group, id, settled).length === 0);
+    const held = open.filter((id) => !free.includes(id));
+    const batchable = group.canApplyToAll && free.length > 1 && !memory.apart.includes(group.id);
+    if (batchable) units.push({ groupId: group.id, decisionIds: free, batch: true, position: null });
+    const single = batchable ? held : open;
     const answered = group.count - open.length;
-    open.forEach((id, index) => units.push({ groupId: group.id, decisionIds: [id], batch: false, position: group.count > 1 ? { n: answered + index + 1, total: group.count } : null }));
+    single.forEach((id, index) => units.push({ groupId: group.id, decisionIds: [id], batch: false, position: group.count > 1 ? { n: answered + (batchable ? free.length : 0) + index + 1, total: group.count } : null }));
   }
   return units;
 }

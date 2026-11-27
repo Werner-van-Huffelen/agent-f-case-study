@@ -6,7 +6,7 @@ import type { ActionPayload } from '@a2ui/web_core';
 import { AskBox } from '../../components';
 import type { AskBoxSuggestion } from '../../components';
 import { useAppData } from '../../app/AppData';
-import { useApp, usePermissions } from '../../app/AppState';
+import { useApp, useNow, usePermissions } from '../../app/AppState';
 import { useNavigator } from '../../app/Navigation';
 import { nextStep, viewOfStep } from '../../app/views';
 import { useProfile, useT, wordsLocale } from '../../profile';
@@ -41,6 +41,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   const { books, groups, rules, company } = useAppData();
   const { state, actions } = useApp();
   const permissions = usePermissions();
+  const clock = useNow();
   const { groupId, go } = useNavigator();
 
   const editable = permissions.canDecide && state.signedOff === null;
@@ -62,10 +63,10 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
       company,
       locale: profile.locale,
       wordsLocale: wordsLocale(profile),
-      now: new Date(),
+      now: clock(),
       say: t,
     }),
-    [books, groups, rules, state.decisions, state.waiting, state.signedOff, permissions.canDecide, permissions.canSeeContactDetails, company, profile.locale, t],
+    [books, groups, rules, state.decisions, state.waiting, state.signedOff, permissions.canDecide, permissions.canSeeContactDetails, company, clock, profile.locale, t],
   );
   const latest = useRef({ ctx, actions, go });
   latest.current = { ctx, actions, go };
@@ -145,7 +146,11 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
     let tries = 0;
     const find = () => {
       const turn = turns.current.get(focusOn.surface);
-      const control = turn?.querySelector<HTMLElement>('button:not([disabled]), input, textarea, select, [href]');
+      // The turn's main control: the one marked for it (the suggested answer, the confirm button), a field to type in, the first answer; never the amount's lineage button.
+      const control =
+        turn?.querySelector<HTMLElement>('[data-autofocus]:not([disabled])') ??
+        turn?.querySelector<HTMLElement>('.ds-review__step input:not([disabled]), .ds-review__step textarea:not([disabled]), .ds-review__options button:not([disabled])') ??
+        turn?.querySelector<HTMLElement>('button:not([disabled]), input, textarea, select, [href]');
       if (turn && control) {
         control.focus({ preventScroll: true });
         turn.scrollIntoView?.({ block: 'start' });

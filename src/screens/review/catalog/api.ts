@@ -73,6 +73,8 @@ export const QuestionCardApi = {
     prompt: z.string().optional(),
     batchNote: z.string().optional(),
     note: z.string().optional(),
+    /** What the question still waits for: the title of each group, each a link back to it. */
+    waits: z.object({ label: z.string(), links: z.array(z.object({ label: z.string(), onPress: Action })) }).optional(),
     suggestion: z.object({ sentence: z.string(), source: z.string(), rows: z.array(EvidenceRowShape) }).nullable(),
     noSuggestion: z.string().nullable(),
     effect: EffectShape.nullable(),
