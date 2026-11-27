@@ -148,6 +148,22 @@
     "decisions.applies.show.invoices": "Show the {count} {vocab.invoice}s",
     "decisions.applies.show.payments": "Show the {count} payments",
     "decisions.applies.show.records": "Show the {count} records",
-    "decisions.suggestion.show": "Why this suggestion?"
+    "decisions.suggestion.show": "Why this suggestion?",
+    "decisions.focus.doNow": "{count} {category} questions need you first",
+    "decisions.focus.doNow.one": "1 {category} question needs you first",
+    "decisions.focus.doNow.mixed": "{count} questions need you first",
+    "decisions.focus.doNow.mixed.one": "1 question needs you first",
+    "decisions.focus.next": "Next up: {title}",
+    "decisions.focus.done": "Everything is answered",
+    "decisions.focus.atRisk": "At risk",
+    "decisions.focus.minutes": "About {minutes} minutes",
+    "decisions.focus.minutes.one": "About 1 minute",
+    "decisions.focus.start": "Start with {category}",
+    "decisions.row.atRisk": "Money at risk",
+    "decisions.row.noTax": "No tax at stake",
+    "decisions.row.masterData": "Master data",
+    "decisions.row.noAmount": "No amount",
+    "decisions.row.score": "Urgency score {score} of 100",
+    "decisions.row.waits": "Waits on {titles}"
   }
 }

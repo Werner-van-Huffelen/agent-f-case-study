@@ -1,25 +1,27 @@
-import { useMemo } from 'react';
-import { Alert, Button, EmptyState, StepList } from '../../components';
-import type { StepListGroup } from '../../components';
+import { Alert, Badge, EmptyState } from '../../components';
 import { useAppData, useOpenCounts } from '../../app/AppData';
 import { ScreenHeader } from '../../app/ScreenHeader';
 import { useApp, usePermissions } from '../../app/AppState';
 import { useNavigator } from '../../app/Navigation';
 import { nextStep, viewOfStep } from '../../app/views';
 import { useT } from '../../profile';
-import { LABEL_COLOR, SECTIONS, nextOpenGroup, progressOf, sectionOf } from './model';
+import { FocusCard } from './FocusCard';
+import { URGENCY_SECTIONS, doneGroups, focusOf, groupsOf } from './focus';
+import { LABEL_COLOR, decidedClusters, nextOpenGroup, progressOf } from './model';
+import { PrioritySection } from './PriorityList';
 import { useDecisionText } from './text';
 
 const DECISION_STEP = 3;
 
 /**
- * The inbox: the groups as Done, Up next and Coming up, each with its urgency, its top two reasons
- * and what it waits on. For a role that can't decide, the same groups as a read-only record.
+ * The inbox (Q9): a card with what to do now, then one list in the order of the urgency score, in
+ * the sections Do now, Next and Can wait, and a collapsed Done. For a role that can't decide, the same
+ * list as a read-only record of what was decided and what is still open.
  */
 export function GroupList() {
   const t = useT();
   const text = useDecisionText();
-  const { groups } = useAppData();
+  const { groups, rules } = useAppData();
   const { state, actions } = useApp();
   const { canDecide, view } = usePermissions();
   const { go } = useNavigator();
@@ -28,48 +30,13 @@ export function GroupList() {
 
   const first = nextOpenGroup(groups, decisions);
   const allDone = groups.length > 0 && first === undefined;
+  const open = (groupId: string) => go('decisions', { groupId });
 
-  // A row is the group's title and one badge; the reasons are on the group's own page.
-  const sections = useMemo<StepListGroup[]>(() => {
-    if (canDecide) {
-      return SECTIONS.map((section) => ({
-        key: section,
-        title: t(`decisions.section.${section}`),
-        items: groups
-          .filter((group) => sectionOf(group, decisions) === section)
-          .map((group) =>
-            section === 'done'
-              ? { key: group.id, title: text.title(group), urgencyLabel: t('decisions.item.doneLabel'), urgencyColor: 'success' as const }
-              : { key: group.id, title: text.title(group), urgencyLabel: t(`urgency.label.${group.label}`), urgencyColor: LABEL_COLOR[group.label] },
-          ),
-      })).filter((section) => section.items.length > 0);
-    }
-    // The record: what is decided, and what is still open with the finance lead.
-    const decided = groups.filter((group) => progressOf(group, decisions).open.length === 0);
-    const rest = groups.filter((group) => progressOf(group, decisions).open.length > 0);
-    return [
-      {
-        key: 'decided',
-        title: t('decisions.record.section.decided'),
-        items: decided.map((group) => ({ key: group.id, title: text.title(group), urgencyLabel: t('decisions.record.badge.decided'), urgencyColor: 'success' as const })),
-      },
-      {
-        key: 'open',
-        title: t('decisions.record.section.open', { role: text.decidingRole }),
-        items: rest.map((group) => ({
-          key: group.id,
-          title: text.title(group),
-          urgencyLabel: t(progressOf(group, decisions).open.length < group.count ? 'decisions.record.badge.partly' : 'decisions.record.badge.open'),
-          urgencyColor: 'gray' as const,
-        })),
-      },
-    ].filter((section) => section.items.length > 0);
-  }, [canDecide, groups, decisions, t, text]);
-
+  const title = t(canDecide ? 'shell.nav.review' : 'shell.nav.record');
   if (groups.length === 0) {
     return (
       <>
-        <ScreenHeader title={t(canDecide ? 'shell.nav.review' : 'shell.nav.record')} titleId="ds-decisions-title" />
+        <ScreenHeader title={title} titleId="ds-decisions-title" />
         <section className="ds-decisions" aria-labelledby="ds-decisions-title">
           <EmptyState title={t('decisions.empty.title')} description={t('decisions.empty.description')} />
         </section>
@@ -82,47 +49,100 @@ export function GroupList() {
     actions.completeStep(DECISION_STEP);
     go(next === null ? 'home' : viewOfStep(next));
   };
-  const defaultOpenKey = canDecide ? (sections.find((s) => s.key !== 'done')?.key ?? sections[0]?.key) : sections[0]?.key;
+
+  const subtitle = canDecide
+    ? allDone
+      ? t('decisions.list.leadDone')
+      : t('decisions.list.lead', { open: counts.total, groups: groups.filter((group) => progressOf(group, decisions).open.length > 0).length })
+    : t('decisions.record.lead');
+
+  const done = doneGroups(groups, decisions);
+  /** Who decided a group, and when, in place of the money and the score. */
+  const decidedDetail = (group: (typeof groups)[number]) => {
+    const cluster = decidedClusters(group, decisions)[0];
+    return cluster ? <span className="ds-decisions__muted">{t('decisions.table.by', { role: text.roleName(cluster.by), when: text.day(cluster.at) })}</span> : <span />;
+  };
 
   return (
     <>
-    <ScreenHeader
-      title={t(canDecide ? 'shell.nav.review' : 'shell.nav.record')}
-      titleId="ds-decisions-title"
-      subtitle={
-        canDecide
-          ? allDone
-            ? t('decisions.list.leadDone')
-            : t('decisions.list.lead', { open: counts.total, groups: groups.filter((group) => progressOf(group, decisions).open.length > 0).length })
-          : t('decisions.record.lead')
-      }
-      actions={
-        canDecide && first ? (
-          <Button hierarchy="cta" size="sm" onClick={() => go('decisions', { groupId: first.id })}>
-            {t('decisions.start')}
-          </Button>
-        ) : undefined
-      }
-    />
-    <section className="ds-decisions" aria-labelledby="ds-decisions-title">
+      <ScreenHeader title={title} titleId="ds-decisions-title" subtitle={subtitle} />
+      <section className="ds-decisions" aria-labelledby="ds-decisions-title">
+        {state.signedOff && <Alert variant="info" title={t('decisions.signedOff')} />}
 
-      {state.signedOff && <Alert variant="info" title={t('decisions.signedOff')} />}
-
-      {canDecide && allDone && (
-        <EmptyState
-          title={t('decisions.done.title')}
-          action={
-            <Button hierarchy="cta" onClick={carryOn}>
-              {t('decisions.done.next')}
-            </Button>
-          }
-        />
-      )}
-
-      <div className="ds-decisions__list">
-        <StepList groups={sections} ariaLabel={t('decisions.list.label')} onSelect={(groupId) => go('decisions', { groupId })} defaultOpenKey={defaultOpenKey} />
-      </div>
-    </section>
+        {canDecide ? (
+          <>
+            <FocusCard focus={focusOf(groups, decisions, rules)} onStart={open} onContinue={carryOn} />
+            {URGENCY_SECTIONS.map((section) => {
+              const list = groupsOf(groups, decisions, section);
+              return list.length === 0 ? null : (
+                <PrioritySection
+                  key={section}
+                  title={t(`urgency.label.${section}`)}
+                  color={LABEL_COLOR[section]}
+                  groups={list}
+                  decisions={decisions}
+                  onOpen={open}
+                  badge={(group) =>
+                    group.canApplyToAll && group.count > 1 ? (
+                      <Badge size="sm" color="blue-light">
+                        {t('decisions.quick')}
+                      </Badge>
+                    ) : null
+                  }
+                />
+              );
+            })}
+            {done.length > 0 && (
+              <PrioritySection
+                title={t('decisions.section.done')}
+                color="success"
+                groups={done}
+                decisions={decisions}
+                onOpen={open}
+                showWaiting={false}
+                collapsed
+                detail={decidedDetail}
+                badge={() => (
+                  <Badge size="sm" color="success">
+                    {t('decisions.item.doneLabel')}
+                  </Badge>
+                )}
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <PrioritySection
+              title={t('decisions.record.section.decided')}
+              color="success"
+              groups={done}
+              decisions={decisions}
+              onOpen={open}
+              showWaiting={false}
+              detail={decidedDetail}
+              badge={() => (
+                <Badge size="sm" color="success">
+                  {t('decisions.record.badge.decided')}
+                </Badge>
+              )}
+            />
+            <PrioritySection
+              title={t('decisions.record.section.open', { role: text.decidingRole })}
+              color="gray"
+              groups={groups.filter((group) => progressOf(group, decisions).open.length > 0)}
+              decisions={decisions}
+              onOpen={open}
+              showWaiting={false}
+              detail={() => <span />}
+              badge={(group) => (
+                <Badge size="sm" color="gray">
+                  {t(progressOf(group, decisions).open.length < group.count ? 'decisions.record.badge.partly' : 'decisions.record.badge.open')}
+                </Badge>
+              )}
+            />
+          </>
+        )}
+      </section>
     </>
   );
 }

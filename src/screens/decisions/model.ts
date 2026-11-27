@@ -63,8 +63,8 @@ export function titleParams(books: Books, group: DecisionGroup): Record<string, 
   return { ...group.params, partner: books.partnerById.get(partnerId)?.name ?? partnerId };
 }
 
-/** The badge colour of an urgency label: calm, none of them red. */
-export const LABEL_COLOR: Record<UrgencyLabel, BadgeColor> = { doNow: 'warning', next: 'blue-light', canWait: 'gray' };
+/** The badge colour of an urgency label (Q5): red, amber, grey, each with its words. */
+export const LABEL_COLOR: Record<UrgencyLabel, BadgeColor> = { doNow: 'error', next: 'warning', canWait: 'gray' };
 
 // ---- suggestions ------------------------------------------------------------------------------------
 

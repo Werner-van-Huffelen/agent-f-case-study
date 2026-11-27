@@ -17,7 +17,7 @@ describe('the decisions screen in the app', () => {
     fireEvent.click(sidebar.getByRole('button', { name: /^To review/ }));
     expect(await screen.findByRole('heading', { level: 1, name: copy('shell.nav.review') })).toBeTruthy();
 
-    fireEvent.click(await screen.findByRole('button', { name: copy('decisions.start') }));
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${copy('decisions.focus.start', { category: '' }).trim()}`) }));
     expect(window.location.hash).toMatch(/^#\/decisions\//);
     expect(await screen.findByRole('button', { name: copy('decisions.detail.back') })).toBeTruthy(); // the back link replaces the breadcrumb
 
@@ -32,7 +32,7 @@ describe('the decisions screen in the app', () => {
     goTo('#/decisions');
     render(<App load={loadBooksOnce} storage={savedAs('nordlicht', { role: 'tax_advisor', completed: [0, 1, 2] })} />);
     expect(await screen.findByRole('heading', { level: 1, name: copy('shell.nav.record') })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy('decisions.start') })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Start with/ })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
   });
 });
