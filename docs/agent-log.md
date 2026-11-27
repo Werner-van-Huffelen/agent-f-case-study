@@ -295,3 +295,9 @@ Template for each run:
 **Did:** the briefing as a full-width overview with a quiet divider, the conversation below; "Start the review" instead of "Start with Tax"; "Why is this first?" opens with the scoring model and the three labels' risk, all numbers from the profile, then the question's own points.
 **Got wrong / left:** the agent pinned the chatbox with sticky positioning only, so with a short thread it sat right under the divider; I gave the page a minimum height of the window so the chatbox rests at the bottom, and removed its height measuring. The gallery still shows a hard-coded "Start with VAT".
 **Checks:** 989 unit tests, check clean, 11 e2e pass; browser: the empty thread and the why-first reply.
+
+## Run 46 · Q24 less text by default · Sonnet · main checkout · 27 Nov
+
+**Did:** every review reply leads with a short answer and a `Glance` visual (score bars with points, the label badge, before/after "country: unknown → NL", counts, unlock links, a source line); the full explanation from Q22/Q23 sits in a closed fold, styled with a lead and muted detail. Repeated lead lines removed; word-budget tests per reply (45 words, 50 for why first).
+**Got wrong / left:** the e2e journey failed at the lineage step; that was my own change (#135) landing in the same copy while the agent worked, not the agent's. I fixed the journey.
+**Checks:** 994 unit tests, check clean, 11 e2e pass; browser: why first as a sentence, a badge and four bars.
