@@ -222,3 +222,20 @@ Template for each run:
 **Did:** urgency colours on the guide tags, the sidebar badge (red while anything is Do now, amber for Next only, grey otherwise) and the arrival counts; a green Balanced and an amber Provisional badge on home; an amber warning badge per finding; a "Signal colours" section with the contrast table in the gallery (6.01 error, 5.17 warning, 5.36 success, 5.35 grey, 4.91 lowest), each ratio a test. Polish from my browser check: one arrow on answered rows, dates as 19.05.2026.
 **Got wrong / left:** the finding badge is icon-only to stay in the home word budget (the title is the word). Load states on the arrival timeline unchanged.
 **Checks:** 638 unit tests, check clean, 4 e2e pass, browser look at home.
+
+## Run 36 · Q15 the review as one A2UI conversation · Sonnet · main checkout · 27 Nov
+
+**Did:** a scripted agent emitting A2UI v1.0 surfaces (`@a2ui/react` / `@a2ui/web_core` 0.16.1) from a custom catalog of our components: the briefing, question cards in urgency order with suggestion, source, effect and answer buttons, one-go offers, answered rows with Undo, typed intents. No guide panel on the review pages; the tax advisor keeps the read-only record. The old FocusCard, GroupDetail and the guide's compose path are gone.
+**Got wrong / left:** my browser check found "Start with Tax" leading to the one-go offers instead of the tax question, one-go offered for a non-batchable group and for a group waiting on tax, four strong buttons on one screen, and effect lines saying the same thing twice. All fixed in a second round. Paused once on the usage limit.
+**Checks:** 638 unit tests, check clean, 5 e2e pass, browser walk from the briefing through the first answer.
+
+## Run 37 · Q16 Books screens · Sonnet · worktree · 27 Nov
+
+**Did:** Invoices, Bank, Accounts, Customers, Suppliers, VAT, each with a typed filter settable from outside (for the chat, #118), chips, count and total; totals match summary.json (open receivables 5.216.558,36 €, debits = credits, 1,329 of 1,362 payments matched). New lineage targets `partner` and `selection`, after I sent it back: its first version left filtered totals as Amounts that didn't open.
+**Got wrong / left:** month and country names in German in the English UI; I fixed it on merge (`wordsLocale`). Home figure cards still open the lineage in place.
+**Checks:** 715 unit tests on the branch; after merging with Q15, 837, check clean, 5 e2e pass; browser look on a side port.
+
+## Run 38 · Q17 part 1 sentence-to-filter parser · Sonnet · worktree · 27 Nov
+
+**Did:** `parseView` for EN and DE (amounts, ranges, months, quarters, partners by name with spelling slips, statuses, profile words), `describeFilter`, `applyFilter`, `countAndTotal`, role stripping; 122 tests including Werner's example sentence with three partners picked at runtime and six views recomputed from the data.
+**Left:** "bookings", confidence and "last N days" aren't understood and are named back as unknown. "No payment found yet" maps to the engine's `overdue` status.

@@ -125,7 +125,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - The open question shows its own payment first (amount, date, reference, masked counterpart), so you know what you're answering before the options. In one-by-one groups, "Applies to 25 payments" becomes the list of open payments, with the current one marked.
   - Same treatment for the tax advisor's read-only record.
 
-- [ ] Q15 · The review as one conversation, built with A2UI (Werner 27 Nov, #116: concept 1 with concept 3's briefing)
+- [x] Q15 · The review as one conversation, built with A2UI (Werner 27 Nov, #116: concept 1 with concept 3's briefing)
   - A scripted agent (no model) leads the review in a thread and composes each turn from a custom A2UI v1.0 catalog of our own components. Every button is an A2UI action that goes back to the agent, which calls the app's actions (decide, undo, askCustomer).
   - Opens with the briefing: Do now / Next / Can wait with counts, money at risk and a time estimate, the first step's button, and one-go offers for groups whose questions share the same suggested answer.
   - Then one question at a time as a card: subject (payment, invoice, partner), the suggestion with its source row, what it changes in the books, answer buttons, record picker or composer where needed. Typed questions answered from a fixed set (why first, why this suggestion, show the source, what changes, skip).
@@ -135,7 +135,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
 
 ## Rest of wave 3 (Werner 27 Nov: "continue the queue from wave 3" after Q15)
 
-- [ ] Q16 · Books screens (F6): Invoices, Bank, Accounts, Customers, Suppliers, VAT replace the placeholders (started early with Q15, #117)
+- [x] Q16 · Books screens (F6): Invoices, Bank, Accounts, Customers, Suppliers, VAT replace the placeholders (started early with Q15, #117)
   - Tables with filters, a count and a total; every amount an `Amount` that opens lineage; "no payment found yet", never "overdue"; totals per view match `summary.json` (tests).
   - Masking (F12) and role lenses (F11): no bank or contact details for the tax advisor; the managing director sees totals.
   - States (F14): loading, empty, provisional, failed.
