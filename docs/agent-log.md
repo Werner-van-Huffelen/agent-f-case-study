@@ -307,3 +307,8 @@ Template for each run:
 **Did:** every card and section inside the content card now uses `--ds-content` with a hairline border or spacing; the review's sand context block lost its fill (#127). Sand stays for the canvas, sidebar, states, fields, badges and the person's reply bubbles.
 **Left:** the agent didn't open arrival, Bank, the review card or the tax advisor's report; I checked arrival, Bank and the review card in the browser.
 **Checks:** 994 unit tests, check clean, 11 e2e pass.
+
+## Run 48 · Q27 full-width dividers · Sonnet · main checkout · 27 Nov
+
+**Did:** `--ds-shell-pad` and `--ds-shell-bleed` on the content card; the page-header line, the review divider and briefing rows, the table footer, home findings, decisions rows, the tax advisor's report rows and the lineage rows now bleed through their container's padding. Table rows and sidebar dividers were already full width.
+**Checks:** 994 unit tests, check clean, 11 e2e pass; the agent measured divider edges in the browser, I looked at home.
