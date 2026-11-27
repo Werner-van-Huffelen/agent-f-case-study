@@ -239,3 +239,9 @@ Template for each run:
 
 **Did:** `parseView` for EN and DE (amounts, ranges, months, quarters, partners by name with spelling slips, statuses, profile words), `describeFilter`, `applyFilter`, `countAndTotal`, role stripping; 122 tests including Werner's example sentence with three partners picked at runtime and six views recomputed from the data.
 **Left:** "bookings", confidence and "last N days" aren't understood and are named back as unknown. "No payment found yet" maps to the engine's `overdue` status.
+
+## Run 39 · Q17 part 2 chat overlay on every screen · Sonnet · main checkout · 27 Nov
+
+**Did:** the guide as a hideable overlay (⌘/, Esc) on every screen but the review, replacing the side panel; a sentence sets the screen's filter, the reply shows chips, count and totals, "Show on X" for another screen, a question per ambiguous name; saved views under "My views"; "Show this view" in ⌘K. A2UI not used here: plain components, since the replies mutate local stores; it fits once a model streams replies.
+**Got wrong / left:** my browser check found the reply's count (248) and total disagreeing with the table (250): the parser compared original currency, the screen booked euro. Now the reply uses the screen's own rows and measure, tested on five sentences. The VAT total didn't open lineage, and the guide's next question was appended after every reply; both fixed. The sidebar no longer auto-collapses. One partners test is flaky in isolated runs.
+**Checks:** 883 unit tests, check clean, 6 e2e pass, browser check of the sentence on Invoices.
