@@ -1,6 +1,7 @@
-import { ViewPlaceholder } from '../../app/ViewPlaceholder';
+import { CUSTOMERS, PartnersScreen } from './PartnersScreen';
+import { customerFilter } from './filter';
 
-/** Placeholder until this screen is built; replace the file's contents, keep the export. */
+/** Customers (F6): who owes you what, with the details masked. */
 export function CustomersScreen() {
-  return <ViewPlaceholder view="customers" />;
+  return <PartnersScreen kind={CUSTOMERS} store={customerFilter} />;
 }
