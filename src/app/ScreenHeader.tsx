@@ -1,12 +1,11 @@
 import { createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
 import { PageHeader } from '../components';
-import type { PageHeaderGuide, PageHeaderSearch } from '../components';
+import type { PageHeaderSearch } from '../components';
 
-/** What every page header shares: the search that opens the command palette and the button for the guide. */
+/** What every page header shares: the search that opens the command palette. The guide is the floating chat, not a header button (decision 129). */
 export interface PageChrome {
   search: PageHeaderSearch;
-  guide: PageHeaderGuide;
 }
 
 const PageChromeContext = createContext<PageChrome | null>(null);
@@ -34,5 +33,5 @@ export interface ScreenHeaderProps {
  */
 export function ScreenHeader(props: ScreenHeaderProps) {
   const chrome = useContext(PageChromeContext);
-  return <PageHeader {...props} search={chrome?.search} guide={chrome?.guide} />;
+  return <PageHeader {...props} search={chrome?.search} />;
 }

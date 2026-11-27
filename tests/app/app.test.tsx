@@ -119,7 +119,8 @@ describe('the shell', () => {
     const header = heading.closest('.ds-page-header') as HTMLElement;
     expect(header.textContent).toContain(copy('shell.subtitle.home'));
     expect(within(header).getByText('⌘K')).toBeTruthy();
-    expect(within(header).getByRole('button', { name: 'Ask your guide' })).toBeTruthy();
+    // The guide is the floating chat, not a header button (decision 129).
+    expect(within(header).queryByRole('button', { name: 'Ask your guide' })).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(within(header).getByRole('button', { name: /Search/ }));
     expect(await screen.findByRole('dialog')).toBeTruthy();
@@ -138,7 +139,7 @@ describe('the shell', () => {
     expect(screen.getByRole('main').contains(header)).toBe(true);
     expect(header.querySelector('.ds-page-header__subtitle')!.textContent!.length).toBeGreaterThan(0);
     expect(within(header).getByRole('button', { name: /Search/ })).toBeTruthy();
-    expect(within(header).getByRole('button', { name: 'Ask your guide' })).toBeTruthy();
+    expect(within(header).queryByRole('button', { name: 'Ask your guide' })).toBeNull();
   });
 
   it('shows a back link, not a breadcrumb, on a level below the list', async () => {
@@ -284,14 +285,13 @@ describe('the shell', () => {
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Where this number comes from' })).toBeNull());
     expect(screen.getByRole('complementary', { name: 'Guide' })).toBeTruthy();
 
-    // The review has no chat: "Ask your guide" goes to the conversation's composer.
+    // The review has its own chatbox: no floating chat and no chat button there.
     fireEvent.click(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByRole('button', { name: /^To review/ }));
     await screen.findByRole('heading', { level: 1, name: 'To review' });
     expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
     expect(document.querySelector('.ds-shell__overlay')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: copy('review.ask.label') })));
-    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open the chat' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: copy('review.ask.label') })).toBeTruthy();
   });
 
   it('closes the lineage panel with Escape, returns focus to the amount and leaves the chat as it was', async () => {
@@ -316,7 +316,7 @@ describe('the shell', () => {
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull());
     expect(savedOf(storage).guideOpen).toBe(false);
     expect(screen.getByRole('button', { name: 'Open the chat' })).toBeTruthy(); // the small bar
-    fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the chat' }));
     expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
     expect(savedOf(storage).guideOpen).toBe(true);
   });

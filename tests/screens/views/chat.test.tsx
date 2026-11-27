@@ -83,9 +83,9 @@ describe('the overlay', () => {
     await waitFor(() => expect(savedOf(storage).guideOpen).toBe(false));
   });
 
-  it('is the guide: its first message is what comes next, and "Ask your guide" in the header opens it', async () => {
+  it('is the guide: its first message is what comes next, and the floating bar opens it', async () => {
     await openAt('#/books', 'finance_lead', { guideOpen: false });
-    fireEvent.click(await screen.findByRole('button', { name: 'Ask your guide' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the chat' }));
     expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
     expect(log().querySelectorAll('.ds-guide__turn').length).toBeGreaterThan(0);
     expect(within(chat()).getByRole('heading', { name: 'Migration guide' })).toBeTruthy();
@@ -93,7 +93,8 @@ describe('the overlay', () => {
 
   it('opens with ⌘/ and hides with Esc, and focus goes back to where it came from', async () => {
     await openAt('#/books', 'finance_lead', { guideOpen: false });
-    const opener = await screen.findByRole('button', { name: 'Ask your guide' });
+    // Focus starts somewhere on the page (the search), and comes back there when the chat hides.
+    const opener = await screen.findByRole('button', { name: /Search/ });
     opener.focus();
     fireEvent.keyDown(document, { key: '/', metaKey: true });
     await screen.findByRole('complementary', { name: 'Guide' });
@@ -130,15 +131,13 @@ describe('the overlay', () => {
     }
   });
 
-  it('is not on the review pages, which are a conversation already, and "Ask your guide" goes to the composer', async () => {
+  it('is not on the review pages, which have their own chatbox', async () => {
     await openAt('#/decisions', 'finance_lead', { guideOpen: true });
     await screen.findByRole('heading', { level: 1, name: 'To review' });
     expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open the chat' })).toBeNull();
     expect(document.querySelector('.ds-shell__overlay')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
-    await waitFor(() => expect(document.activeElement?.tagName).toBe('TEXTAREA'));
-    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ask your guide' })).toBeNull();
   });
 });
 

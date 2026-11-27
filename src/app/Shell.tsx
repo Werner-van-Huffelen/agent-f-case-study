@@ -15,7 +15,6 @@ import { VIEW_TITLE_KEYS } from './titles';
 import { canOpenView, stepOfView, stepsFor, viewOfStep } from './views';
 import type { View } from './views';
 import { LineagePanel } from '../screens/lineage';
-import { requestComposerFocus } from '../screens/review/focus';
 import { ChatOverlay, useMyViews, usePaletteView } from '../screens/views';
 
 /** The product frame around every screen but the welcome: sidebar, top bar, the screen and the right-hand panel. */
@@ -24,7 +23,7 @@ export function Shell() {
   const { company, groups } = useAppData();
   const { state, actions } = useApp();
   const permissions = usePermissions();
-  const { view, groupId, panel, go, closePanel, toggleGuide } = useNavigator();
+  const { view, groupId, panel, go, closePanel } = useNavigator();
   const counts = useOpenCounts();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -127,14 +126,12 @@ export function Shell() {
   const done = steps.filter((step) => state.completed.includes(step)).length;
   const nextToDo = steps.find((step) => !state.completed.includes(step));
 
-  // What every page header shares: search that opens the palette, and the guide button.
-  const guideShown = overlayOpen;
+  // What every page header shares: search that opens the palette. The guide is the floating chat (decision 129).
   const chrome = useMemo(
     () => ({
       search: { label: t('shell.search.label'), shortcut: t('shell.search.shortcut'), onOpen: () => setPaletteOpen(true) },
-      guide: { label: t(guideShown ? 'shell.guide.close' : 'shell.guide.open'), pressed: guideShown, onToggle: inReview ? requestComposerFocus : toggleGuide },
     }),
-    [t, guideShown, toggleGuide, inReview],
+    [t],
   );
 
   const Screen = SCREENS[view];
