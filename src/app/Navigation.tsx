@@ -35,7 +35,7 @@ export type SelectionTarget = { kind: 'selection'; id: string; measure?: 'debit'
 /** What a lineage panel opens on: a record or a total of the books, a partner's open amount, or a filtered selection. */
 export type LineageTarget = RecordTarget | PartnerTarget | SelectionTarget;
 
-/** The right-hand panel: the guide, or the lineage of one thing. */
+/** The right-hand panel: the lineage of one thing. The guide is not a panel any more: it is the chat overlay (decision 118), opened with `{ type: 'guide' }` all the same. */
 export type Panel = { type: 'guide' } | { type: 'lineage'; target: LineageTarget } | null;
 
 export interface Navigator {
@@ -45,10 +45,11 @@ export interface Navigator {
   panel: Panel;
   /** Opens a screen (and, for the decisions, one group). Adds a history entry unless `replace`. Closes a lineage panel. */
   go: (view: View, options?: { groupId?: string | null; replace?: boolean }) => void;
-  /** The guide opens by itself (and is remembered); a lineage panel is for this visit only and replaces the guide while open. */
+  /** The guide's chat overlay opens (and is remembered); a lineage panel is for this visit only. */
   openPanel: (panel: NonNullable<Panel>) => void;
-  /** Closes the lineage panel; with none open, closes the guide. */
+  /** Closes the lineage panel. The chat overlay is separate: it has its own hide button. */
   closePanel: () => void;
+  /** Shows or hides the guide's chat overlay. */
   toggleGuide: () => void;
 }
 
@@ -95,32 +96,25 @@ export function NavigationProvider({ defaultView, children }: { defaultView: Vie
 
   const { guideOpen } = state;
   const { setGuideOpen } = actions;
-  const panel: Panel = lineage ? { type: 'lineage', target: lineage } : guideOpen ? { type: 'guide' } : null;
+  const panel: Panel = lineage ? { type: 'lineage', target: lineage } : null;
 
   const openPanel = useCallback<Navigator['openPanel']>(
     (next) => {
-      if (next.type === 'guide') {
-        setLineage(null);
-        setGuideOpen(true);
-      } else setLineage(next.target);
+      if (next.type === 'guide') setGuideOpen(true);
+      else setLineage(next.target);
     },
     [setGuideOpen],
   );
   const closePanel = useCallback(() => {
-    // The lineage panel stood in for the guide; closing it (Esc or Close) must not bring the guide back.
     setLineage(null);
-    setGuideOpen(false);
-  }, [setGuideOpen]);
-  const toggleGuide = useCallback(() => {
-    if (lineage) setLineage(null);
-    else setGuideOpen(!guideOpen);
-  }, [lineage, guideOpen, setGuideOpen]);
+  }, []);
+  const toggleGuide = useCallback(() => setGuideOpen(!guideOpen), [guideOpen, setGuideOpen]);
 
   const value = useMemo<Navigator>(
     () => ({ view: location.view, groupId: location.groupId, panel, go, openPanel, closePanel, toggleGuide }),
     // `panel` is rebuilt every render; its parts are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [location, lineage, guideOpen, go, openPanel, closePanel, toggleGuide],
+    [location, lineage, go, openPanel, closePanel, toggleGuide],
   );
   return <NavigatorContext.Provider value={value}>{children}</NavigatorContext.Provider>;
 }

@@ -14,29 +14,9 @@ import { SCREENS } from './screens';
 import { VIEW_TITLE_KEYS } from './titles';
 import { canOpenView, stepOfView, stepsFor, viewOfStep } from './views';
 import type { View } from './views';
-import { GuidePanel } from '../screens/guide';
 import { LineagePanel } from '../screens/lineage';
 import { requestComposerFocus } from '../screens/review/focus';
-
-/** The views where the guide floats over the content instead of sitting beside it. */
-const FLOATING_GUIDE_VIEWS: readonly View[] = ['home', 'welcome'];
-
-/** Below this window width, opening the guide collapses the sidebar by itself (Q6). */
-export const WIDE_WINDOW = 1920;
-
-/** Whether the window is narrower than `limit` px, following resizes. */
-function useNarrowerThan(limit: number): boolean {
-  const read = () => typeof window !== 'undefined' && window.innerWidth < limit;
-  const [narrow, setNarrow] = useState(read);
-  useEffect(() => {
-    const onResize = () => setNarrow(read());
-    onResize();
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [limit]);
-  return narrow;
-}
+import { ChatOverlay, useMyViews, usePaletteView } from '../screens/views';
 
 /** The product frame around every screen but the welcome: sidebar, top bar, the screen and the right-hand panel. */
 export function Shell() {
@@ -44,24 +24,24 @@ export function Shell() {
   const { company, groups } = useAppData();
   const { state, actions } = useApp();
   const permissions = usePermissions();
-  const { view, groupId, panel: navigatorPanel, go, closePanel, toggleGuide } = useNavigator();
+  const { view, groupId, panel, go, closePanel, toggleGuide } = useNavigator();
   const counts = useOpenCounts();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState('');
   useCommandPaletteShortcut(() => setPaletteOpen((open) => !open));
+  const myViews = useMyViews();
 
-  // The review is a conversation of its own, so the guide's panel doesn't open beside it; "Ask your guide"
+  // The review is a conversation of its own, so the guide's chat overlay isn't shown there; "Ask your guide"
   // takes the person to the conversation's composer instead (Q15).
   const inReview = view === 'decisions' && permissions.canDecide;
-  const panel = inReview && navigatorPanel?.type === 'guide' ? null : navigatorPanel;
+  const overlayOpen = state.guideOpen && !inReview;
+  const paletteViews = usePaletteView(query, !inReview);
 
-  // The sidebar: collapsed by the customer's own choice, or by itself while the guide is open in a window
-  // narrower than 1920px. A choice made during the automatic collapse wins until the guide closes.
-  const narrow = useNarrowerThan(WIDE_WINDOW);
-  const autoCollapsed = state.guideOpen && narrow && !inReview;
-  const sidebarCollapsed = autoCollapsed ? (state.sidebarGuideChoice ?? true) : state.sidebarCollapsed;
+  // The sidebar is collapsed or open by the customer's own choice. The chat floats over the content, so it
+  // never needs the room (it replaced the side panel that did, decision 118).
+  const sidebarCollapsed = state.sidebarCollapsed;
   const { toggleSidebar } = actions;
-  const toggleSidebarNow = useCallback(() => toggleSidebar(autoCollapsed), [toggleSidebar, autoCollapsed]);
+  const toggleSidebarNow = useCallback(() => toggleSidebar(false), [toggleSidebar]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key === '\\') {
@@ -133,12 +113,13 @@ export function Shell() {
     add('customers', 'users-01', 'shell.nav.section.contacts');
     add('suppliers', 'truck-01', 'shell.nav.section.contacts');
     add('vat', 'receipt-check', 'shell.nav.section.reports');
-    return list;
-  }, [t, roleView, permissions.canDecide, doNow, nextOpen, decidedCount, counts.total]);
+    return [...list, ...myViews.items];
+  }, [t, roleView, permissions.canDecide, doNow, nextOpen, decidedCount, counts.total, myViews.items]);
 
   const currentKey = view;
 
-  const onItemClick = (key: string) => go(key as View);
+  const { isMine, open: openMine } = myViews;
+  const onItemClick = (key: string) => (isMine(key) ? openMine(key) : go(key as View));
 
   // "Getting started n of N": the steps this role has, and the one to do next.
   const steps = stepsFor(roleView);
@@ -146,7 +127,7 @@ export function Shell() {
   const nextToDo = steps.find((step) => !state.completed.includes(step));
 
   // What every page header shares: search that opens the palette, and the guide button.
-  const guideShown = panel?.type === 'guide';
+  const guideShown = overlayOpen;
   const chrome = useMemo(
     () => ({
       search: { label: t('shell.search.label'), shortcut: t('shell.search.shortcut'), onOpen: () => setPaletteOpen(true) },
@@ -156,9 +137,6 @@ export function Shell() {
   );
 
   const Screen = SCREENS[view];
-  // Where the panel sits, per view (decision #75): the guide floats over the content on the home and the
-  // welcome, and sits beside it everywhere else. The lineage always sits beside it.
-  const panelPlacement = guideShown && FLOATING_GUIDE_VIEWS.includes(view) ? 'floating' : 'side';
 
   return (
     <>
@@ -205,11 +183,11 @@ export function Shell() {
           />
         }
         skipLabel={t('shell.skip')}
-        panelPlacement={panelPlacement}
-        panelLabel={panel?.type === 'lineage' ? t('shell.panel.lineage') : t('shell.panel.guide')}
-        panel={
-          panel?.type === 'lineage' ? <LineagePanel target={panel.target} onClose={closePanel} /> : panel?.type === 'guide' ? <GuidePanel onClose={closePanel} /> : undefined
-        }
+        panelPlacement="side"
+        panelLabel={t('shell.panel.lineage')}
+        panel={panel?.type === 'lineage' ? <LineagePanel target={panel.target} onClose={closePanel} /> : undefined}
+        overlay={inReview ? undefined : <ChatOverlay open={state.guideOpen} onOpenChange={actions.setGuideOpen} />}
+        overlayOpen={overlayOpen}
       >
         <PageChromeProvider value={chrome}>
           <div className="ds-app__view">
@@ -225,8 +203,11 @@ export function Shell() {
         query={query}
         onQueryChange={setQuery}
         placeholder={t('shell.palette.placeholder')}
-        groups={[]}
-        onSelect={() => setPaletteOpen(false)}
+        groups={paletteViews.groups}
+        onSelect={(item) => {
+          if (paletteViews.onSelect(item)) setQuery('');
+          setPaletteOpen(false);
+        }}
         emptyText={t('shell.palette.empty')}
         hints={[
           { keys: '↑↓', label: t('shell.palette.hint.move') },

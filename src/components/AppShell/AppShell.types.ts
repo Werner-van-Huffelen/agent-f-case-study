@@ -19,6 +19,13 @@ export interface AppShellProps {
   panel?: ReactNode;
   /** Accessible name of the panel landmark. Required with panel. */
   panelLabel?: string;
+  /**
+   * Something that floats over the bottom right of the content card and stays while the content scrolls
+   * (the guide's chat overlay). The card leaves room for it, so it never covers the last rows of a table.
+   */
+  overlay?: ReactNode;
+  /** The overlay is open (tall) rather than a small bar: the content gets the bottom padding to match. */
+  overlayOpen?: boolean;
   /** Text of the skip link, e.g. "Skip to the content". */
   skipLabel: string;
   /** The content card. Each page starts with its own PageHeader; the shell has no top bar. */

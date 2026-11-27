@@ -798,3 +798,29 @@
   border-radius: 50%;
   background-color: var(--ds-primary);
 }
+
+/* An item with a small second control (removing a saved view): the control shows on hover and focus. */
+.ds-nav-item-row { position: relative; display: flex; align-items: center; }
+.ds-nav-item-row > .ds-nav-item { flex: 1; min-width: 0; }
+.ds-nav-item__action {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ds-c-61615b);
+  cursor: pointer;
+  opacity: 0;
+}
+.ds-nav-item-row:hover .ds-nav-item__action,
+.ds-nav-item-row:focus-within .ds-nav-item__action { opacity: 1; }
+.ds-nav-item__action:hover { background-color: var(--ds-neutral-100); color: var(--ds-neutral-950); }
+.ds-nav-item__action:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-content), 0 0 0 4px var(--ds-primary); }
+@media (hover: none) { .ds-nav-item__action { opacity: 1; } }
+.ds-nav-item-row .ds-nav-item__content { padding-right: 32px; }

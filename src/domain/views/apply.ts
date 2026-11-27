@@ -83,11 +83,20 @@ function invoiceKindMatches(kind: 'sales' | 'credit_notes' | 'supplier', i: Invo
   return i.direction === 'payable';
 }
 
+/**
+ * The invoice's amount as the Invoices screen compares it: the booked gross in the base currency. Only a range
+ * that names another currency ("$") looks at the amount as written, in its own currency.
+ */
+function grossMatches(range: AmountRange | null, i: Invoice): boolean {
+  if (range === null || range.currency === null || range.currency === i.booked.gross.currency) return amountMatches(range, cents(i.booked.gross.amount), i.booked.gross.currency);
+  return amountMatches(range, cents(i.original.gross.amount), i.original.gross.currency);
+}
+
 function invoiceMatches(f: InvoiceFilter, i: Invoice): boolean {
   return (
     anyOf(f.kinds, (k) => invoiceKindMatches(k, i)) &&
     (f.partnerIds.length === 0 || f.partnerIds.includes(i.partner_id)) &&
-    amountMatches(f.amount, cents(i.original.gross.amount), i.original.gross.currency) &&
+    grossMatches(f.amount, i) &&
     datesMatch(f.dates, i.date) &&
     anyOf(f.status, (s) => {
       switch (s) {

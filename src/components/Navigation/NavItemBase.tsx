@@ -39,7 +39,7 @@ const NavItemBase: React.FC<NavItemBaseProps> = ({
     );
   }
 
-  return (
+  const main = (
     <Tag
       {...tagProps}
       className={[
@@ -71,6 +71,16 @@ const NavItemBase: React.FC<NavItemBaseProps> = ({
         )}
       </div>
     </Tag>
+  );
+
+  if (!item.action) return main;
+  return (
+    <div className="ds-nav-item-row">
+      {main}
+      <button type="button" className="ds-nav-item__action" aria-label={item.action.label} onClick={item.action.onPress}>
+        {item.action.icon}
+      </button>
+    </div>
   );
 };
 

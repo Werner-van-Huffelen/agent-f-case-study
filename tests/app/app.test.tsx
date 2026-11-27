@@ -264,33 +264,36 @@ describe('the shell', () => {
     expect(screen.queryByText('Getting started')).toBeNull(); // all done: the card goes away
   });
 
-  it('puts the guide over the content on the home and beside it on every other screen, and the lineage always beside it', async () => {
+  it('floats the chat over the content on every screen but the review, and keeps the lineage beside it', async () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1], guideOpen: true });
     goTo('#/home');
     await renderApp({ storage });
-    const guide = await screen.findByRole('complementary', { name: 'Guide' });
-    expect(guide.className).toContain('ds-shell__panel--floating');
+    const chat = await screen.findByRole('complementary', { name: 'Guide' });
+    expect(chat.className).toContain('ds-chat');
+    expect(chat.closest('.ds-shell__overlay')).toBeTruthy();
+    expect(document.querySelector('.ds-shell__main')!.className).toContain('ds-shell__main--overlay-open');
 
-    // a number opens its lineage in the side column, and closing it does not bring the guide back
+    // a number opens its lineage in the side column; the chat stays where it was
     fireEvent.click((await screen.findAllByRole('button', { name: /^Open receivables/ }))[0]);
     const lineage = await screen.findByRole('complementary', { name: 'Where this number comes from' });
     expect(lineage.className).toContain('ds-shell__panel--side');
+    expect(screen.getByRole('complementary', { name: 'Guide' })).toBeTruthy();
     fireEvent.click(within(lineage).getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull());
-    fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
-    expect((await screen.findByRole('complementary', { name: 'Guide' })).className).toContain('ds-shell__panel--floating');
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Where this number comes from' })).toBeNull());
+    expect(screen.getByRole('complementary', { name: 'Guide' })).toBeTruthy();
 
-    // The review has no guide panel: "Ask your guide" goes to the conversation's composer.
+    // The review has no chat: "Ask your guide" goes to the conversation's composer.
     fireEvent.click(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByRole('button', { name: /^To review/ }));
     await screen.findByRole('heading', { level: 1, name: 'To review' });
     expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
+    expect(document.querySelector('.ds-shell__overlay')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: copy('review.ask.label') })));
     expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
   });
 
-  it('closes the lineage panel with Escape, returns focus to the amount and does not bring up the guide', async () => {
-    const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1], guideOpen: true });
+  it('closes the lineage panel with Escape, returns focus to the amount and leaves the chat as it was', async () => {
+    const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1], guideOpen: false });
     goTo('#/home');
     await renderApp({ storage });
     const opener = (await screen.findAllByRole('button', { name: /^Open receivables/ }))[0];
@@ -299,19 +302,21 @@ describe('the shell', () => {
     await screen.findByRole('complementary', { name: 'Where this number comes from' });
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Where this number comes from' })).toBeNull());
-    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull(); // still hidden
     expect(document.activeElement).toBe(opener);
   });
 
-  it('closes and reopens the guide, and remembers it', async () => {
+  it('hides and shows the chat, and remembers it', async () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1], guideOpen: true });
     await renderApp({ storage });
-    const panel = await screen.findByRole('complementary', { name: 'Guide' });
-    fireEvent.click(within(panel).getByRole('button', { name: 'Close' }));
+    const chat = await screen.findByRole('complementary', { name: 'Guide' });
+    fireEvent.click(within(chat).getByRole('button', { name: 'Hide the chat' }));
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull());
     expect(savedOf(storage).guideOpen).toBe(false);
+    expect(screen.getByRole('button', { name: 'Open the chat' })).toBeTruthy(); // the small bar
     fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
     expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
+    expect(savedOf(storage).guideOpen).toBe(true);
   });
 
   it('switches role from an overlay on the role in the sidebar, in two clicks, and keeps the progress', async () => {
@@ -629,55 +634,19 @@ describe('the collapsible sidebar', () => {
     expect(isCollapsed()).toBe(false);
   });
 
-  it('collapses by itself when the guide is open at 1919px, and not at 1920px', async () => {
-    setWindowWidth(1919);
-    const narrow = await renderApp({ storage: saved({ guideOpen: true }) });
-    await screen.findByRole('complementary', { name: 'Guide' });
-    expect(isCollapsed()).toBe(true);
-    narrow.unmount();
-    cleanup();
-
-    setWindowWidth(1920);
-    await renderApp({ storage: saved({ guideOpen: true }) });
-    await screen.findByRole('complementary', { name: 'Guide' });
-    expect(isCollapsed()).toBe(false);
-  });
-
-  it('follows the guide: collapsed while it is open in a narrow window, as the customer had it when it closes', async () => {
-    setWindowWidth(1280);
-    await renderApp({ storage: saved() });
-    await screen.findByRole('heading', { level: 1 });
-    expect(isCollapsed()).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
-    await screen.findByRole('complementary', { name: 'Guide' });
-    expect(isCollapsed()).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Close the guide' }));
-    await waitFor(() => expect(isCollapsed()).toBe(false));
-    // And a window that grows to 1920px while the guide is open gives the sidebar back.
-    fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
-    await waitFor(() => expect(isCollapsed()).toBe(true));
-    setWindowWidth(1920);
-    await waitFor(() => expect(isCollapsed()).toBe(false));
-  });
-
-  it('lets the manual choice win: expanded while the guide is open stays expanded, and is remembered', async () => {
-    setWindowWidth(1280);
+  it.each([1280, 1919, 1920])('leaves the sidebar alone while the chat is open at %ipx: the chat floats and needs no room', async (width) => {
+    setWindowWidth(width);
     const storage = saved({ guideOpen: true });
-    const first = await renderApp({ storage });
-    await screen.findByRole('complementary', { name: 'Guide' });
-    expect(isCollapsed()).toBe(true);
-    fireEvent.click(toggle());
-    expect(isCollapsed()).toBe(false);
-    await waitFor(() => expect(savedOf(storage).sidebarGuideChoice).toBe(false));
-    // A reload keeps it.
-    first.unmount();
-    cleanup();
     await renderApp({ storage });
     await screen.findByRole('complementary', { name: 'Guide' });
     expect(isCollapsed()).toBe(false);
-    // Closing the guide drops the choice made during the automatic collapse.
-    fireEvent.click(screen.getByRole('button', { name: 'Close the guide' }));
-    await waitFor(() => expect(savedOf(storage).sidebarGuideChoice).toBeNull());
+    fireEvent.click(toggle());
+    expect(isCollapsed()).toBe(true);
+    expect(screen.getByRole('complementary', { name: 'Guide' })).toBeTruthy(); // the chat works with the sidebar collapsed
+    await waitFor(() => expect(savedOf(storage).sidebarCollapsed).toBe(true));
+    fireEvent.click(within(screen.getByRole('complementary', { name: 'Guide' })).getByRole('button', { name: 'Hide the chat' }));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull());
+    expect(isCollapsed()).toBe(true); // hiding the chat doesn't touch the sidebar either
   });
 
   it('keeps a collapse made by the customer across a reload', async () => {

@@ -16,6 +16,8 @@ export interface NavItem {
   children?: NavItem[];
   /** When true, render a horizontal divider immediately before this item */
   divider?: boolean;
+  /** A small second control beside the item, such as removing a saved view. It shows on hover and focus, and not in the collapsed rail. */
+  action?: { label: string; icon: ReactNode; onPress: () => void };
   /** Heading of the section this item belongs to. Consecutive items with the same section share one heading and one labelled group. */
   section?: string;
 }

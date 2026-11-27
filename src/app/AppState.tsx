@@ -27,6 +27,10 @@ export interface AppActions {
   signOff: () => void;
   /** Records (or, with null, takes back) the quick check's answer for these items. Does nothing without `canDecide`. */
   answerQuickCheck: (items: QuickCheckItem[], answer: QuickCheckAnswer | null) => void;
+  /** Saves a view for the current role: the sentence and the filter (`filterToJson`). The same filter twice is one view. */
+  saveView: (label: string, filter: string) => void;
+  /** Removes one of the current role's saved views. */
+  deleteView: (id: string) => void;
   /** Back to the start of the walkthrough: no role, no progress, no decisions. */
   reset: () => void;
 }
@@ -36,6 +40,8 @@ interface AppContextValue {
   actions: AppActions;
   permissions: Permissions;
   customerId: string;
+  /** The app's clock (a test's own, when it passes one). */
+  now: () => Date;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -48,8 +54,10 @@ interface AppStateProviderProps {
   children: ReactNode;
 }
 
+const systemClock = (): Date => new Date();
+
 /** The app's one store, per customer (the active profile's id), saved after every change. */
-export function AppStateProvider({ storage, now = () => new Date(), children }: AppStateProviderProps) {
+export function AppStateProvider({ storage, now = systemClock, children }: AppStateProviderProps) {
   const profile = useProfile();
   const store = storage === undefined ? browserStorage() : storage;
   const customerId = profile.id;
@@ -91,6 +99,8 @@ export function AppStateProvider({ storage, now = () => new Date(), children }: 
       answerQuickCheck: (items, answer) => {
         if (live.current.permissions.canDecide) dispatch({ type: 'answerQuickCheck', items, answer });
       },
+      saveView: (label, filter) => dispatch({ type: 'saveView', label, filter, at: live.current.now().toISOString() }),
+      deleteView: (id) => dispatch({ type: 'deleteView', id }),
       reset: () => {
         clearState(live.current.store, live.current.customerId);
         dispatch({ type: 'reset' });
@@ -99,7 +109,7 @@ export function AppStateProvider({ storage, now = () => new Date(), children }: 
     [],
   );
 
-  const value = useMemo(() => ({ state, actions, permissions, customerId }), [state, actions, permissions, customerId]);
+  const value = useMemo(() => ({ state, actions, permissions, customerId, now }), [state, actions, permissions, customerId, now]);
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
@@ -113,6 +123,12 @@ function useAppContext(): AppContextValue {
 export function useApp(): { state: AppState; actions: AppActions } {
   const { state, actions } = useAppContext();
   return { state, actions };
+}
+
+/** Today, for words like "last quarter": the app's clock. */
+export function useToday(): () => string {
+  const { now } = useAppContext();
+  return () => now().toISOString().slice(0, 10);
 }
 
 /** What the current role may do (the most restrictive set when no role is picked or the profile doesn't know it). */

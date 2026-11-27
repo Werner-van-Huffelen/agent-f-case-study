@@ -10,6 +10,8 @@ const AppShell = ({
   panelPlacement = 'side',
   panel,
   panelLabel,
+  overlay,
+  overlayOpen = false,
   skipLabel,
   children,
   className = '',
@@ -31,9 +33,16 @@ const AppShell = ({
       )}
       <div className="ds-shell__body">
         <div className={`ds-shell__columns ds-shell__columns--${panelPlacement}`}>
-          <main id={mainId} className="ds-shell__main" tabIndex={-1}>
-            {children}
-          </main>
+          <div className="ds-shell__content">
+            <main
+              id={mainId}
+              className={['ds-shell__main', overlay ? (overlayOpen ? 'ds-shell__main--overlay-open' : 'ds-shell__main--overlay') : ''].filter(Boolean).join(' ')}
+              tabIndex={-1}
+            >
+              {children}
+            </main>
+            {overlay && <div className="ds-shell__overlay">{overlay}</div>}
+          </div>
           {panel && (
             <aside className={`ds-shell__panel ds-shell__panel--${panelPlacement}`} aria-label={panelLabel}>
               {panel}

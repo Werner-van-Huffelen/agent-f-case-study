@@ -36,11 +36,21 @@ function scrub(value: Json, bank: boolean, contact: boolean): Json {
  * contact fields (e-mail, contact person) when it may not see contact details, and an IBAN or an
  * e-mail address written inside any text goes too. Rows are copied; the input is not changed.
  */
-export function stripForRole<T extends ViewTarget>(_target: T, rows: readonly RowsByTarget[T][], permissions: Pick<Permissions, 'canSeeBankDetails' | 'canSeeContactDetails'>): RowsByTarget[T][] {
+export function stripForRole<T extends ViewTarget>(target: T, rows: readonly RowsByTarget[T][], permissions: Pick<Permissions, 'canSeeBankDetails' | 'canSeeContactDetails'>): RowsByTarget[T][] {
   const bank = !permissions.canSeeBankDetails;
   const contact = !permissions.canSeeContactDetails;
   if (!bank && !contact) return [...rows];
-  return rows.map((row) => scrub(row, bank, contact) as RowsByTarget[T]);
+  return rows.map((row) => {
+    const clean = scrub(row, bank, contact) as RowsByTarget[T];
+    // The counterparty and the reference of a payment are bank details too (the Bank screen hides them from this role),
+    // so a sentence that searches for them finds nothing.
+    if (bank && target === 'bank_transactions') {
+      const { transaction, ...rest } = clean as RowsByTarget['bank_transactions'];
+      const { counterparty_name: _name, reference: _reference, ...kept } = transaction;
+      return { ...rest, transaction: kept } as unknown as RowsByTarget[T];
+    }
+    return clean;
+  });
 }
 
 export interface RoleView<T extends ViewTarget> extends ViewTotals {

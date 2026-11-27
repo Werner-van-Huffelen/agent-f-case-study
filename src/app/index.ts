@@ -1,5 +1,5 @@
 // What a screen needs from the app foundation. Import from here, not from the individual files.
-export { useApp, usePermissions, useRole } from './AppState';
+export { useApp, usePermissions, useRole, useToday } from './AppState';
 export type { AppActions } from './AppState';
 export { useAppData, useOpenCounts } from './AppData';
 export type { AppData, OpenCounts } from './AppData';
@@ -10,4 +10,4 @@ export { useProfile, useProfileNotice, useT } from '../profile';
 export { ViewPlaceholder } from './ViewPlaceholder';
 export { VIEWS, STEP_VIEWS, canOpenView, nextStep, resumeView, stepOfView, stepsFor, viewOfStep } from './views';
 export type { View } from './views';
-export type { AppState, DecisionRecord, SignOffRecord, WaitingRecord, StorageLike } from './state';
+export type { AppState, DecisionRecord, SavedView, SignOffRecord, WaitingRecord, StorageLike } from './state';

@@ -1,3 +1,4 @@
+import { filterFromJson } from '../domain/views';
 import { LAST_STEP } from './views';
 
 // The app's own state: who is looking, how far the onboarding has got, what has been decided, whether
@@ -39,6 +40,17 @@ export type QuickCheckItem = 'company' | 'people' | 'language';
 /** A confirmed detail, or a correction: a note for the tax advisor, never a change to the data. */
 export type QuickCheckAnswer = { status: 'confirmed' } | { status: 'corrected'; note: string; by: string };
 
+/** A view the person saved (F18): the sentence they typed and the filter it turned into, written with `filterToJson`. */
+export interface SavedView {
+  id: string;
+  /** What the person typed. */
+  label: string;
+  /** The typed filter as text (`filterToJson`), so it survives a reload. */
+  filter: string;
+  /** ISO time. */
+  at: string;
+}
+
 export interface AppState {
   version: 1;
   role: string | null;
@@ -61,6 +73,8 @@ export interface AppState {
   signedOff: SignOffRecord | null;
   /** The quick check's answers on the home screen. */
   quickCheck: Partial<Record<QuickCheckItem, QuickCheckAnswer>>;
+  /** Saved views per role: "My views" belongs to one person, and a role stands for one in this click-dummy. */
+  savedViews: Record<string, SavedView[]>;
 }
 
 export const initialState = (): AppState => ({
@@ -75,6 +89,7 @@ export const initialState = (): AppState => ({
   sidebarGuideChoice: null,
   signedOff: null,
   quickCheck: {},
+  savedViews: {},
 });
 
 export type AppAction =
@@ -89,6 +104,8 @@ export type AppAction =
   | { type: 'toggleSidebar'; /** True while the guide is open in a narrow window, where the sidebar collapses by itself. */ autoCollapsed: boolean }
   | { type: 'signOff'; at: string }
   | { type: 'answerQuickCheck'; items: QuickCheckItem[]; /** Null takes the answers back. */ answer: QuickCheckAnswer | null }
+  | { type: 'saveView'; label: string; filter: string; at: string }
+  | { type: 'deleteView'; id: string }
   | { type: 'reset' };
 
 const validStep = (step: number): boolean => Number.isInteger(step) && step >= 0 && step <= LAST_STEP;
@@ -181,6 +198,22 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, quickCheck };
     }
 
+    case 'saveView': {
+      if (state.role === null || action.label.trim() === '') return state;
+      const mine = state.savedViews[state.role] ?? [];
+      // The same filter saved twice is one view.
+      if (mine.some((view) => view.filter === action.filter)) return state;
+      const next = mine.reduce((highest, view) => Math.max(highest, Number(view.id.replace(/^v/, '')) || 0), 0) + 1;
+      return { ...state, savedViews: { ...state.savedViews, [state.role]: [...mine, { id: `v${next}`, label: action.label.trim(), filter: action.filter, at: action.at }] } };
+    }
+
+    case 'deleteView': {
+      if (state.role === null) return state;
+      const mine = state.savedViews[state.role] ?? [];
+      if (!mine.some((view) => view.id === action.id)) return state;
+      return { ...state, savedViews: { ...state.savedViews, [state.role]: mine.filter((view) => view.id !== action.id) } };
+    }
+
     case 'reset':
       return initialState();
   }
@@ -203,6 +236,16 @@ export function browserStorage(): StorageLike | null {
     return typeof window === 'undefined' ? null : window.localStorage;
   } catch {
     return null;
+  }
+}
+
+/** Whether a saved filter can still be read; a damaged one is dropped rather than failing the whole load. */
+function readable(filter: string): boolean {
+  try {
+    filterFromJson(filter);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -263,6 +306,16 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
         else if (answer.status === 'corrected' && typeof answer.note === 'string' && typeof answer.by === 'string') quickCheck[item] = { status: 'corrected', note: answer.note, by: answer.by };
       }
     }
+    const savedViews: AppState['savedViews'] = {};
+    if (isRecord(saved.savedViews)) {
+      for (const [role, list] of Object.entries(saved.savedViews)) {
+        if (!Array.isArray(list)) continue;
+        const kept = list.filter(
+          (view): view is SavedView => isRecord(view) && ['id', 'label', 'filter', 'at'].every((k) => typeof view[k] === 'string') && readable(view.filter as string),
+        );
+        if (kept.length > 0) savedViews[role] = kept.map(({ id, label, filter, at }) => ({ id, label, filter, at }));
+      }
+    }
     return {
       version: 1,
       role: typeof saved.role === 'string' ? saved.role : null,
@@ -275,6 +328,7 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       sidebarGuideChoice: typeof saved.sidebarGuideChoice === 'boolean' ? saved.sidebarGuideChoice : null,
       signedOff,
       quickCheck,
+      savedViews,
     };
   } catch {
     return fresh;

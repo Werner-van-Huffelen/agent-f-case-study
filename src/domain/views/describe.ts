@@ -11,8 +11,10 @@ export interface ChipText {
 }
 
 export interface DescribeOptions {
-  /** For numbers and dates, for example `de-DE`. Default `en`. */
+  /** For numbers, for example `de-DE`. Default `en`. */
   locale?: string;
+  /** For the words in dates ("Mar", "März"): the interface language with the number format's region, for example `en-DE`. Default: `locale`. */
+  dateLocale?: string;
   /** What to show for a partner id, for example its name. Default: the id. */
   partnerLabel?: (id: string) => string;
   /** What to show for an account number, for example its name. Default: the number. */
@@ -118,7 +120,7 @@ export function describeFilter(filter: ViewFilter, t: Translate, options: Descri
     chips.push({ kind: 'amount', text: t('views.chip.amount', { value: describeAmount(filter.amount, t, locale) }) });
   }
   if ('dates' in filter && filter.dates !== null) {
-    chips.push({ kind: 'dates', text: t('views.chip.dates', { value: describeDates(filter.dates, t, locale) }) });
+    chips.push({ kind: 'dates', text: t('views.chip.dates', { value: describeDates(filter.dates, t, options.dateLocale ?? locale) }) });
   }
   if ('status' in filter && filter.status.length > 0) {
     chips.push({ kind: 'status', text: t('views.chip.status', { values: list(filter.status.map((s) => t(`views.status.${camel(s)}`))) }) });

@@ -10,7 +10,7 @@ const AT = '2026-11-26T10:00:00.000Z';
 
 describe('the app state', () => {
   it('starts with no role, no progress and nothing decided', () => {
-    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, sidebarGuideChoice: null, signedOff: null, quickCheck: {} });
+    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, sidebarGuideChoice: null, signedOff: null, quickCheck: {}, savedViews: {} });
   });
 
   it('stores the role', () => {
@@ -139,6 +139,7 @@ describe('saving and resuming', () => {
       sidebarGuideChoice: null,
       signedOff: null,
       quickCheck: {},
+      savedViews: {},
     });
   });
 
@@ -221,5 +222,46 @@ describe('the sidebar choice', () => {
     expect(loadState(storage, 'acme')).toMatchObject({ sidebarCollapsed: true, sidebarGuideChoice: false });
     const bad = fakeStorage({ [storageKey('acme')]: JSON.stringify({ version: 1, sidebarCollapsed: 'yes', sidebarGuideChoice: 3 }) });
     expect(loadState(bad, 'acme')).toMatchObject({ sidebarCollapsed: false, sidebarGuideChoice: null });
+  });
+});
+
+
+describe('saved views (F18)', () => {
+  const filter = '{"target":"invoices","kinds":[],"partnerIds":[],"amount":{"min":{"$cents":"10000000"},"max":null,"minInclusive":false,"maxInclusive":true,"currency":"EUR"},"dates":null,"status":[],"accounts":[],"decidedBy":[],"text":null}';
+  const as = (role: string): AppState => run([{ type: 'selectRole', role }]);
+
+  it('saves a view for the role that saved it, and lists it for that role only', () => {
+    const state = run([{ type: 'saveView', label: ' big ones ', filter, at: AT }], as('finance_lead'));
+    expect(state.savedViews).toEqual({ finance_lead: [{ id: 'v1', label: 'big ones', filter, at: AT }] });
+    expect(run([{ type: 'selectRole', role: 'tax_advisor' }], state).savedViews.tax_advisor).toBeUndefined();
+  });
+
+  it('saves the same filter once, and gives each view its own id', () => {
+    const other = filter.replace('"text":null', '"text":"rent"');
+    const state = run([{ type: 'saveView', label: 'a', filter, at: AT }, { type: 'saveView', label: 'b', filter, at: AT }, { type: 'saveView', label: 'c', filter: other, at: AT }], as('finance_lead'));
+    expect(state.savedViews.finance_lead.map((view) => view.id)).toEqual(['v1', 'v2']);
+  });
+
+  it('deletes a view, and does not reuse its id', () => {
+    const other = filter.replace('"text":null', '"text":"rent"');
+    const two = run([{ type: 'saveView', label: 'a', filter, at: AT }, { type: 'saveView', label: 'c', filter: other, at: AT }], as('finance_lead'));
+    const one = run([{ type: 'deleteView', id: 'v1' }], two);
+    expect(one.savedViews.finance_lead.map((view) => view.id)).toEqual(['v2']);
+    expect(run([{ type: 'saveView', label: 'd', filter: filter.replace('"text":null', '"text":"x"'), at: AT }], one).savedViews.finance_lead.map((view) => view.id)).toEqual(['v2', 'v3']);
+  });
+
+  it('saves nothing without a role or a label', () => {
+    expect(run([{ type: 'saveView', label: 'a', filter, at: AT }]).savedViews).toEqual({});
+    expect(run([{ type: 'saveView', label: '  ', filter, at: AT }], as('finance_lead')).savedViews).toEqual({});
+  });
+
+  it('survives a reload, and drops a view whose filter can no longer be read', () => {
+    const storage = fakeStorage();
+    const state = run([{ type: 'saveView', label: 'a', filter, at: AT }], as('finance_lead'));
+    saveState(storage, 'acme', state);
+    expect(loadState(storage, 'acme').savedViews).toEqual(state.savedViews);
+    const damaged = { ...state, savedViews: { finance_lead: [...state.savedViews.finance_lead, { id: 'v9', label: 'broken', filter: 'nope', at: AT }, { id: 5 }] } };
+    saveState(storage, 'acme', damaged as never);
+    expect(loadState(storage, 'acme').savedViews).toEqual(state.savedViews);
   });
 });

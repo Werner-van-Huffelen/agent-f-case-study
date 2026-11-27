@@ -71,3 +71,27 @@ describe('AppShell collapsed sidebar', () => {
     expect(container.querySelector('.ds-shell__sidebar--collapsed')).toBeTruthy();
   });
 });
+
+describe('AppShell overlay', () => {
+  it('floats the overlay over the content card, outside the scrolling main', () => {
+    const { container } = render(<AppShell {...base} overlay={<button type="button">Ask</button>}>content</AppShell>);
+    const overlay = container.querySelector('.ds-shell__overlay')!;
+    expect(overlay.contains(screen.getByRole('button', { name: 'Ask' }))).toBe(true);
+    expect(screen.getByRole('main').contains(overlay)).toBe(false);
+    expect(overlay.parentElement).toBe(screen.getByRole('main').parentElement);
+  });
+
+  it('leaves room under the content for the overlay: for its bar, and more when it is open', () => {
+    const { rerender } = render(<AppShell {...base} overlay={<span>bar</span>}>content</AppShell>);
+    expect(screen.getByRole('main').className).toContain('ds-shell__main--overlay');
+    expect(screen.getByRole('main').className).not.toContain('--overlay-open');
+    rerender(<AppShell {...base} overlay={<span>thread</span>} overlayOpen>content</AppShell>);
+    expect(screen.getByRole('main').className).toContain('ds-shell__main--overlay-open');
+  });
+
+  it('adds nothing without an overlay', () => {
+    const { container } = render(<AppShell {...base}>content</AppShell>);
+    expect(container.querySelector('.ds-shell__overlay')).toBeNull();
+    expect(screen.getByRole('main').className).not.toContain('overlay');
+  });
+});

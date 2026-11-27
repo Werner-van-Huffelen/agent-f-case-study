@@ -53,7 +53,8 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await expect(lineage).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(lineage).toBeHidden();
-  await expect(page.getByRole('complementary', { name: 'Guide' })).toHaveCount(0);
+  // Closing the lineage leaves the chat as it was: it opened when the arrival ended, and it is still there.
+  await expect(page.getByRole('complementary', { name: 'Guide' })).toHaveCount(1);
   await expect(page.getByRole('button', { name: /^Open receivables/ })).toBeFocused();
 
   // Hand over -> sign off.
@@ -119,4 +120,44 @@ test('tax advisor: sees the decision record, without decide controls', async ({ 
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('log')).toHaveCount(0);
   await expect(page.getByRole('textbox')).toHaveCount(0);
+});
+
+
+test('finance lead: types a sentence on Invoices and sees the chips and the count', async ({ page }) => {
+  await pickRole(page, /^Finance lead/);
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await page.goto('/#/books');
+  await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
+
+  // The chat is a small bar on this screen until it is opened, and the cursor goes to its field.
+  await page.getByRole('button', { name: 'Open the chat' }).click();
+  const chat = page.getByRole('complementary', { name: 'Guide' });
+  await expect(chat).toBeVisible();
+  await expect(chat.getByRole('textbox', { name: 'Ask the guide' })).toBeFocused();
+  await chat.getByRole('textbox', { name: 'Ask the guide' }).fill('show me all credit notes over 1.000 € from March to June');
+  await chat.getByRole('button', { name: 'Send' }).click();
+
+  // What was understood, as chips, in the chat and on the screen.
+  const reply = chat.getByRole('article').filter({ hasText: 'Done. Invoices now shows this view.' });
+  await expect(reply).toBeVisible();
+  const understood = reply.getByRole('list', { name: 'What I understood' });
+  await expect(understood).toContainText('Amount: over 1.000');
+  await expect(understood).toContainText('1 Mar 2026 to 30 Jun 2026');
+  const onScreen = page.getByRole('list', { name: 'Active filters' });
+  await expect(onScreen).toContainText('From 01.03.2026');
+  await expect(onScreen).toContainText('Until 30.06.2026');
+
+  // The count in the chat is the count under the table.
+  const text = await reply.innerText();
+  const count = /Matches\s*([\d.,]+)/.exec(text)?.[1];
+  expect(count).toBeTruthy();
+  await expect(page.getByText(new RegExp(`^${count} credit notes`))).toBeVisible();
+  await expect(page.getByRole('tab', { name: /^Credit notes/ })).toHaveAttribute('aria-selected', 'true');
+
+  // Hide it with Escape: the small bar stays, and ⌘/ brings it back.
+  await chat.getByRole('textbox', { name: 'Ask the guide' }).press('Escape');
+  await expect(chat).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open the chat' })).toBeVisible();
+  await page.keyboard.press('Control+/');
+  await expect(page.getByRole('complementary', { name: 'Guide' })).toBeVisible();
 });

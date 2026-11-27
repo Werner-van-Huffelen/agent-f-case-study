@@ -53,6 +53,19 @@
    hairline border and rounded corners. */
 .ds-shell__columns { flex: 1; min-height: 0; display: flex; gap: 12px; }
 
+.ds-shell__content {
+  /* The card and what floats over it (the overlay). The overlay's height is one value, so the card's
+     bottom padding can match it exactly. */
+  --ds-shell-overlay-height: min(560px, 70vh);
+  --ds-shell-overlay-bar-height: 48px;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .ds-shell__main {
   flex: 1;
   min-width: 0;
@@ -63,6 +76,27 @@
   /* Generous padding: the page header and the content share the same left edge. */
   padding: 24px 32px 32px;
 }
+
+/* Room for the chat overlay, so it never covers the last rows of a table: its bar when it is hidden, its whole height when it is open. */
+.ds-shell__main--overlay { padding-bottom: calc(var(--ds-shell-overlay-bar-height) + 32px); }
+.ds-shell__main--overlay-open { padding-bottom: calc(var(--ds-shell-overlay-height) + 32px); }
+
+.ds-shell__overlay {
+  /* The page scrolls, not the card, so the overlay sticks to the bottom of the window while the card is
+     on screen, and rests at the card's bottom edge at the end. It takes no height of its own: what is
+     inside grows upward from the line it sticks to. It is as wide as the card minus its margins, with the
+     overlay pushed to the right, so at a narrow width it never reaches over the sidebar. */
+  position: sticky;
+  bottom: 16px;
+  z-index: 4;
+  height: 0;
+  margin: 0 16px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.ds-shell__overlay > * { pointer-events: auto; }
 
 .ds-shell__main:focus-visible {
   outline: none;

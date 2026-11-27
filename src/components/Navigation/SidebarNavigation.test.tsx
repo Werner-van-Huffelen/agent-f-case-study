@@ -74,3 +74,20 @@ describe('SidebarNavigation collapsed', () => {
     expect(onChange).toHaveBeenLastCalledWith(false);
   });
 });
+
+describe('SidebarNavigation item action', () => {
+  it('puts a small second button beside an item, outside the item button', () => {
+    let pressed = 0;
+    render(
+      <SidebarNavigation
+        items={[{ key: 'a', label: 'Saved', action: { label: 'Remove Saved', icon: <span>x</span>, onPress: () => (pressed += 1) } }]}
+        currentKey="none"
+        onItemClick={() => undefined}
+      />,
+    );
+    const remove = screen.getByRole('button', { name: 'Remove Saved' });
+    expect(screen.getByRole('button', { name: 'Saved' }).contains(remove)).toBe(false);
+    fireEvent.click(remove);
+    expect(pressed).toBe(1);
+  });
+});
