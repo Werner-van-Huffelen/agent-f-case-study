@@ -13,6 +13,19 @@ How I used AI agents on this case: how I split the work, what context I gave the
 - **What they got wrong, and how I caught it:** [[ ]]
 - **What I'd do differently:** [[ ]]
 
+## Plan versus what happened
+
+*The plan is the waves in [framework.md](agents/framework.md), section 3.*
+
+| Plan | What happened |
+|---|---|
+| Four waves, each gated before the next | Waves 1 and 2 went as planned. Wave 3 grew from the briefs into about 22 queue items from my walkthroughs (decisions #99 to #129). Wave 4's end-to-end journey was built early, during wave 3, to catch bugs. |
+| Five checks per gate | Wave 3 passed tests, the automated checks, two Opus reviews and the browser verifier. My own review of copy, patterns and screens, and the transcript read, are still open. |
+| One run per screen, agents in their own folders | Mostly. Later runs crossed folders (shell, state, lineage) because features did; worktrees and merges handled the overlap, with three small conflicts. |
+| A fresh lead session per wave | Not followed: one long lead session ran all waves, compacted along the way. It kept context between my walkthroughs; it cost more per turn. |
+| Model per job (Opus for domain and review, Sonnet for screens, Haiku for checks) | Followed. |
+| Agents write copy, I review it | Followed for writing; my review is still to come. |
+
 ---
 
 ## Runs

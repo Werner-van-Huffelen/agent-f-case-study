@@ -158,4 +158,4 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
 - [x] Q20 · Answers above the chatbox, context in the card (Werner 27 Nov, #121)
 - [x] Q21 · The tax advisor's record as a hand-over package (#124): sketch first, Werner picks; then the invite moves into sign-off, and a "still being reviewed" state before it
 - [x] Q22 · Context questions that explain, not repeat (#128)
-
+- [ ] Q23 · Review page: briefing full width on top, chatbox at the bottom, a start button that starts the review (#131); "Why is this first?" explains the model and the three labels (#132)
