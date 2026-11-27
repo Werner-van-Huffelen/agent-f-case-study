@@ -1,0 +1,55 @@
+/* The lists of the books (invoices, bank, accounts, customers, suppliers, VAT): a toolbar, a table, a footer. */
+.ds-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--ds-font-sans);
+  color: var(--ds-neutral-950);
+}
+
+.ds-list__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.ds-list__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ds-list__search { width: 280px; max-width: 100%; }
+.ds-list__segments { display: flex; }
+
+.ds-list__chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ds-list__chips .ds-amount { display: inline; width: auto; }
+
+.ds-list__table { display: flex; flex-direction: column; }
+.ds-list__table .ds-table-wrapper { overflow-x: auto; }
+
+/* The count and the total under the table. */
+.ds-list__totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--ds-neutral-200);
+  font-size: 14px;
+  line-height: 20px;
+}
+.ds-list__count { font-weight: 600; }
+.ds-list__sums { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; }
+.ds-list__total { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.ds-list__total-label { color: var(--ds-c-61615b); }
+.ds-list__total .ds-amount { font-weight: 600; width: auto; }
+.ds-list__note { color: var(--ds-c-61615b); font-size: 14px; line-height: 20px; }
+
+.ds-list__primary { font-weight: 500; }
+.ds-list__secondary { color: var(--ds-c-61615b); font-size: 14px; line-height: 20px; }
+.ds-list__cell { display: flex; flex-direction: column; gap: 2px; }
+.ds-list__links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ds-list__unknown { color: var(--ds-c-61615b); }
+.ds-list__skeleton { display: flex; flex-direction: column; gap: 16px; }
+
+@media (max-width: 640px) {
+  .ds-list__search { width: 100%; }
+}
