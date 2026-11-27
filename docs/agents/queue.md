@@ -75,7 +75,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Leave out from the reference: the promotional card, the purple, the dark-mode toggle (not in scope).
   - Tests: no `banner` landmark in the shell; each screen renders its title, subtitle and actions in its own header; the command palette opens from the header's search.
 
-- [ ] Q9 · To review: a focus card plus the priority list (concept A + C's focus card, Werner 27 Nov) (after Q1, with Q5 and Q8)
+- [x] Q9 · To review: a focus card plus the priority list (concept A + C's focus card, Werner 27 Nov) (after Q1, with Q5 and Q8)
   - **Focus card on top:** what to do now in one card: e.g. "2 tax questions need you first", one line with what depends on them (the VAT at risk, summed from the urgency model) and the estimated minutes, and the screen's one coral button ("Start with VAT"). When nothing is Do now, it names the next thing; when everything is answered, it leads to hand-over.
   - **Below: one list in the exact order of the urgency score**, in sections Do now / Next / Can wait (Q5 colours), and a collapsed Done section. Every row: the **category** (Tax, Payments, Bookings, Housekeeping, Safe to accept) as a tag, the group title, the money at risk (or "no tax at stake" / "master data"), a small score bar, and a "Quick" tag where one answer covers the group. Dependencies as "Waits on …" under the row. One line per row, per the text budgets.
   - Rows must not clip when the guide panel is open (today the badges are cut off on the right): wrap or truncate the title, never the badge.
