@@ -11,7 +11,9 @@
 }
 
 .ds-review__thread { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.ds-review__turn { min-width: 0; scroll-margin-top: 16px; }
+.ds-review__thread { align-items: stretch; }
+/* A chat (decision 120): the agent's turns on the left, what the person typed on the right, each at most 80% of the thread. */
+.ds-review__turn { align-self: flex-start; width: 80%; min-width: 0; scroll-margin-top: 16px; }
 .ds-review__stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .ds-review__item { min-width: 0; }
 
@@ -45,6 +47,12 @@
 .ds-review__options { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; }
 .ds-review__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .ds-review__fields { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+/* Fields fill the box they are in, so their edges line up with the card's content (decision 120). */
+.ds-review__fields > .ds-input-field,
+.ds-review__fields > .ds-textarea-field,
+.ds-review__step .ds-input-field,
+.ds-review__step .ds-textarea-field,
+.ds-review__card .ds-input-field { width: 100%; box-sizing: border-box; }
 .ds-review__waiting { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 0; }
 .ds-review__fold-item { list-style: none; }
 
@@ -63,4 +71,5 @@
   .ds-review__briefing-row { display: flex; flex-wrap: wrap; gap: 4px 12px; }
   .ds-review__fact { grid-template-columns: 1fr; gap: 0; }
   .ds-review__you { max-width: 100%; }
+  .ds-review__turn { width: 100%; }
 }

@@ -16,6 +16,7 @@
     "review.keywords.changes": "change, books, effect, happen, affect",
     "review.keywords.skip": "skip, later, not now, leave it",
     "review.keywords.left": "left, remain, how many, still open, progress",
+    "review.back.overview": "Overview",
     "review.briefing.lead": "You have {count} questions to answer. I'll take you through them, most urgent first.",
     "review.briefing.again": "Welcome back. {count} questions are still open.",
     "review.briefing.atRisk": "At risk",

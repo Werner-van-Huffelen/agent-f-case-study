@@ -155,4 +155,5 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
 
 ## Loose ends from the wave 3 walkthrough
 - [ ] Q19 · Small clean-ups: review nits 10, 12, 14; the flaky accounts and partners tests (time out under parallel load); the review briefing keeps its first count ("168") while the header shows the live one ("166"), which reads as a mismatch.
+- [ ] Q20 · Answers above the chatbox, context in the card (Werner 27 Nov, #121)
 

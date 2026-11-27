@@ -12,7 +12,7 @@ import { ReviewThread } from './ReviewThread';
 export function ReviewScreen() {
   const t = useT();
   const { groups } = useAppData();
-  const { groupId } = useNavigator();
+  const { groupId, go } = useNavigator();
   const { state } = useApp();
   const counts = useOpenCounts();
   // A new epoch starts the conversation again, at the group the address names.
@@ -33,7 +33,13 @@ export function ReviewScreen() {
   }
   return (
     <>
-      <ScreenHeader title={t('shell.nav.review')} titleId="ds-decisions-title" subtitle={subtitle} />
+      <ScreenHeader
+        title={t('shell.nav.review')}
+        titleId="ds-decisions-title"
+        subtitle={subtitle}
+        // Back to the overview (decision 120): the briefing at the start of the conversation.
+        back={groupId ? { label: t('review.back.overview'), onClick: () => { go('decisions'); restart(null); } } : undefined}
+      />
       <section aria-labelledby="ds-decisions-title">
         <ReviewThread key={start.epoch} startGroupId={start.groupId} onRestart={restart} />
       </section>
