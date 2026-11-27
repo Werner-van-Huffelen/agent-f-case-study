@@ -109,3 +109,12 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - **Sign-off shows "Finance lead (Finance lead)"**: the role name twice. Show the role once (there are no person names in the engine's users).
   - **The native radio sits on top of its card and blocks clicks** on the decision options: the whole card must be clickable and the radio stay operable by keyboard and screen reader.
   - Tests for each, and update `tests/e2e/journey.spec.ts` to use Escape and to click the option card once fixed.
+
+- [ ] Q13 · Rework the guide side panel: variations first, Werner picks (after the rest of the queue, including Q10)
+  - **Ask first:** design three to four genuinely different variations of the guide panel and show them to Werner before building one (inline mockups with the real data, like the To review concepts; use the `prototype` skill if a live picker in the app is better). Build only the variation he picks.
+  - Directions to explore (each must keep the guide's rules: suggestions with their source, decisions through buttons with the effect shown, nothing invented, the screen and the guide never repeating each other):
+    - **A conversation** like a chat assistant: messages with answer buttons, the composer at the bottom.
+    - **A task card:** one question at a time as a focused card (the question, the suggested answer with its source, Confirm / Other answer / Skip), the history collapsed above.
+    - **A checklist companion:** the onboarding steps and open groups as a short checklist with the guide's note on the current one.
+    - **An inline assistant:** no permanent panel; the guide appears next to the thing it's about (a group, a figure) and as a composer at the bottom of the page.
+  - Consider for each: how it looks next to the white content card (#109), on narrow screens with the sidebar collapsed (Q6), for the tax advisor (read-only), and with the composer for typed answers and the customer e-mail (Q7).
