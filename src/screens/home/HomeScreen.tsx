@@ -171,9 +171,6 @@ function FullHome() {
 
       {/* The next step sits under the figures: first what arrived, then what needs you (decision 136). */}
       <section className="ds-home__next" aria-labelledby="ds-home-next">
-        <h2 id="ds-home-next" className="ds-home__heading">
-          {next.title}
-        </h2>
         {permissions.canDecide && !handoverReady && (doNowOpen > 0 || nextOpen > 0) && (
           <div className="ds-home__signal">
             <Badge size="sm" color={doNowOpen > 0 ? 'error' : 'warning'}>
@@ -181,6 +178,9 @@ function FullHome() {
             </Badge>
           </div>
         )}
+        <h2 id="ds-home-next" className="ds-home__heading">
+          {next.title}
+        </h2>
         {next.line && <p className="ds-home__line">{next.line}</p>}
         <div className="ds-home__actions">
           <Button hierarchy="cta" size="lg" onClick={carryOn}>
