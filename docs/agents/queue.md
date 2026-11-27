@@ -51,7 +51,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
 - Design tickets (Q1, Q4–Q11) use the newly installed `interface-design` skill: one focal point per view, weight and colour before size for hierarchy, one accent, quiet borders, every state designed; run its `design-review` command on the result before committing.
 - General direction for Q1, Q4, Q5 and Q6 (Werner, 27 Nov): **make it look clean**: generous whitespace, fewer borders and boxes, aligned edges, one accent per area, nothing that doesn't help the task.
 
-- [ ] Q7 · Answer in the guide: type the VAT id, or send the customer an e-mail (after Q1)
+- [x] Q7 · Answer in the guide: type the VAT id, or send the customer an e-mail (after Q1)
   - On a group detail that needs typed input or contact with the customer (malformed VAT id, missing country; the pattern should work for any decision type whose option needs a value), the guide's composer opens as an overlay over the content (`floating`), focused, with the question as its prompt.
   - **The effect must be visible before confirming (PRD F4):** the content pass moved it behind a disclosure. Once an answer is picked, show a one-line effect summary above Confirm (e.g. "Moves €412,312.13 from 6837 to 6300. Your VAT doesn't change."), with the details still behind "What changes in the books".
   - **Bug to fix first (Werner, 27 Nov):** today, choosing "Enter the correct VAT id" and confirming records the decision without any VAT id: there's nowhere to type it. An option that needs a value must not be confirmable until a value is entered and passes the format check; the stored decision carries the value, and the decision record shows it.
@@ -83,7 +83,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - For the tax advisor (Decision record) the same list shows what was decided, by whom and when, with the open ones as "open with the finance lead".
   - Tests: rows in score order; every row has its category and urgency; the focus card names the Do now items and their sum; the tax advisor sees no controls.
 
-- [ ] Q10 · A smarter guide: it suggests answers, with their source (after Q7)
+- [x] Q10 · A smarter guide: it suggests answers, with their source (after Q7)
   - For each question, the guide puts its best **suggestion from the data** first, with one line on where it comes from, and offers it as a one-tap answer (still shown with its effect before confirming):
     - VAT id or country: the same partner elsewhere in the data (e.g. the duplicate record K00161/K00004), the partner's invoices (country), earlier versions of the record.
     - Unmatched payments: the open invoices with the same amount and a nearby date, ranked by fit.
@@ -119,7 +119,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
     - **An inline assistant:** no permanent panel; the guide appears next to the thing it's about (a group, a figure) and as a composer at the bottom of the page.
   - Consider for each: how it looks next to the white content card (#109), on narrow screens with the sidebar collapsed (Q6), for the tax advisor (read-only), and with the composer for typed answers and the customer e-mail (Q7).
 
-- [ ] Q14 · Answered questions you can read (Werner, 27 Nov: "I still don't understand what happened here") (with Q9, same agent)
+- [x] Q14 · Answered questions you can read (Werner, 27 Nov: "I still don't understand what happened here") (with Q9, same agent)
   - **What's wrong:** in a one-by-one group (e.g. the 25 payments that match no invoice), every answer shows as its own large card: "1 answered", "Finance lead chose “Assign to an invoice” on 27.11.2026, 01:26", Undo. The card never says which payment it was, or which invoice it went to, so three identical cards tell you nothing. Below them, "Applies to 25 payments" contradicts answering one by one.
   - **Fix:** one compact "Answered" list, a progress line on top ("3 of 25 answered"). Each row names its subject and the result in one line, e.g. "€1.240,00 · 14.03.2026 → Invoice RE-2026-0412", with a small Undo text button and the who/when on hover or in the expanded row. Rows of a batch answer (one decision for many) stay one row: "12 payments → Create a customer". "What it changed in your books" moves into the expanded row.
   - The open question shows its own payment first (amount, date, reference, masked counterpart), so you know what you're answering before the options. In one-by-one groups, "Applies to 25 payments" becomes the list of open payments, with the current one marked.

@@ -210,3 +210,9 @@ Template for each run:
 **Did:** the hand-over no longer counts open tax questions twice; open receivables on home are "Provisional" while questions are open; opening them from home completes step 4; quick-check answers live in app state (survive a reload, cleared by Start again, only for roles that can decide); sidebar focus rings in `--ds-primary`; e2e gains a reload, an undo and the managing director's one screen.
 **Got wrong / left:** the new undo test used the old "Done 1" label; I fixed it on merge, along with a conflict in the initial-state test against the guide agent's `waiting` field. Reload is tested with the hash kept, not from `/`.
 **Checks:** 603 unit tests, check clean, 4 e2e pass.
+
+## Run 34 · Q7 → Q9 → Q14 → Q10 plus review fixes 2, 3, 11, 12 · Sonnet · worktree · 27 Nov
+
+**Did:** Q9 To review (merged earlier, 7b53d3d); Q7 a composer for a typed VAT id (format check, no online check) and an editable simulated customer e-mail, a "waiting for a reply" state; Q14 an "Answered" list naming each payment and where it went, with the open question's payment shown first; Q10 suggestions from the data with their source, and a "Look it up" that only explains. Review fixes: record picker required before Confirm (C15's class), IBAN and e-mail masked by a new `MaskedValue`, payer hidden without bank rights, currency mismatch flagged. Paused mid-Q7 to bring Q9 forward on Werner's ask.
+**Got wrong / left:** changed the urgency badge colours to Q5's mapping without being asked (in scope of Q5, kept). The Undo label changed and broke the e2e; I fixed it on merge. In the browser: the answered row shows a chevron and an arrow side by side, and dates are ISO, not 19.05.2026. The best-fit invoice and duplicate-VAT suggestions are only tested on synthetic records: the real data has no case for them.
+**Checks:** 624 unit tests, check clean, 4 e2e pass, browser check of the 25 payments group.
