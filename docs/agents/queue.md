@@ -118,3 +118,9 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
     - **A checklist companion:** the onboarding steps and open groups as a short checklist with the guide's note on the current one.
     - **An inline assistant:** no permanent panel; the guide appears next to the thing it's about (a group, a figure) and as a composer at the bottom of the page.
   - Consider for each: how it looks next to the white content card (#109), on narrow screens with the sidebar collapsed (Q6), for the tax advisor (read-only), and with the composer for typed answers and the customer e-mail (Q7).
+
+- [ ] Q14 · Answered questions you can read (Werner, 27 Nov: "I still don't understand what happened here") (with Q9, same agent)
+  - **What's wrong:** in a one-by-one group (e.g. the 25 payments that match no invoice), every answer shows as its own large card: "1 answered", "Finance lead chose “Assign to an invoice” on 27.11.2026, 01:26", Undo. The card never says which payment it was, or which invoice it went to, so three identical cards tell you nothing. Below them, "Applies to 25 payments" contradicts answering one by one.
+  - **Fix:** one compact "Answered" list, a progress line on top ("3 of 25 answered"). Each row names its subject and the result in one line, e.g. "€1.240,00 · 14.03.2026 → Invoice RE-2026-0412", with a small Undo text button and the who/when on hover or in the expanded row. Rows of a batch answer (one decision for many) stay one row: "12 payments → Create a customer". "What it changed in your books" moves into the expanded row.
+  - The open question shows its own payment first (amount, date, reference, masked counterpart), so you know what you're answering before the options. In one-by-one groups, "Applies to 25 payments" becomes the list of open payments, with the current one marked.
+  - Same treatment for the tax advisor's read-only record.
