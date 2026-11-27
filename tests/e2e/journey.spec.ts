@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Elements are found by role and accessible name, never by CSS class, so layout changes don't break the journey.
-// The first step is named "Watch your books arrive" today and "Your books are in" after ticket Q4; both are accepted.
-const ARRIVAL = /Watch your books arrive|Your books are in/;
+const ARRIVAL = /Your books are in/;
 
 async function pickRole(page: Page, role: RegExp) {
   await page.goto('/');
@@ -15,19 +14,13 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await pickRole(page, /^Finance lead/);
   await expect(page.getByRole('heading', { level: 1, name: ARRIVAL })).toBeVisible();
 
-  // Skip the replay: the summary of the arrival and the way on appear.
+  // Skip the replay: the summary of what came over appears, and the way on opens the first group.
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2, name: /have arrived/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByText('What needs you', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Start with the \d+ that need you$/ }).click();
+  await expect(page).toHaveURL(/#\/decisions\//);
 
-  // Home.
-  await expect(page).toHaveURL(/#\/home/);
-  await expect(page.getByRole('heading', { level: 2, name: /questions need you first/ })).toBeVisible();
-
-  // To review: open the first group, pick an answer, confirm.
-  await page.getByRole('button', { name: /^To review/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'To review' })).toBeVisible();
-  await page.getByRole('button', { name: 'Start with the first group' }).click();
+  // The first group: pick an answer, confirm.
   const group = await page.getByRole('heading', { level: 1 }).innerText();
   const answer = page.getByRole('region', { name: 'Your answer' });
   await expect(page.getByRole('button', { name: 'Confirm answer' })).toBeDisabled();

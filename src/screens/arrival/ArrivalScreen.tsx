@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Amount, Button, Disclosure, EmptyState, ProgressBar, Timeline } from '../../components';
+import type { ReactNode } from 'react';
+import { Alert, Amount, Button, Disclosure, EmptyState, FigureCard, ProgressBar, Table, Timeline } from '../../components';
+import type { TableColumn, TableRow } from '../../components/Table/Table.types';
 import type { TimelineStep } from '../../components/Timeline/Timeline.types';
 import { toCents } from '../../data/money';
+import type { View } from '../../app';
 import { ScreenHeader, nextStep, stepOfView, useApp, useAppData, useNavigator, usePermissions, useProfile, useT, viewOfStep } from '../../app';
 import { buildSteps } from './steps';
+import { importFigures, urgencyCounts } from './overview';
 import './arrival.css';
 
 /** The whole replay takes about this long, however many loads there are. */
@@ -42,9 +46,11 @@ const writeSeen = (customerId: string) => {
 export function ArrivalScreen() {
   const t = useT();
   const profile = useProfile();
-  const { books, groups } = useAppData();
+  const { books, groups, findings } = useAppData();
   const { state, actions } = useApp();
   const { go, openPanel } = useNavigator();
+  // Opening a figure about the replay opens the details; a new key remounts the disclosure open.
+  const [detailsKey, setDetailsKey] = useState(0);
   const permissions = usePermissions();
   const { summary } = books;
   const locale = profile.locale;
@@ -117,88 +123,167 @@ export function ArrivalScreen() {
   }
 
   const { balance_check: balance } = summary;
-  const questions = summary.counts.open_decisions;
+  const figures = importFigures(books);
+  const urgency = urgencyCounts(groups);
   const first = groups[0];
-  const firstKey = first && Object.prototype.hasOwnProperty.call(profile.strings.en, `arrival.first.${first.tier}`) ? `arrival.first.${first.tier}` : 'arrival.first.other';
+  const nf = new Intl.NumberFormat(locale);
+  const start = () => {
+    // The overview answers step 2 (what happened), so starting on the questions completes both.
+    actions.completeStep(STEP);
+    actions.completeStep(STEP + 1);
+    go('decisions', { groupId: first.id });
+  };
+  const startWithDoNow = permissions.canDecide && first !== undefined && urgency.doNow > 0;
+
   const openLineage = (side: 'debits' | 'credits') => openPanel({ type: 'lineage', target: { kind: 'total', id: side === 'debits' ? 'balanceDebits' : 'balanceCredits' } });
   const amount = (side: 'debits' | 'credits') => {
     const value = balance?.[`${side}_eur`];
     return value === undefined ? (
       <Amount cents={null} currency="EUR" locale={locale} state="unknown" stateLabel={t('arrival.outcome.unknown')} align="start" />
     ) : (
-      <Amount
-        cents={toCents(value)}
-        currency="EUR"
-        locale={locale}
-        align="start"
-        label={t(`arrival.outcome.${side}.open`)}
-        onOpen={() => openLineage(side)}
-      />
+      <Amount cents={toCents(value)} currency="EUR" locale={locale} align="start" label={t(`arrival.outcome.${side}.open`)} onOpen={() => openLineage(side)} />
     );
   };
 
+  const kinds: { key: string; label: string; count: number; view: View; note?: string }[] = [
+    { key: 'salesInvoices', label: t('arrival.kinds.salesInvoices'), count: figures.salesInvoices, view: 'books' },
+    { key: 'creditNotes', label: t('arrival.kinds.creditNotes'), count: figures.creditNotes, view: 'books' },
+    { key: 'supplierInvoices', label: t('arrival.kinds.supplierInvoices'), count: figures.supplierInvoices, view: 'books' },
+    { key: 'customers', label: t('arrival.kinds.customers'), count: figures.customers, view: 'customers' },
+    { key: 'suppliers', label: t('arrival.kinds.suppliers'), count: figures.suppliers, view: 'suppliers' },
+    { key: 'bank', label: t('arrival.kinds.bank'), count: figures.bankTransactions, view: 'bank', note: t('arrival.kinds.bank.note', { matched: nf.format(figures.bankMatched) }) },
+    { key: 'accounts', label: t('arrival.kinds.accounts'), count: figures.accounts, view: 'accounts' },
+  ];
+  const kindColumns: TableColumn[] = [
+    { key: 'label', label: t('arrival.kinds.col.kind') },
+    { key: 'count', label: t('arrival.kinds.col.count'), align: 'right', render: (value) => value as ReactNode },
+    { key: 'note', label: t('arrival.kinds.col.note') },
+  ];
+  const kindRows: TableRow[] = kinds.map((kind) => ({
+    key: kind.key,
+    label: kind.label,
+    count: (
+      <Button hierarchy="link-gray" size="sm" aria-label={t('arrival.kinds.open', { kind: kind.label })} onClick={() => go(kind.view)}>
+        {nf.format(kind.count)}
+      </Button>
+    ),
+    note: kind.note ?? '',
+  }));
+
+  const openDetails = () => setDetailsKey((n) => n + 1);
+  const way: { key: string; label: string; count: number; onOpen: () => void }[] = [
+    { key: 'rows', label: t('arrival.way.rows'), count: figures.rowsRead, onOpen: openDetails },
+    { key: 'duplicates', label: t('arrival.way.duplicates'), count: figures.duplicatesRemoved, onOpen: openDetails },
+    {
+      key: 'corrected',
+      label: t('arrival.way.corrected'),
+      count: figures.invoicesCorrected,
+      onOpen: () => (figures.correctedInvoiceId ? openPanel({ type: 'lineage', target: { kind: 'invoice', id: figures.correctedInvoiceId } }) : openDetails()),
+    },
+    { key: 'rejected', label: t('arrival.way.rejected'), count: figures.rowsRejected, onOpen: openDetails },
+  ];
+
+  const topics: { key: string; label: string; count: number; onOpen: () => void }[] = [
+    { key: 'doNow', label: t('arrival.topics.doNow'), count: urgency.doNow, onOpen: () => go('decisions') },
+    { key: 'next', label: t('arrival.topics.next'), count: urgency.next, onOpen: () => go('decisions') },
+    { key: 'canWait', label: t('arrival.topics.canWait'), count: urgency.canWait, onOpen: () => go('decisions') },
+    { key: 'found', label: t('arrival.topics.found'), count: findings.length, onOpen: () => go('home') },
+  ];
+
+  const replay = (
+    <div className="ds-arrival__replay">
+      <ProgressBar value={done} max={total} label={t('arrival.progress', { done, total })} ariaLabel={t('arrival.progress.label')} />
+      <Timeline steps={timeline} ariaLabel={t('arrival.steps.label')} className="ds-arrival__timeline" />
+      {!playing && (
+        <Disclosure label={t('arrival.details')}>
+          <ul className="ds-arrival__details">
+            {steps.map((step) => (
+              <li key={step.key} className="ds-arrival__detail">
+                <p className="ds-arrival__detail-title">{step.title}</p>
+                <p className="ds-arrival__text">{step.did}</p>
+                {step.detail && <p className="ds-arrival__text">{step.detail}</p>}
+                {step.when && <p className="ds-arrival__text">{t('arrival.details.when', { when: step.when })}</p>}
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      )}
+      <div className="ds-arrival__controls">
+        {playing ? (
+          <Button hierarchy="secondary" size="sm" onClick={() => setShown(total)}>{t('arrival.skip')}</Button>
+        ) : (
+          <Button hierarchy="link-gray" size="sm" onClick={() => setShown(0)}>{t('arrival.replay')}</Button>
+        )}
+      </div>
+    </div>
+  );
+
+  const action = playing ? undefined : (
+    <Button hierarchy="cta" onClick={startWithDoNow ? start : carryOn}>
+      {startWithDoNow ? t('arrival.start', { count: urgency.doNow }) : t('arrival.continue')}
+    </Button>
+  );
+
   return (
     <>
-    <ScreenHeader title={t('onboarding.step1.title')} titleId="ds-arrival-title" subtitle={t('arrival.lead')} />
-    <section className="ds-arrival" aria-labelledby="ds-arrival-title">
+      <ScreenHeader title={t('onboarding.step1.title')} titleId="ds-arrival-title" subtitle={t('arrival.lead')} actions={action} />
+      <section className="ds-arrival" aria-labelledby="ds-arrival-title">
+        {playing ? (
+          <div className="ds-arrival__card">{replay}</div>
+        ) : (
+          <>
+            {balance?.balanced === false && <Alert variant="error" title={t('arrival.outcome.unbalanced.title')}>{t('arrival.outcome.unbalanced')}</Alert>}
 
-      <div className="ds-arrival__card">
-        <ProgressBar value={done} max={total} label={t('arrival.progress', { done, total })} ariaLabel={t('arrival.progress.label')} />
-        <Timeline steps={timeline} ariaLabel={t('arrival.steps.label')} className="ds-arrival__timeline" />
-        {!playing && (
-          <Disclosure label={t('arrival.details')}>
-            <ul className="ds-arrival__details">
-              {steps.map((step) => (
-                <li key={step.key} className="ds-arrival__detail">
-                  <p className="ds-arrival__detail-title">{step.title}</p>
-                  <p className="ds-arrival__text">{step.did}</p>
-                  {step.detail && <p className="ds-arrival__text">{step.detail}</p>}
-                  {step.when && <p className="ds-arrival__text">{t('arrival.details.when', { when: step.when })}</p>}
-                </li>
-              ))}
-            </ul>
-          </Disclosure>
+            <section className="ds-arrival__section" aria-labelledby="ds-arrival-topics">
+              <h3 id="ds-arrival-topics" className="ds-arrival__section-title">{t('arrival.topics.title')}</h3>
+              <ul className="ds-arrival__figures" aria-label={t('arrival.topics.label')}>
+                {topics.map((topic) => (
+                  <li key={topic.key} className={`ds-arrival__figure ds-arrival__figure--${topic.key}`}>
+                    <FigureCard label={topic.label} count={topic.count} onOpen={topic.onOpen} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="ds-arrival__section" aria-labelledby="ds-arrival-kinds">
+              <h3 id="ds-arrival-kinds" className="ds-arrival__section-title">{t('arrival.kinds.title')}</h3>
+              <Table columns={kindColumns} rows={kindRows} size="sm" />
+            </section>
+
+            <section className="ds-arrival__section" aria-labelledby="ds-arrival-way">
+              <h3 id="ds-arrival-way" className="ds-arrival__section-title">{t('arrival.way.title')}</h3>
+              <ul className="ds-arrival__figures" aria-label={t('arrival.way.label')}>
+                {way.map((item) => (
+                  <li key={item.key} className="ds-arrival__figure">
+                    <FigureCard label={item.label} count={item.count} onOpen={item.onOpen} />
+                  </li>
+                ))}
+              </ul>
+              {figures.failedLoads > 0 && <p className="ds-arrival__text">{t('arrival.way.failed')}</p>}
+            </section>
+
+            {balance && (
+              <div className="ds-arrival__check">
+              {balance.balanced && <p className="ds-arrival__text">{t('arrival.outcome.balanced')}</p>}
+              <dl className="ds-arrival__balance">
+                <div className="ds-arrival__side">
+                  <dt>{t('arrival.outcome.debits')}</dt>
+                  <dd>{amount('debits')}</dd>
+                </div>
+                <div className="ds-arrival__side">
+                  <dt>{t('arrival.outcome.credits')}</dt>
+                  <dd>{amount('credits')}</dd>
+                </div>
+              </dl>
+              </div>
+            )}
+
+            <Disclosure key={detailsKey} label={t('arrival.replay.title')} defaultOpen={detailsKey > 0}>
+              {replay}
+            </Disclosure>
+          </>
         )}
-        <div className="ds-arrival__controls">
-          {playing ? (
-            <Button hierarchy="secondary" size="sm" onClick={() => setShown(total)}>{t('arrival.skip')}</Button>
-          ) : (
-            <Button hierarchy="link-gray" size="sm" onClick={() => setShown(0)}>{t('arrival.replay')}</Button>
-          )}
-        </div>
-      </div>
-
-      {!playing && (
-        <div className="ds-arrival__card ds-arrival__outcome">
-          <h2 className="ds-arrival__outcome-title">{t('arrival.outcome.title')}</h2>
-          {balance?.balanced === false ? (
-            <Alert variant="error" title={t('arrival.outcome.unbalanced.title')}>{t('arrival.outcome.unbalanced')}</Alert>
-          ) : (
-            balance && <p className="ds-arrival__text">{t('arrival.outcome.balanced')}</p>
-          )}
-          {balance && (
-            <dl className="ds-arrival__balance">
-              <div className="ds-arrival__side">
-                <dt>{t('arrival.outcome.debits')}</dt>
-                <dd>{amount('debits')}</dd>
-              </div>
-              <div className="ds-arrival__side">
-                <dt>{t('arrival.outcome.credits')}</dt>
-                <dd>{amount('credits')}</dd>
-              </div>
-            </dl>
-          )}
-          <p className="ds-arrival__text">
-            {questions === 0
-              ? t('arrival.outcome.none')
-              : permissions.canDecide
-                ? t('arrival.outcome.questions', { questions, groups: groups.length, first: t(firstKey) })
-                : t('arrival.outcome.questions.books', { questions, groups: groups.length })}
-          </p>
-          <Button hierarchy="cta" onClick={carryOn}>{t('arrival.outcome.continue')}</Button>
-        </div>
-      )}
-    </section>
+      </section>
     </>
   );
 }
