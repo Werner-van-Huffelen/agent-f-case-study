@@ -54,7 +54,10 @@ export function HandoverScreen() {
   const taxOpen = taxGroups.reduce((n, e) => n + e.open, 0);
   // Where the warning's link goes: the first open Do now question, else the first open tax group.
   const firstOpenGroupId = doNow.firstGroupId ?? taxGroups[0]?.group.id ?? null;
-  const otherOpen = counts.total - doNow.count;
+  // Neither Do now nor tax: those two have their own lines, so a question never counts twice.
+  const otherOpen = groups
+    .filter((g) => g.tier !== 'tax')
+    .reduce((n, g) => n + g.questions.filter((q) => q.label !== 'doNow' && isOpen(q.decisionId)).length, 0);
 
   const nameOfRole = (roleId: string): string => {
     const definition = Object.prototype.hasOwnProperty.call(profile.roles, roleId) ? profile.roles[roleId] : undefined;
