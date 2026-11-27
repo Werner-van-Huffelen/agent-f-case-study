@@ -10,7 +10,7 @@ const AT = '2026-11-26T10:00:00.000Z';
 
 describe('the app state', () => {
   it('starts with no role, no progress and nothing decided', () => {
-    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, sidebarGuideChoice: null, signedOff: null });
+    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, sidebarGuideChoice: null, signedOff: null, quickCheck: {} });
   });
 
   it('stores the role', () => {
@@ -73,6 +73,32 @@ describe('the app state', () => {
   });
 });
 
+describe('the quick check answers', () => {
+  const answer = { status: 'corrected', note: 'We work in German', by: 'finance_lead' } as const;
+
+  it('records an answer per item, replaces it, and takes it back', () => {
+    let state = run([{ type: 'answerQuickCheck', items: ['company', 'people'], answer: { status: 'confirmed' } }]);
+    expect(state.quickCheck).toEqual({ company: { status: 'confirmed' }, people: { status: 'confirmed' } });
+    state = run([{ type: 'answerQuickCheck', items: ['company'], answer }], state);
+    expect(state.quickCheck.company).toEqual(answer);
+    state = run([{ type: 'answerQuickCheck', items: ['company', 'people'], answer: null }], state);
+    expect(state.quickCheck).toEqual({});
+  });
+
+  it('survives a reload, drops unusable saved answers, and is cleared by the reset', () => {
+    const storage = fakeStorage();
+    const state = run([{ type: 'answerQuickCheck', items: ['company'], answer }]);
+    saveState(storage, 'nordlicht', state);
+    expect(loadState(storage, 'nordlicht').quickCheck).toEqual({ company: answer });
+
+    const broken = { ...state, quickCheck: { company: { status: 'corrected' }, people: 'yes', language: { status: 'confirmed' } } };
+    storage.setItem(storageKey('nordlicht'), JSON.stringify(broken));
+    expect(loadState(storage, 'nordlicht').quickCheck).toEqual({ language: { status: 'confirmed' } });
+
+    expect(run([{ type: 'reset' }], state).quickCheck).toEqual({});
+  });
+});
+
 describe('saving and resuming', () => {
   const progress = run([
     { type: 'selectRole', role: 'finance_lead' },
@@ -112,6 +138,7 @@ describe('saving and resuming', () => {
       sidebarCollapsed: false,
       sidebarGuideChoice: null,
       signedOff: null,
+      quickCheck: {},
     });
   });
 

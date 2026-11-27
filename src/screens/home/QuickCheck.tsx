@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useAppData, useRole, usePermissions, useT } from '../../app';
+import { useApp, useAppData, useRole, usePermissions, useT } from '../../app';
 import { Badge, Button, InputField } from '../../components';
 import { useProfile } from '../../profile';
-import { answerQuickCheck, clearQuickCheckAnswer, useQuickCheck } from './answers';
+import { useQuickCheck } from './answers';
 import type { QuickCheckItem } from './answers';
 import { roleNameOf } from './roles';
 
@@ -17,6 +17,7 @@ export function QuickCheck({ company }: { company: string }) {
   const t = useT();
   const profile = useProfile();
   const { role } = useRole();
+  const { actions } = useApp();
   const { canDecide } = usePermissions();
   const { books } = useAppData();
   const customer = books.summary.customer;
@@ -28,12 +29,16 @@ export function QuickCheck({ company }: { company: string }) {
   const line = t('home.check.company.line', { company, chart: customer.chart_of_accounts, currency: customer.base_currency, date: started });
 
   const save = () => {
-    answerQuickCheck('company', { status: 'corrected', note: note.trim(), by: role ?? '' });
+    actions.answerQuickCheck(['company'], { status: 'corrected', note: note.trim(), by: role ?? '' });
     setChanging(false);
     setNote('');
   };
-  const confirm = () => ITEMS.forEach((item) => answerQuickCheck(item, { status: 'confirmed' }));
-  const reset = () => ITEMS.forEach((item) => clearQuickCheckAnswer(item));
+  const confirm = () => actions.answerQuickCheck(ITEMS, { status: 'confirmed' });
+  // "Change" opens the form, prefilled with the note when there is one; the answer stays until a new one is saved.
+  const change = () => {
+    setNote(answer?.status === 'corrected' ? answer.note : '');
+    setChanging(true);
+  };
 
   return (
     <section className="ds-home__section ds-home__check" aria-labelledby="ds-home-check">
@@ -59,7 +64,7 @@ export function QuickCheck({ company }: { company: string }) {
               {t('home.check.confirm')}
             </Button>
           )}
-          <Button hierarchy="link-gray" size="sm" onClick={() => (answer ? reset() : setChanging(true))}>
+          <Button hierarchy="link-gray" size="sm" onClick={change}>
             {t('home.check.change')}
           </Button>
         </div>

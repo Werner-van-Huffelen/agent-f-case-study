@@ -117,6 +117,21 @@ describe('the hand-over: sign-off never blocks (decision #89)', () => {
   });
 });
 
+describe('the checklist adds up', () => {
+  it('counts an open tax question that is not Do now once, on the tax line only', async () => {
+    const books = await loadBooksOnce();
+    const groups = groupDecisions(books, resolvePriorityRules(profile));
+    const taxQuestion = groups.filter((g) => g.tier === 'tax').flatMap((g) => g.questions).find((q) => q.label !== 'doNow');
+    expect(taxQuestion).toBeTruthy();
+    const decisions = await answers(() => false);
+    delete decisions[taxQuestion!.decisionId];
+    await renderHandover(saved('finance_lead', { decisions }));
+    const list = checklist();
+    expect(list.getByText(said('handover.check.tax.open', 1))).toBeTruthy();
+    expect(list.getByText('Nothing else is open.')).toBeTruthy();
+  });
+});
+
 describe('signing off', () => {
   it('signs off and records who, with only Can wait and Next questions (and no Do now question) left open', async () => {
     const decisions = await answers((label) => label !== 'doNow');
