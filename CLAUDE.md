@@ -43,6 +43,10 @@ Don't change the PRD, the customer document or the decision log. If you think on
 - Werner decides the UI and UX patterns; your brief lists the ones for your work. Build to them. Don't introduce a new pattern; if you think one is needed, propose it in your report.
 - You write the copy, in the profile's string table, in the voice of `docs/customer-document.md`: plain language for the finance lead, accounting terms for the tax advisor, calm and specific. Werner reviews all of it.
 
+**Less text, more visual (Werner, 27 Nov, decision 134)**
+- Don't use so much text. Say the conclusion in one or two short sentences; put explanations behind a closed fold.
+- Try other visual ways to communicate before writing a paragraph: a number with a badge, a small bar, a before/after pair, a status colour with its word, a table row, an icon with a label.
+
 **Clear, natural sentences (Werner, 27 Nov)**
 - Use the standard finance terms the users know: receivables, payables, credit note, VAT id, invoice, booking, account. Don't replace them with homemade paraphrases (this replaces the plain-language rule of earlier the same day).
 - Write the way a good colleague would say it out loud: full, ordinary sentences with a clear subject and verb. No telegraphic fragments, no riddles split by semicolons, no vague "we" or "it".
