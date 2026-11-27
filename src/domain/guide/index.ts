@@ -21,3 +21,5 @@ export type {
   GuideTurnKind,
   GuideView,
 } from './types';
+export { candidateRecords, recordKindFor } from './candidates';
+export type { Candidate, CandidateFit } from './candidates';

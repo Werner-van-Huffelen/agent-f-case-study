@@ -4,7 +4,7 @@ import { toCents } from '../../data/money';
 import type { Invoice } from '../../data/types';
 import { invoiceLineage } from '../../domain';
 import type { InvoiceLineage, LineageTarget, LineageTotalId } from '../../domain';
-import { Money, Row, Rows, Section, describeLoad, formatDate } from './shared';
+import { Masked, Money, Row, Rows, Section, describeLoad, formatDate } from './shared';
 import type { LineageView, ViewContext } from './shared';
 
 type Posting = InvoiceLineage['postings'][number];
@@ -83,11 +83,11 @@ function Where({ ctx, lineage, onPostings }: { ctx: ViewContext; lineage: Invoic
           <Row label={t('lineage.invoice.partner')}>{invoice.partner_name || t('lineage.unknown')}</Row>
           {see.contact && partner && (
             <>
-              <Row label={t('lineage.invoice.contact')}>{partner.contact_person || t('lineage.unknown')}</Row>
-              <Row label={t('lineage.invoice.email')}>{partner.email || t('lineage.unknown')}</Row>
+              <Row label={t('lineage.invoice.contact')}>{partner.contact_person ? <Masked t={t} kind="contact" value={partner.contact_person} name={t('lineage.invoice.contact')} /> : t('lineage.unknown')}</Row>
+              <Row label={t('lineage.invoice.email')}>{partner.email ? <Masked t={t} kind="email" value={partner.email} name={t('lineage.invoice.email')} /> : t('lineage.unknown')}</Row>
             </>
           )}
-          {see.bank && partner && <Row label={t('lineage.invoice.iban')}>{partner.iban || t('lineage.unknown')}</Row>}
+          {see.bank && partner && <Row label={t('lineage.invoice.iban')}>{partner.iban ? <Masked t={t} kind="iban" value={partner.iban} name={t('lineage.invoice.iban')} /> : t('lineage.unknown')}</Row>}
           <Row label={t('lineage.invoice.gross')}>
             <Money value={gross} label={t('lineage.invoice.gross.label', { id: invoice.id })} onOpen={onPostings} />
           </Row>

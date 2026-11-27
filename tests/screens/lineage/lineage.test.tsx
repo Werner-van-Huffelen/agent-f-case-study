@@ -181,6 +181,10 @@ describe('the lineage of an invoice', () => {
 
     await open({ kind: 'invoice', id: invoice.id }, 'finance_lead');
     let panel = screen.getByRole('dialog');
+    // Masked until asked for (F12).
+    expect(within(panel).queryByText(partner.iban)).toBeNull();
+    expect(within(panel).queryByText(partner.email)).toBeNull();
+    for (const toggle of within(panel).getAllByRole('button', { name: /^Show / })) fireEvent.click(toggle);
     expect(within(panel).getByText(partner.iban)).toBeTruthy();
     expect(within(panel).getByText(partner.email)).toBeTruthy();
     expect(within(panel).getAllByText(new RegExp(tx.counterparty_name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).length).toBeGreaterThan(0);
@@ -344,6 +348,8 @@ describe('the lineage of a bank transaction', () => {
     const books = await loadBooksOnce();
     const tx = books.bankTransactions.find((t) => t.counterparty_iban && t.counterparty_name)!;
     await open({ kind: 'transaction', id: tx.id }, 'finance_lead');
+    expect(within(screen.getByRole('dialog')).queryByText(tx.counterparty_iban)).toBeNull();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Show / }));
     expect(within(screen.getByRole('dialog')).getByText(tx.counterparty_iban)).toBeTruthy();
     expect(within(screen.getByRole('dialog')).getByText(tx.counterparty_name)).toBeTruthy();
     for (const role of ['tax_advisor', 'owner']) {

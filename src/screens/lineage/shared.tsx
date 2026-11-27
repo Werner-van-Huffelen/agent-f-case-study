@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Amount } from '../../components';
-import type { CentsAmount } from '../../domain';
+import { Amount, MaskedValue } from '../../components';
+import { maskDetail } from '../../domain';
+import type { CentsAmount, MaskKind } from '../../domain';
 import { useProfile } from '../../profile';
 import { useNavigator, usePermissions } from '../../app';
 import type { LineageTarget } from '../../app';
@@ -97,4 +98,9 @@ export function describeLoad(
     kind: t(`lineage.invoice.load.${source.loadKind}`),
     date: formatDate(source.loadFinishedAt, locale, true) ?? t('lineage.unknown'),
   });
+}
+
+/** A bank or contact detail, hidden until the person asks (F12). */
+export function Masked({ t, kind, value, name }: { t: (key: string) => string; kind: MaskKind; value: string; name: string }) {
+  return <MaskedValue value={value} masked={maskDetail(kind, value)} showLabel={t('lineage.mask.show')} hideLabel={t('lineage.mask.hide')} name={name} />;
 }

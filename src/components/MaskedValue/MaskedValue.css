@@ -1,0 +1,3 @@
+.ds-masked { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; overflow-wrap: anywhere; }
+.ds-masked__toggle { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; line-height: 18px; color: var(--ds-neutral-950); text-decoration: underline; cursor: pointer; }
+.ds-masked__toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary); border-radius: 4px; }
