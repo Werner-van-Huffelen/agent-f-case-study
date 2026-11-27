@@ -454,7 +454,10 @@ function reply(ctx: AgentContext, draft: Draft, intent: 'whyFirst' | 'whySuggest
       put(textOf('t', say('guide.suggest.none'), 'body'));
     } else {
       put(textOf('t', say(suggestion.key, suggestion.params as Record<string, string | number>), 'body'));
-      put({ id: 'list', component: 'EvidenceList', rows: [{ label: say('review.why.source'), text: say(suggestion.source.key, suggestion.source.params as Record<string, string | number>) }, ...evidenceRows(ctx, suggestion)] });
+      // The source sentence already starts with its own label ("Source: …"), so it is a line of its own, not a labelled row.
+      put(textOf('source', say(suggestion.source.key, suggestion.source.params as Record<string, string | number>), 'muted'));
+      const evidence = evidenceRows(ctx, suggestion);
+      if (evidence.length > 0) put({ id: 'list', component: 'EvidenceList', rows: evidence });
     }
   } else if (intent === 'changes') {
     const suggestion = suggestionFor(ctx, unit);

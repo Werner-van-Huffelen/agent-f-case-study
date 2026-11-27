@@ -76,7 +76,7 @@ export function Effect({ effect, headingLevel = 2, titleKey = 'decisions.effect.
         </ul>
       )}
 
-      {effect.status === 'derived' && effect.noChange && <p className="ds-decisions__text">{t('decisions.effect.noChange')}</p>}
+      {effect.status === 'derived' && effect.noChange && effect.summaries.length === 0 && <p className="ds-decisions__text">{t('decisions.effect.noChange')}</p>}
 
       {effect.amount && amountTarget && (
         <p className="ds-decisions__text ds-decisions__inline">

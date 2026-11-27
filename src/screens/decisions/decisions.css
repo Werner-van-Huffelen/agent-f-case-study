@@ -4,7 +4,6 @@
   flex-direction: column;
   gap: 24px;
   width: 100%;
-  max-width: 880px;
   font-family: var(--ds-font-sans);
   color: var(--ds-neutral-950);
 }

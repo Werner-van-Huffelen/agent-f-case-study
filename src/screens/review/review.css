@@ -1,10 +1,9 @@
-/* The review as one conversation (Q15): a thread in the content card, about 720px wide, and a composer under it. */
+/* The review as one conversation (Q15): a thread that fills the content card (decision 119), and a composer under it. */
 .ds-review {
   display: flex;
   flex-direction: column;
   gap: 24px;
   width: 100%;
-  max-width: 720px;
   min-width: 0;
   box-sizing: border-box;
   font-family: var(--ds-font-sans);
@@ -57,6 +56,7 @@
 
 /* The composer stays at the bottom of the card while the thread scrolls. */
 .ds-review__composer, .ds-review__composer .ds-askbox, .ds-review__composer .ds-askbox__field { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.ds-review__composer .ds-askbox { display: flex; width: 100%; }
 .ds-review__composer { position: sticky; bottom: 0; z-index: 1; padding: 12px 0 4px; background-color: var(--ds-content); }
 
 @media (max-width: 640px) {

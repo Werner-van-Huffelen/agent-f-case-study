@@ -64,6 +64,10 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  /* Werner, 27 Nov (decision 119): the content area fills the width up to 1920px and stays centred beyond it. */
+  width: 100%;
+  max-width: 1920px;
+  margin-inline: auto;
 }
 
 .ds-shell__main {
@@ -76,6 +80,8 @@
   /* Generous padding: the page header and the content share the same left edge. */
   padding: 24px 32px 32px;
 }
+/* Every page fills the card: no screen sets its own narrower column (decision 119). */
+.ds-shell__main > * { width: 100%; box-sizing: border-box; }
 
 /* Room for the chat overlay, so it never covers the last rows of a table: its bar when it is hidden, its whole height when it is open. */
 .ds-shell__main--overlay { padding-bottom: calc(var(--ds-shell-overlay-bar-height) + 32px); }

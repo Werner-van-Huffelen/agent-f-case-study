@@ -152,3 +152,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Verifier (Haiku) in the browser: every screen with the keyboard, under reduced motion, in each role.
   - Export the wave's transcripts to `docs/agents/transcripts/`.
   - Then Werner's review: copy, patterns, every screen.
+
+## Loose ends from the wave 3 walkthrough
+- [ ] Q19 · Small clean-ups: review nits 10, 12, 14; the flaky accounts and partners tests (time out under parallel load); the review briefing keeps its first count ("168") while the header shows the live one ("166"), which reads as a mismatch.
+
