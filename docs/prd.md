@@ -169,7 +169,7 @@ The guide (F9) leads it; every step is also a screen the customer can use withou
 | Step | What happens | Specified in |
 |---|---|---|
 | 0. Welcome | "Welcome, Nordlicht Werkzeuge." Who are you? | F1, below |
-| 1. Watch your books arrive | The replay of the four loads, the failed one included | F1, below |
+| 1. Your books are in | The replay of the four loads, the failed one included, then an overview of what came over | F1, below |
 | 2. Understand what happened | What arrived and how sure the system is, then a quick check of the company's details, people and language | F1, below |
 | 3. Decide what only you can decide | The 11 groups in order, tax first. Answer, or leave one for later. | F4, F9 |
 | 4. Show where a number came from | The customer opens one figure, the open receivables, and follows it down to a row of the old export. Once done, they know every number works this way. | F7 |
@@ -179,11 +179,12 @@ The guide (F9) leads it; every step is also a screen the customer can use withou
 - No real authentication. "Welcome, Nordlicht Werkzeuge", then a choice of role from `summary.users`, each with one line on what it can see.
 - The choice is remembered; a reload goes straight back to where the person was. "Switch role" sits in the account menu.
 
-**Step 1. Watch your books arrive** (the loading state)
+**Step 1. Your books are in** (the loading state, then the import overview)
 - A replay of the migration driven only by `summary.loads` and `summary.counts`. Nothing is invented for the animation.
 - Steps: export received (1,877 rows, 72 duplicates, 1,770 invoices, 161 partners) → October update (17 corrected) → bank statement **stopped after 811 rows, nothing booked** → retried (1,329 of 1,362 matched) → checks (€24,929,183.08 on both sides).
 - The failed load stays visible in the error colour after the retry.
-- Ends on "Your books have arrived. 168 questions in 11 groups need you, start with VAT."
+- After the replay, an **import overview**, every figure from the data and each opening its lineage or list: records by kind (sales invoices, credit notes, supplier invoices, customers, suppliers, bank transactions with the matched count, accounts); what happened on the way (rows read, duplicates removed, invoices corrected by a later export, rows rejected, the failed load and its retry); open topics by urgency (Do now, Next, Can wait) and "found while checking".
+- The one coral button starts on the Do now questions. The tax advisor sees the full counts and file names; the managing director doesn't come to this step.
 - About 8–10 s. Skip button. `prefers-reduced-motion` shows the end state at once. It plays once; a "replay" link stays on the timeline.
 - A load with `status: "running"` shows as in progress; a slow API call shows a skeleton.
 

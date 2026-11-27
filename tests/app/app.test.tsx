@@ -71,7 +71,7 @@ describe('the welcome (step 0)', () => {
     const storage = fakeStorage();
     await renderApp({ storage });
     fireEvent.click(await button(/^Finance lead/));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Watch your books arrive' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your books are in' })).toBeTruthy();
     expect(window.location.hash).toBe('#/arrival');
     await waitFor(() => expect(savedOf(storage)).toMatchObject({ role: 'finance_lead', completed: [0] }));
   });
@@ -228,20 +228,16 @@ describe('the shell', () => {
     fireEvent.click(await button(/^Finance lead/));
 
     // 1 the arrival plays the engine's steps; Skip shows the outcome, and Continue carries on
-    expect(await screen.findByRole('heading', { level: 1, name: 'Watch your books arrive' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your books are in' })).toBeTruthy();
     expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull(); // not until the steps have been shown
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
-    fireEvent.click(await button('Continue'));
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull(); // the way on is the start button
+    fireEvent.click(await button(/^Start with the \d+ that need you$/));
     expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
 
-    // 2 the home: what happened, and the way on to the questions
-    expect(await screen.findByRole('heading', { level: 1, name: 'Your books' })).toBeTruthy();
-    expect(await screen.findByText('1 of 5 done')).toBeTruthy();
-    fireEvent.click(await button('Start on the questions'));
-
     // 3 the questions: a finance lead with open questions sees the inbox, and the step is reached, not done
-    expect(await screen.findByRole('heading', { level: 1, name: 'To review' })).toBeTruthy();
+    await waitFor(() => expect(window.location.hash).toMatch(/^#\/decisions/));
     await waitFor(() => expect(savedOf(storage).completed).toEqual([0, 1, 2]));
     expect(await screen.findByText('2 of 5 done')).toBeTruthy();
     first.unmount();
@@ -338,20 +334,20 @@ describe('resuming', () => {
     const first = await renderApp({ storage });
     fireEvent.click(await button(/^Finance lead/));
     fireEvent.click(await button('Skip'));
-    fireEvent.click(await button('Continue')); // arrival done
-    await screen.findByText('1 of 5 done');
+    fireEvent.click(await button(/^Start with the \d+ that need you$/)); // arrival done
+    await screen.findByText('2 of 5 done');
     first.unmount();
 
     await renderApp({ storage }); // the address still says #/home
-    expect(await screen.findByText('1 of 5 done')).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 1, name: 'Your books' })).toBeTruthy();
+    expect(await screen.findByText('2 of 5 done')).toBeTruthy();
+    expect(window.location.hash).toMatch(/^#\/decisions/);
     expect(screen.getByRole('complementary', { name: 'Guide' })).toBeTruthy();
   });
 
   it('ignores an address that names no screen', async () => {
     goTo('#/nowhere');
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0] }) });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Watch your books arrive' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Your books are in' })).toBeTruthy();
     expect(window.location.hash).toBe('#/arrival');
   });
 
@@ -492,7 +488,7 @@ describe('the customer', () => {
     const storage = fakeStorage();
     const first = await renderApp({ storage });
     fireEvent.click(await button(/^Finance lead/));
-    await screen.findByRole('heading', { level: 1, name: 'Watch your books arrive' });
+    await screen.findByRole('heading', { level: 1, name: 'Your books are in' });
     first.unmount();
     goTo('');
     await renderApp({ storage, search: '?customer=example-saas' });
