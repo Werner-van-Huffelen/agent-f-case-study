@@ -4,14 +4,10 @@
   flex-direction: column;
   gap: 40px;
   max-width: 720px;
-  padding: 32px;
   font-family: var(--ds-font-sans);
   color: var(--ds-neutral-950);
 }
 
-.ds-handover__header { display: flex; flex-direction: column; gap: 8px; }
-.ds-handover__title { font-size: 24px; line-height: 32px; font-weight: 600; }
-.ds-handover__lead { font-size: 16px; line-height: 24px; }
 
 .ds-handover__section { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .ds-handover__heading { font-size: 18px; line-height: 28px; font-weight: 600; }

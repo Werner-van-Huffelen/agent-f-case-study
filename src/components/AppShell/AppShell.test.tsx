@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
 import { AppShell } from './AppShell';
 
 afterEach(cleanup);
@@ -8,15 +8,14 @@ afterEach(cleanup);
 const base = {
   sidebar: <a href="#x">Home</a>,
   sidebarLabel: 'Main',
-  headerLabel: 'Page bar',
   skipLabel: 'Skip to the content',
 };
 
 describe('AppShell', () => {
-  it('has the four landmarks and the content inside main', () => {
+  it('has the sidebar, main and the panel as landmarks, and no top bar', () => {
     render(<AppShell {...base} panel={<p>Guide</p>} panelLabel="Guide panel"><p>Content</p></AppShell>);
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();
-    expect(screen.getByRole('banner')).toBeTruthy();
+    expect(screen.queryByRole('banner')).toBeNull();
     expect(screen.getByRole('main').textContent).toContain('Content');
     expect(screen.getByRole('complementary', { name: 'Guide panel' }).textContent).toContain('Guide');
   });
@@ -33,24 +32,16 @@ describe('AppShell', () => {
     expect(document.querySelector('.ds-shell')!.firstElementChild).toBe(skip);
   });
 
-  it('opens the search from the hint, with the shortcut shown', () => {
-    const onOpen = vi.fn();
-    render(<AppShell {...base} search={{ label: 'Search', shortcut: '⌘K', onOpen }}><p>c</p></AppShell>);
-    expect(screen.getByText('⌘K')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Search/ }));
-    expect(onOpen).toHaveBeenCalledOnce();
+  it('puts the content in one card on the white token, and the sidebar straight on the canvas', () => {
+    const { container } = render(<AppShell {...base}><p>Content</p></AppShell>);
+    expect(screen.getByRole('main').className).toContain('ds-shell__main');
+    expect(container.querySelector('.ds-shell__sidebar')!.className).not.toContain('card');
   });
 
-  it('renders breadcrumb, actions and avatar slots in the top bar', () => {
-    render(
-      <AppShell {...base} breadcrumb={<span>Crumb</span>} actions={<button>Act</button>} avatar={<span>AV</span>}>
-        <p>c</p>
-      </AppShell>,
-    );
-    const header = screen.getByRole('banner');
-    expect(header.textContent).toContain('Crumb');
-    expect(header.textContent).toContain('Act');
-    expect(header.textContent).toContain('AV');
+  it('keeps each page header inside main, so the page brings its own', () => {
+    render(<AppShell {...base}><div><h1>Page</h1></div></AppShell>);
+    expect(screen.getByRole('main').querySelector('h1')!.textContent).toBe('Page');
+    expect(screen.queryByRole('banner')).toBeNull();
   });
 });
 

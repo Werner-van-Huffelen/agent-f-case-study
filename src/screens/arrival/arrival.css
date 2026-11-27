@@ -9,8 +9,6 @@
   color: var(--ds-neutral-950);
 }
 
-.ds-arrival__title { font-size: 24px; line-height: 32px; font-weight: 600; }
-.ds-arrival__lead { font-size: 16px; line-height: 24px; }
 
 .ds-arrival__card {
   display: flex;

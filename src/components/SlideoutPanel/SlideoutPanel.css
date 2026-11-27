@@ -9,7 +9,7 @@
   flex-direction: column;
   width: 420px;
   max-width: 100%;
-  background-color: var(--ds-white);
+  background-color: var(--ds-content);
   border-left: 1px solid var(--ds-neutral-200);
   box-shadow: 0 8px 24px var(--ds-c-060500-a100);
   font-family: var(--ds-font-sans);

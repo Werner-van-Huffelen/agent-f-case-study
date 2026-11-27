@@ -3,8 +3,8 @@
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 16px 20px;
+  gap: 2px;
+  padding: 20px;
   border: 1px solid var(--ds-neutral-200);
   border-radius: 12px;
   background-color: var(--ds-surface);
@@ -23,9 +23,24 @@ button.ds-figure { cursor: pointer; }
 
 .ds-figure--provisional { border-style: dashed; }
 
-.ds-figure__head { display: inline-flex; align-items: center; gap: 8px; color: var(--ds-c-61615b); }
-.ds-figure__icon { display: inline-flex; }
-.ds-figure__label { font-size: 14px; line-height: 20px; font-weight: 500; }
+.ds-figure__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 8px;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 10px;
+  background-color: var(--ds-content);
+  color: var(--ds-c-61615b);
+}
+.ds-figure__row { display: inline-flex; align-items: baseline; gap: 8px; }
+.ds-figure__label { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+.ds-figure__change { font-size: 14px; line-height: 20px; font-weight: 500; }
+.ds-figure__change--positive { color: var(--ds-c-067647); }
+.ds-figure__change--negative { color: var(--ds-c-b42318); }
+.ds-figure__change--neutral { color: var(--ds-c-61615b); }
 
 .ds-figure__value {
   font-size: 30px;

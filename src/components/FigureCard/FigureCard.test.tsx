@@ -31,6 +31,15 @@ describe('FigureCard', () => {
     expect(document.querySelector('.ds-figure--provisional')).toBeTruthy();
   });
 
+  it('puts the icon in a tile, the figure large with its change beside it, and the label under it', () => {
+    const { container } = render(<FigureCard label="Open invoices" icon={<svg />} count={839} change={{ label: '+72', tone: 'positive' }} />);
+    const card = container.querySelector('.ds-figure')!;
+    expect(Array.from(card.children).map((child) => child.className)).toEqual(['ds-figure__icon', 'ds-figure__row', 'ds-figure__label']);
+    const row = card.querySelector('.ds-figure__row')!;
+    expect(row.querySelector('.ds-figure__change--positive')!.textContent).toBe('+72');
+    expect(card.querySelector('.ds-figure__label')!.textContent).toBe('Open invoices');
+  });
+
   it('shows a plain count', () => {
     render(<FigureCard label="Questions for you" count={11} onOpen={() => {}} />);
     expect(screen.getByRole('button', { name: 'Questions for you, 11' })).toBeTruthy();

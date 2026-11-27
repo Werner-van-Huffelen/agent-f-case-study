@@ -4,7 +4,6 @@ import type { Books } from '../domain';
 import { ProfileProvider } from '../profile';
 import { AppDataProvider } from './AppData';
 import { AppStateProvider, useApp, usePermissions } from './AppState';
-import { BreadcrumbSlotProvider } from './Breadcrumb';
 import { DEFAULT_CUSTOMER } from './config';
 import { NavigationProvider, useNavigator } from './Navigation';
 import { SCREENS } from './screens';
@@ -29,11 +28,9 @@ export function App({ search, storage, load, now, defaultCustomer = DEFAULT_CUST
     <ProfileProvider search={search} defaultCustomer={defaultCustomer}>
       <AppStateProvider storage={storage} now={now}>
         <StartAt>
-          <BreadcrumbSlotProvider>
-            <AppDataProvider load={load}>
-              <Screens />
-            </AppDataProvider>
-          </BreadcrumbSlotProvider>
+          <AppDataProvider load={load}>
+            <Screens />
+          </AppDataProvider>
         </StartAt>
       </AppStateProvider>
     </ProfileProvider>

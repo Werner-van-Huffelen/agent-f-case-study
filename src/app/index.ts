@@ -5,7 +5,7 @@ export { useAppData, useOpenCounts } from './AppData';
 export type { AppData, OpenCounts } from './AppData';
 export { useNavigator } from './Navigation';
 export type { LineageTarget, Navigator, Panel } from './Navigation';
-export { useBreadcrumb } from './Breadcrumb';
+export { ScreenHeader } from './ScreenHeader';
 export { useProfile, useProfileNotice, useT } from '../profile';
 export { ViewPlaceholder } from './ViewPlaceholder';
 export { VIEWS, STEP_VIEWS, canOpenView, nextStep, resumeView, stepOfView, stepsFor, viewOfStep } from './views';

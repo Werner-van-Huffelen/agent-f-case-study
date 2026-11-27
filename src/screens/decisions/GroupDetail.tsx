@@ -4,8 +4,8 @@ import { Alert, Badge, Button, Disclosure, Icon, Modal, RadioGroup } from '../..
 import type { RadioGroupItem } from '../../components';
 import { useAppData } from '../../app/AppData';
 import { useApp, usePermissions } from '../../app/AppState';
-import { useBreadcrumb } from '../../app/Breadcrumb';
 import { useNavigator } from '../../app/Navigation';
+import { ScreenHeader } from '../../app/ScreenHeader';
 import { decisionEffect } from '../../domain';
 import type { DecisionGroup } from '../../domain';
 import { useT } from '../../profile';
@@ -29,7 +29,6 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
   const [apart, setApart] = useState<string | null>(null);
 
   const title = text.title(group);
-  useBreadcrumb([{ key: 'group', label: title }]);
 
   const decisions = state.decisions;
   const signedOff = state.signedOff !== null;
@@ -74,16 +73,13 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
   );
 
   return (
-    <div className="ds-decisions__detail">
-      <header className="ds-decisions__header">
-        <div className="ds-decisions__crumbs">
-          <Button hierarchy="link-gray" size="sm" iconLeading={<Icon name="arrow-left" size={16} />} onClick={() => go('decisions')}>
-            {t('decisions.detail.back')}
-          </Button>
-          <span className="ds-decisions__muted">{t('decisions.detail.position', { rank: group.rank, total: groups.length })}</span>
-        </div>
-        <h1 className="ds-decisions__title">{title}</h1>
-        <div className="ds-decisions__badges">
+    <>
+    <ScreenHeader
+      title={title}
+      subtitle={t('decisions.detail.position', { rank: group.rank, total: groups.length })}
+      back={{ label: t('decisions.detail.back'), onClick: () => go('decisions') }}
+      meta={
+        <>
           <Badge size="sm" color={LABEL_COLOR[group.label]}>
             {t(`urgency.label.${group.label}`)}
           </Badge>
@@ -92,7 +88,11 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
               {t('decisions.quick')}
             </Badge>
           )}
-        </div>
+        </>
+      }
+    />
+    <div className="ds-decisions ds-decisions__detail">
+      <header className="ds-decisions__header">
         <p className="ds-decisions__lead">{text.why(group)}</p>
         {blockers.length > 0 && editable && (
           <div className="ds-decisions__blockers">
@@ -154,6 +154,7 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
         </div>
       )}
     </div>
+    </>
   );
 }
 

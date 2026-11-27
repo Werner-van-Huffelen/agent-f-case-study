@@ -3,13 +3,10 @@
   display: flex;
   flex-direction: column;
   gap: 40px;
-  max-width: 1080px;
   font-family: var(--ds-font-sans);
   color: var(--ds-neutral-950);
 }
 
-.ds-home__header { display: flex; flex-direction: column; gap: 8px; }
-.ds-home__title { font-size: 24px; line-height: 32px; font-weight: 600; }
 
 /* The next step: the one thing to do, and the one button that does it. */
 .ds-home__next {
@@ -26,15 +23,15 @@
 
 .ds-home__figures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .ds-home__figure { display: flex; }
-.ds-home__figure > .ds-figure { width: 100%; padding: 16px; }
-.ds-home__figure .ds-figure__value { font-size: 22px; line-height: 30px; }
+.ds-home__figure > .ds-figure { width: 100%; }
+.ds-home__figure .ds-figure__value { font-size: 24px; line-height: 32px; }
 
 .ds-home__section { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .ds-home__heading { font-size: 18px; line-height: 28px; font-weight: 600; }

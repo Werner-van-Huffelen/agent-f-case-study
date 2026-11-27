@@ -47,10 +47,10 @@
   background: var(--ds-neutral-50);
   text-align: left;
   vertical-align: middle;
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: 500;
+  font-size: 13px;
   line-height: 18px;
-  color: var(--ds-c-999995);
+  color: var(--ds-c-61615b);
   white-space: nowrap;
   box-sizing: border-box;
   height: 44px;
@@ -138,7 +138,7 @@
 .ds-table__cell {
   vertical-align: middle;
   box-sizing: border-box;
-  height: 72px;
+  height: 64px;
 }
 
 .ds-table--md .ds-table__cell {
@@ -355,4 +355,40 @@
 
 .ds-pagination__number--ellipsis {
   cursor: default;
+}
+
+/* ==========================================================================
+   TABLE FOOTER: page size on the left, pages in the middle, the range on the right
+   ========================================================================== */
+.ds-table-footer {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  font-family: var(--ds-font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ds-c-61615b);
+}
+.ds-table-footer__size {
+  justify-self: start;
+  height: 36px;
+  padding: 0 28px 0 12px;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 8px;
+  background-color: var(--ds-content);
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ds-neutral-950);
+}
+.ds-table-footer__size:focus-visible,
+.ds-table-footer__pages .ds-pagination__number:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-content), 0 0 0 4px var(--ds-primary); }
+.ds-table-footer__pages { display: flex; align-items: center; gap: 2px; }
+.ds-table-footer__pages .ds-pagination__number { width: 36px; height: 36px; }
+.ds-table-footer__pages button.ds-pagination__number:disabled { opacity: 0.4; cursor: default; }
+.ds-table-footer__range { justify-self: end; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .ds-table-footer { grid-template-columns: 1fr; justify-items: start; }
+  .ds-table-footer__range { justify-self: start; }
 }

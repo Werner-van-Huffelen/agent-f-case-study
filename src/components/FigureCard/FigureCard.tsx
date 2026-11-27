@@ -6,6 +6,7 @@ import type { FigureCardProps } from './FigureCard.types';
 const FigureCard = ({
   label,
   icon,
+  change,
   context,
   onOpen,
   state = 'final',
@@ -26,7 +27,7 @@ const FigureCard = ({
       ? (stateLabel ?? '')
       : formatForName(cents as number, currency ?? '', locale ?? '')
     : String(count);
-  const name = [label, display, isProvisional ? stateLabel : null, context].filter(Boolean).join(', ');
+  const name = [label, display, change?.label, isProvisional ? stateLabel : null, context].filter(Boolean).join(', ');
 
   const figure = isMoney ? (
     <Amount
@@ -44,11 +45,12 @@ const FigureCard = ({
 
   const body = (
     <>
-      <span className="ds-figure__head">
-        {icon && <span className="ds-figure__icon" aria-hidden="true">{icon}</span>}
-        <span className="ds-figure__label">{label}</span>
+      {icon && <span className="ds-figure__icon" aria-hidden="true">{icon}</span>}
+      <span className="ds-figure__row">
+        <span className="ds-figure__value">{figure}</span>
+        {change && <span className={`ds-figure__change ds-figure__change--${change.tone ?? 'neutral'}`}>{change.label}</span>}
       </span>
-      <span className="ds-figure__value">{figure}</span>
+      <span className="ds-figure__label">{label}</span>
       {context && <span className="ds-figure__context">{context}</span>}
     </>
   );

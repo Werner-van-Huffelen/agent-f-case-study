@@ -1,4 +1,6 @@
-/* Calm: surfaces on the canvas, hairline borders, no shadows. Fills its container. */
+/* Calm: the sidebar sits straight on the sand canvas; the content is one white card with a hairline border
+   and rounded corners (Werner, 27 Nov; the white is --ds-content, for that card only). No shadows. Fills its
+   container. */
 .ds-shell {
   position: relative;
   display: flex;
@@ -39,83 +41,27 @@
   min-width: 0;
   display: flex;
   min-height: 0;
-  overflow-y: auto;
-  border: 1px solid var(--ds-neutral-200);
-  border-radius: 16px;
-  background-color: var(--ds-surface);
+  /* No border, no card: straight on the canvas. Visible, so the collapse chevron can sit on the edge. */
+  position: relative;
+  overflow: visible;
+  background: transparent;
 }
 
-.ds-shell__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--ds-neutral-200);
-  border-radius: 16px;
-  background-color: var(--ds-surface);
-  overflow: hidden;
-}
+.ds-shell__body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
-.ds-shell__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--ds-neutral-200);
-}
-
-.ds-shell__breadcrumb { min-width: 0; }
-
-.ds-shell__tools {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-.ds-shell__actions { display: flex; align-items: center; gap: 8px; }
-.ds-shell__avatar { display: inline-flex; }
-
-.ds-shell__search {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border: 1px solid var(--ds-neutral-200);
-  border-radius: 8px;
-  background-color: transparent;
-  color: var(--ds-c-61615b);
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 20px;
-  cursor: pointer;
-}
-
-.ds-shell__search:hover { background-color: var(--ds-neutral-50); color: var(--ds-primary); }
-
-.ds-shell__search:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-primary);
-}
-
-.ds-shell__search-shortcut {
-  padding: 0 6px;
-  border: 1px solid var(--ds-neutral-200);
-  border-radius: 4px;
-  font-family: inherit;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--ds-c-7f7f79);
-}
-
-.ds-shell__columns { flex: 1; min-height: 0; display: flex; }
+/* The content card and, beside or below it, the panel card: both white (--ds-content), with the same
+   hairline border and rounded corners. */
+.ds-shell__columns { flex: 1; min-height: 0; display: flex; gap: 12px; }
 
 .ds-shell__main {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: 16px;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 16px;
+  background-color: var(--ds-content);
+  /* Generous padding: the page header and the content share the same left edge. */
+  padding: 24px 32px 32px;
 }
 
 .ds-shell__main:focus-visible {
@@ -127,8 +73,9 @@
   flex-shrink: 0;
   width: 360px;
   overflow-y: auto;
-  border-left: 1px solid var(--ds-neutral-200);
-  background-color: var(--ds-surface);
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 16px;
+  background-color: var(--ds-content); /* white like the content card (Werner, 27 Nov), in every placement */
 }
 
 /* Panel placements, per view (Werner, 26 Nov). */
@@ -136,8 +83,6 @@
 .ds-shell__panel--bottom {
   width: auto;
   max-height: 40%;
-  border-left: none;
-  border-top: 1px solid var(--ds-neutral-200);
   padding: 12px 24px 16px;
 }
 
@@ -150,8 +95,6 @@
   transform: translateX(-50%);
   width: min(640px, calc(100% - 48px));
   max-height: 60%;
-  border: 1px solid var(--ds-neutral-200);
-  border-radius: 16px;
   padding: 12px;
   box-shadow: 0 8px 24px var(--ds-c-0a0d12-a080);
 }
@@ -162,15 +105,16 @@
   width: 100%;
   height: auto;
   align-self: stretch; /* full column height, so the sidebar's footer sits at the bottom */
-  position: static;
+  position: relative;
   border-right: none;
   background: transparent;
+  overflow: visible;
 }
 
 /* A compact sidebar inside the shell: smaller type and spacing, so labels such as
    "Found while checking" fit in a quarter of the width; on narrow screens a label wraps rather than
    being cut off (Werner, 26 Nov). */
-.ds-shell__sidebar .ds-sidebar__header { padding: 16px 12px 0; gap: 8px; }
+.ds-shell__sidebar .ds-sidebar__header { padding: 12px 12px 0; gap: 8px; }
 .ds-shell__sidebar .ds-sidebar__nav { padding-left: 6px; padding-right: 6px; }
 .ds-shell__sidebar .ds-nav-item__content { padding: 6px; gap: 6px; background: transparent; }
 .ds-shell__sidebar .ds-nav-item__text-and-icon { gap: 8px; min-width: 0; }
@@ -204,8 +148,15 @@
 /* Collapsed sidebar (Q6): an icon-only rail. The width eases between the two states; under reduced
    motion it changes at once. Tooltips and the role menu reach past the rail, so it doesn't clip. */
 .ds-shell__sidebar { transition: width 200ms ease; }
+/* While the rail widens, its labels would wrap into the narrow width and spill over the content card.
+   The expanded content fades in once the width has settled instead. */
+.ds-shell__sidebar:not(.ds-shell__sidebar--collapsed) :is(.ds-sidebar__nav, .ds-sidebar__footer, .ds-sidebar__logo) {
+  animation: ds-shell-sidebar-in 120ms ease 180ms both;
+}
+@keyframes ds-shell-sidebar-in { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
 @media (prefers-reduced-motion: reduce) {
   .ds-shell__sidebar { transition: none; }
+  .ds-shell__sidebar:not(.ds-shell__sidebar--collapsed) :is(.ds-sidebar__nav, .ds-sidebar__footer, .ds-sidebar__logo) { animation: none; }
 }
 .ds-shell__sidebar--collapsed {
   width: 64px;
@@ -222,3 +173,23 @@
   flex-wrap: nowrap;
   justify-content: center;
 }
+
+/* The collapse control sits on the sidebar's edge, half over the card, like the reference's "<" (Q8). The
+   tooltip wrapper is what gets positioned; the button inside is a small round chevron. */
+.ds-shell__sidebar .ds-sidebar__top > .ds-tooltip {
+  position: absolute;
+  top: 20px;
+  right: -18px;
+  z-index: 5;
+}
+.ds-shell__sidebar .ds-sidebar__collapse {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 9999px;
+  background-color: var(--ds-content);
+  color: var(--ds-c-61615b);
+}
+.ds-shell__sidebar .ds-sidebar__collapse:hover { background-color: var(--ds-canvas); border-color: var(--ds-neutral-300); }
+.ds-shell__sidebar .ds-sidebar__collapse:focus-visible { box-shadow: 0 0 0 2px var(--ds-content), 0 0 0 4px var(--ds-primary); }
+.ds-shell__sidebar--collapsed .ds-sidebar__top { flex-direction: row; }

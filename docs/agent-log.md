@@ -179,3 +179,10 @@ Template for each run:
 **What I changed after review:**
 **Transcript:** link.
 -->
+
+## Run 29 · Q8 + Q11 page layout after references 1 and 2 · Sonnet · high · 27 Nov
+
+**Did:** removed the top bar and breadcrumb; sidebar without border on the canvas; content as a white card (`--ds-content`) with a hairline border; a shared `PageHeader` on every screen (title, muted line, search, Ask your guide, the page action), back links on group pages; figure cards with icon tiles; quieter tables with a `TableFooter`. Werner's two mid-run changes landed: the guide panel is a white card in every placement (#109), and the sidebar shows only the logo mark (#110).
+**Got wrong / left:** the sidebar labels wrapped and spilled over the content card while the rail widened (the agent flagged it). I fixed it: the expanded content fades in after the width settles. Segmented controls, filter/sort and the row menu from reference 2 weren't built; no screen needs them yet.
+**Caught by:** the agent's own report, then my check in the browser mid-animation.
+**Checks:** 577 unit tests, `npm run check` clean, 2 e2e journeys pass.

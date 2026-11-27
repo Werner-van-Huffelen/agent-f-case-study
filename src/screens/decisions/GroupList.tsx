@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Alert, Button, EmptyState, StepList } from '../../components';
 import type { StepListGroup } from '../../components';
 import { useAppData, useOpenCounts } from '../../app/AppData';
+import { ScreenHeader } from '../../app/ScreenHeader';
 import { useApp, usePermissions } from '../../app/AppState';
 import { useNavigator } from '../../app/Navigation';
 import { nextStep, viewOfStep } from '../../app/views';
@@ -67,12 +68,12 @@ export function GroupList() {
 
   if (groups.length === 0) {
     return (
-      <section className="ds-decisions" aria-labelledby="ds-decisions-title">
-        <h1 id="ds-decisions-title" className="ds-decisions__title">
-          {t(canDecide ? 'shell.nav.review' : 'shell.nav.record')}
-        </h1>
-        <EmptyState title={t('decisions.empty.title')} description={t('decisions.empty.description')} />
-      </section>
+      <>
+        <ScreenHeader title={t(canDecide ? 'shell.nav.review' : 'shell.nav.record')} titleId="ds-decisions-title" />
+        <section className="ds-decisions" aria-labelledby="ds-decisions-title">
+          <EmptyState title={t('decisions.empty.title')} description={t('decisions.empty.description')} />
+        </section>
+      </>
     );
   }
 
@@ -84,19 +85,26 @@ export function GroupList() {
   const defaultOpenKey = canDecide ? (sections.find((s) => s.key !== 'done')?.key ?? sections[0]?.key) : sections[0]?.key;
 
   return (
+    <>
+    <ScreenHeader
+      title={t(canDecide ? 'shell.nav.review' : 'shell.nav.record')}
+      titleId="ds-decisions-title"
+      subtitle={
+        canDecide
+          ? allDone
+            ? t('decisions.list.leadDone')
+            : t('decisions.list.lead', { open: counts.total, groups: groups.filter((group) => progressOf(group, decisions).open.length > 0).length })
+          : t('decisions.record.lead')
+      }
+      actions={
+        canDecide && first ? (
+          <Button hierarchy="cta" size="sm" onClick={() => go('decisions', { groupId: first.id })}>
+            {t('decisions.start')}
+          </Button>
+        ) : undefined
+      }
+    />
     <section className="ds-decisions" aria-labelledby="ds-decisions-title">
-      <header className="ds-decisions__header">
-        <h1 id="ds-decisions-title" className="ds-decisions__title">
-          {t(canDecide ? 'shell.nav.review' : 'shell.nav.record')}
-        </h1>
-        <p className="ds-decisions__lead">
-          {canDecide
-            ? allDone
-              ? t('decisions.list.leadDone')
-              : t('decisions.list.lead', { open: counts.total, groups: groups.filter((group) => progressOf(group, decisions).open.length > 0).length })
-            : t('decisions.record.lead')}
-        </p>
-      </header>
 
       {state.signedOff && <Alert variant="info" title={t('decisions.signedOff')} />}
 
@@ -111,17 +119,10 @@ export function GroupList() {
         />
       )}
 
-      {canDecide && first && (
-        <div className="ds-decisions__actions">
-          <Button hierarchy="cta" onClick={() => go('decisions', { groupId: first.id })}>
-            {t('decisions.start')}
-          </Button>
-        </div>
-      )}
-
       <div className="ds-decisions__list">
         <StepList groups={sections} ariaLabel={t('decisions.list.label')} onSelect={(groupId) => go('decisions', { groupId })} defaultOpenKey={defaultOpenKey} />
       </div>
     </section>
+    </>
   );
 }

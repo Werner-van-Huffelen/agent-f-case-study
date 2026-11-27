@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { useEffect } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../../src/app/App';
-import { BreadcrumbSlotProvider, useBreadcrumb, useExtraBreadcrumbs } from '../../src/app/Breadcrumb';
 import { storageKey } from '../../src/app/state';
 import type { AppState } from '../../src/app/state';
 import { AppStateProvider, useApp } from '../../src/app/AppState';
@@ -84,17 +85,71 @@ describe('the welcome (step 0)', () => {
 });
 
 describe('the shell', () => {
-  it('has the sidebar with counts from the books, the progress card, the top bar, and the role at the bottom of the sidebar', async () => {
+  it('has the sidebar with counts from the books, the progress card, no top bar, and the role at the bottom of the sidebar', async () => {
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0] }) });
-    expect(await screen.findByRole('banner', { name: 'Page bar' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole('banner')).toBeNull(); // no top bar: each screen has its own header
     expect(screen.getByRole('complementary', { name: 'Sidebar navigation' })).toBeTruthy(); // the sidebar's own landmark
     expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull(); // the guide opens after the arrival
     expect(screen.getByText('Getting started')).toBeTruthy();
     expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('0 of 5 done')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^To review/ }).textContent).toMatch(/2 do now/);
-    expect(screen.getByText('⌘K')).toBeTruthy();
     expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('Finance lead')).toBeTruthy();
-    expect(screen.getByRole('navigation', { name: 'You are here' }).textContent).not.toContain('Nordlicht Werkzeuge GmbH'); // the company is in the sidebar, not the breadcrumb
+    expect(screen.queryByRole('navigation', { name: 'You are here' })).toBeNull(); // no breadcrumb
+  });
+
+  it('puts the sidebar straight on the canvas and the content in one white card', async () => {
+    await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
+    await screen.findByRole('heading', { level: 1 });
+    const css = readFileSync(resolve(__dirname, '../../src/components/AppShell/AppShell.css'), 'utf8');
+    const rule = (selector: string) => css.match(new RegExp(`\\n${selector.replace('.', '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';
+    expect(rule('.ds-shell__sidebar')).not.toMatch(/border:/);
+    for (const selector of ['.ds-shell__main', '.ds-shell__panel']) {
+      expect(rule(selector), selector).toMatch(/background-color: var\(--ds-content\)/);
+      expect(rule(selector), selector).toMatch(/border: 1px solid/);
+      expect(rule(selector), selector).toMatch(/border-radius: 16px/);
+    }
+    expect(readFileSync(resolve(__dirname, '../../src/styles/theme.css'), 'utf8')).toMatch(/--ds-content: #ffffff;/);
+  });
+
+  it('gives each screen its own header with title, one line, search and the guide, and opens the palette from the search', async () => {
+    goTo('#/home');
+    await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Your books' });
+    const header = heading.closest('.ds-page-header') as HTMLElement;
+    expect(header.textContent).toContain(copy('shell.subtitle.home'));
+    expect(within(header).getByText('⌘K')).toBeTruthy();
+    expect(within(header).getByRole('button', { name: 'Ask your guide' })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(within(header).getByRole('button', { name: /Search/ }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+
+  it.each([
+    ['#/home', 'Your books'],
+    ['#/decisions', 'To review'],
+    ['#/books', 'Invoices'],
+    ['#/handover', 'Hand it over'],
+  ])('renders its own header with title, one line, search and the guide on %s', async (hash, title) => {
+    goTo(hash);
+    await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2, 3, 4] }) });
+    const heading = await screen.findByRole('heading', { level: 1, name: title });
+    const header = heading.closest('.ds-page-header') as HTMLElement;
+    expect(screen.getByRole('main').contains(header)).toBe(true);
+    expect(header.querySelector('.ds-page-header__subtitle')!.textContent!.length).toBeGreaterThan(0);
+    expect(within(header).getByRole('button', { name: /Search/ })).toBeTruthy();
+    expect(within(header).getByRole('button', { name: 'Ask your guide' })).toBeTruthy();
+  });
+
+  it('shows a back link, not a breadcrumb, on a level below the list', async () => {
+    const books = await loadBooksOnce();
+    const first = groupDecisions(books, profileRules())[0];
+    goTo(groupHash(first.id));
+    await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('navigation', { name: 'You are here' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: copy('decisions.detail.back') }));
+    expect(window.location.hash).toBe('#/decisions');
   });
 
   it('gives the finance lead Home, To review, and the three sections with their items, and nothing for found-while-checking or hand-over', async () => {
@@ -478,39 +533,6 @@ describe('loading and failing (F14)', () => {
   });
 });
 
-describe('the breadcrumb slot', () => {
-  function Reader() {
-    return <p data-testid="trail">{useExtraBreadcrumbs().map((item) => item.label).join(' > ')}</p>;
-  }
-  function Adder({ label }: { label: string }) {
-    useBreadcrumb([{ key: 'one', label }]);
-    return null;
-  }
-
-  it('shows the steps a screen adds while it is mounted, and takes them away after', async () => {
-    const view = render(
-      <BreadcrumbSlotProvider>
-        <Reader />
-        <Adder label="Invoice 1" />
-      </BreadcrumbSlotProvider>,
-    );
-    await waitFor(() => expect(screen.getByTestId('trail').textContent).toBe('Invoice 1'));
-    view.rerender(
-      <BreadcrumbSlotProvider>
-        <Reader />
-        <Adder label="Invoice 2" />
-      </BreadcrumbSlotProvider>,
-    );
-    await waitFor(() => expect(screen.getByTestId('trail').textContent).toBe('Invoice 2'));
-    view.rerender(
-      <BreadcrumbSlotProvider>
-        <Reader />
-      </BreadcrumbSlotProvider>,
-    );
-    await waitFor(() => expect(screen.getByTestId('trail').textContent).toBe(''));
-  });
-});
-
 describe('the role switcher', () => {
   it('closes with Escape and sends a role that cannot see the view to where it picks up', async () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2, 3], step: 3 });
@@ -553,6 +575,19 @@ describe('the collapsible sidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Expand the menu' }));
     expect(isCollapsed()).toBe(false);
     expect(screen.getByText('Getting started')).toBeTruthy();
+  });
+
+  it('shows only the Agent F mark, with the company name beside it while expanded', async () => {
+    await renderApp({ storage: saved() });
+    await screen.findByRole('heading', { level: 1 });
+    const mark = () => sidebar().querySelector<HTMLImageElement>('img.ds-app__brand-mark')!;
+    expect(mark().alt).toBe('Agent F');
+    expect(mark().src).toContain('agent-f-mark');
+    expect(sidebar().querySelectorAll('img')).toHaveLength(1); // not the wordmark
+    expect(within(sidebar()).getByText('Nordlicht Werkzeuge GmbH')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse the menu' }));
+    expect(mark().alt).toBe('Agent F');
+    expect(within(sidebar()).queryByText('Nordlicht Werkzeuge GmbH')).toBeNull();
   });
 
   it('shows a tooltip with the label when an icon is focused, and navigates from the rail', async () => {

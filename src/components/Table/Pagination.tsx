@@ -8,7 +8,7 @@ export interface PaginationProps {
   className?: string;
 }
 
-function getPageNumbers(current: number, total: number): (number | '...')[] {
+export function getPageNumbers(current: number, total: number): (number | '...')[] {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
 
   const pages: (number | '...')[] = [1, 2, 3];

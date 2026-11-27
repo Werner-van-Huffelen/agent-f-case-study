@@ -27,8 +27,8 @@ export type { ToggleProps, ToggleSize, ToggleType } from './Toggle';
 export { HeaderNavigation, SidebarNavigation, NavItemBase, NavItemButton, NavDropdown, NavMenuButton, NavAccountCard, NavFeaturedCard } from './Navigation';
 export type { NavItem, HeaderNavigationProps, SidebarNavigationProps } from './Navigation';
 
-export { Table, Pagination } from './Table';
-export type { TableProps, TableColumn, TableRow, TableSortDirection, PaginationProps } from './Table';
+export { Table, Pagination, TableFooter } from './Table';
+export type { TableProps, TableColumn, TableRow, TableSortDirection, PaginationProps, TableFooterProps } from './Table';
 
 export { MetricItem, ChangeIndicator, ChartMini } from './Metric';
 export type { MetricItemProps, ChangeIndicatorProps, ChartMiniProps } from './Metric';
@@ -89,8 +89,11 @@ export type { RadioGroupProps, RadioGroupItem, RadioSize, RadioItemType } from '
 export { DatePicker, DatePickerModal } from './DatePicker';
 export type { DatePickerProps, DatePickerPresetRange, DatePickerType } from './DatePicker';
 
+export { PageHeader } from './PageHeader';
+export type { PageHeaderProps, PageHeaderSearch, PageHeaderGuide, PageHeaderBack } from './PageHeader';
+
 export { AppShell } from './AppShell';
-export type { AppShellProps, AppShellSearch } from './AppShell';
+export type { AppShellProps } from './AppShell';
 
 export { ProgressBar } from './ProgressBar';
 export type { ProgressBarProps } from './ProgressBar';

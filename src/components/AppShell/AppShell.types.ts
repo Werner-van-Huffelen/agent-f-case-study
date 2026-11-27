@@ -1,14 +1,5 @@
 import type { ReactNode } from 'react';
 
-export interface AppShellSearch {
-  /** Visible text of the search hint, e.g. "Search". */
-  label: string;
-  /** The shortcut shown beside it, e.g. "⌘K". */
-  shortcut?: string;
-  /** Opens the search (the command palette). */
-  onOpen: () => void;
-}
-
 export interface AppShellProps {
   /** The sidebar, normally a SidebarNavigation. Rendered inside the nav landmark. */
   sidebar: ReactNode;
@@ -24,22 +15,13 @@ export interface AppShellProps {
    * centred near the bottom). Default `side`.
    */
   panelPlacement?: 'side' | 'bottom' | 'floating';
-  /** Left side of the top bar, normally a Breadcrumb. */
-  breadcrumb?: ReactNode;
-  search?: AppShellSearch;
-  /** Right side of the top bar, before the avatar: buttons for the actions of this screen. */
-  actions?: ReactNode;
-  /** The avatar, last in the top bar. */
-  avatar?: ReactNode;
-  /** Accessible name of the top bar landmark. */
-  headerLabel: string;
   /** The right-hand panel (the guide or the lineage). Not rendered when absent. */
   panel?: ReactNode;
   /** Accessible name of the panel landmark. Required with panel. */
   panelLabel?: string;
   /** Text of the skip link, e.g. "Skip to the content". */
   skipLabel: string;
-  /** The content area. */
+  /** The content card. Each page starts with its own PageHeader; the shell has no top bar. */
   children: ReactNode;
   className?: string;
 }

@@ -5,6 +5,7 @@ import { useT, useProfile } from '../../profile';
 import { useAppData, useOpenCounts } from '../../app/AppData';
 import { useApp, usePermissions } from '../../app/AppState';
 import { useNavigator } from '../../app/Navigation';
+import { ScreenHeader } from '../../app/ScreenHeader';
 import { hasString } from '../../app/titles';
 import { titleParams } from '../decisions/model';
 import './handover.css';
@@ -105,11 +106,19 @@ export function HandoverScreen() {
   };
 
   return (
+    <>
+    <ScreenHeader
+      title={t('handover.title')}
+      subtitle={t('handover.lead')}
+      actions={
+        permissions.canSignOff && !signedOff ? (
+          <Button hierarchy="cta" size="sm" onClick={signOff}>
+            {t('handover.signoff.button')}
+          </Button>
+        ) : undefined
+      }
+    />
     <div className="ds-handover">
-      <header className="ds-handover__header">
-        <h1 className="ds-handover__title">{t('handover.title')}</h1>
-        <p className="ds-handover__lead">{t('handover.lead')}</p>
-      </header>
 
       {signedOff && (
         <Alert variant="success" title={t('handover.signoff.done.title')}>
@@ -164,14 +173,7 @@ export function HandoverScreen() {
       {!signedOff && (
         <section className="ds-handover__section" aria-label={t('handover.signoff.heading')}>
           {permissions.canSignOff ? (
-            <>
-              <div>
-                <Button hierarchy="cta" onClick={signOff}>
-                  {t('handover.signoff.button')}
-                </Button>
-              </div>
-              <p className="ds-handover__note">{t('handover.signoff.note')}</p>
-            </>
+            <p className="ds-handover__note">{t('handover.signoff.note')}</p>
           ) : (
             <Alert variant="info" title={t('handover.signoff.readonly.title', { role: signer ? nameOfRole(signer).toLocaleLowerCase(profile.locale) : '' })} />
           )}
@@ -210,5 +212,6 @@ export function HandoverScreen() {
         </div>
       </Disclosure>
     </div>
+    </>
   );
 }

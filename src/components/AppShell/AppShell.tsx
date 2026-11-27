@@ -1,19 +1,13 @@
 import { useId } from 'react';
-import { Icon } from '../Icons';
 import type { AppShellProps } from './AppShell.types';
 
-/** The product frame: sidebar, top bar, content and an optional right-hand panel. Fills its container. */
+/** The product frame: the sidebar on the canvas, and the content as one white card with an optional right-hand panel. No top bar: every page brings its own header. Fills its container. */
 const AppShell = ({
   sidebar,
   sidebarLabel,
   sidebarLandmark = true,
   sidebarCollapsed = false,
   panelPlacement = 'side',
-  breadcrumb,
-  search,
-  actions,
-  avatar,
-  headerLabel,
   panel,
   panelLabel,
   skipLabel,
@@ -36,20 +30,6 @@ const AppShell = ({
         <div className={sidebarClass}>{sidebar}</div>
       )}
       <div className="ds-shell__body">
-        <header className="ds-shell__header" aria-label={headerLabel}>
-          <div className="ds-shell__breadcrumb">{breadcrumb}</div>
-          <div className="ds-shell__tools">
-            {search && (
-              <button type="button" className="ds-shell__search" onClick={search.onOpen}>
-                <Icon name="search-lg" size={16} />
-                <span className="ds-shell__search-label">{search.label}</span>
-                {search.shortcut && <kbd className="ds-shell__search-shortcut">{search.shortcut}</kbd>}
-              </button>
-            )}
-            {actions && <div className="ds-shell__actions">{actions}</div>}
-            {avatar && <div className="ds-shell__avatar">{avatar}</div>}
-          </div>
-        </header>
         <div className={`ds-shell__columns ds-shell__columns--${panelPlacement}`}>
           <main id={mainId} className="ds-shell__main" tabIndex={-1}>
             {children}

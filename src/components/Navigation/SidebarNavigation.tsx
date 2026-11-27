@@ -68,7 +68,7 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
                   aria-keyshortcuts={collapseShortcut ? 'Meta+\\ Control+\\' : undefined}
                   onClick={() => onCollapsedChange(!collapsed)}
                 >
-                  <Icon name={collapsed ? 'chevron-right-double' : 'chevron-left-double'} size={16} />
+                  <Icon name={collapsed ? 'chevron-right' : 'chevron-left'} size={14} />
                 </button>
               </Tooltip>
             )}

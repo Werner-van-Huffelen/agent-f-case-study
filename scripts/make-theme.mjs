@@ -24,6 +24,9 @@ const PALETTE = {
   // halfway to the canvas. Every component that used --ds-white now gets this.
   '--ds-surface': '#f4f4eb',
   '--ds-white': 'var(--ds-surface)',
+  // The page card (Werner, 27 Nov): the content area is full white, on the sand canvas. Overrides the
+  // "no full white" rule above for that one card; panels and fields inside it keep --ds-surface.
+  '--ds-content': '#ffffff',
   '--ds-cream': '#efecca',
   '--ds-sand': '#ccc5a3',
   '--ds-tan': '#9d937c',

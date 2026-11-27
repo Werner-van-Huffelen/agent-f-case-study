@@ -4,8 +4,10 @@ import type { AmountState } from '../Amount';
 export interface FigureCardProps {
   /** What the figure is, e.g. "Open receivables". */
   label: string;
-  /** Icon in front of the label. Decorative. */
+  /** Icon in a small tile at the top of the card. Decorative. */
   icon?: ReactNode;
+  /** A change beside the figure, e.g. "+47"; its tone colours it, and the words say what it means. */
+  change?: { label: string; tone?: 'positive' | 'negative' | 'neutral' };
   /** One line of context under the figure, e.g. "From 214 invoices". */
   context?: string;
   /** Opens the figure's lineage. The whole card is then a button. */

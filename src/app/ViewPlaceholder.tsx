@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 import { Button, EmptyState } from '../components';
 import { usePermissions, useApp } from './AppState';
 import { useNavigator } from './Navigation';
+import { ScreenHeader } from './ScreenHeader';
 import { VIEW_TITLE_KEYS } from './titles';
+import { hasString } from './titles';
 import { nextStep, stepOfView, viewOfStep } from './views';
 import type { View } from './views';
-import { useT } from '../profile';
+import { useProfile, useT } from '../profile';
 
 /**
  * What a screen shows until its own is built: its title, "being built", and one button that completes
@@ -14,6 +16,7 @@ import { useT } from '../profile';
  */
 export function ViewPlaceholder({ view, children }: { view: View; children?: ReactNode }) {
   const t = useT();
+  const profile = useProfile();
   const { actions } = useApp();
   const { go } = useNavigator();
   const permissions = usePermissions();
@@ -27,10 +30,9 @@ export function ViewPlaceholder({ view, children }: { view: View; children?: Rea
   };
 
   return (
+    <>
+    <ScreenHeader title={title} titleId={`ds-app-title-${view}`} subtitle={hasString(profile, `shell.subtitle.${view}`) ? t(`shell.subtitle.${view}`) : undefined} />
     <section className="ds-app__placeholder" aria-labelledby={`ds-app-title-${view}`}>
-      <h1 id={`ds-app-title-${view}`} className="ds-app__title">
-        {title}
-      </h1>
       <EmptyState
         title={t('shell.placeholder.title')}
         description={t(step < 0 ? 'shell.placeholder.descriptionPlain' : 'shell.placeholder.description', { view: title })}
@@ -44,5 +46,6 @@ export function ViewPlaceholder({ view, children }: { view: View; children?: Rea
       />
       {children}
     </section>
+    </>
   );
 }

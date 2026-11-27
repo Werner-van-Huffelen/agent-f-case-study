@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useT } from '../../app';
+import { ScreenHeader, useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useT } from '../../app';
 import { toCents } from '../../data/money';
 import { Alert, Button, FigureCard, Icon } from '../../components';
 import type { LineageTotalId } from '../../domain';
@@ -83,13 +83,9 @@ function FullHome() {
   };
 
   return (
+    <>
+    <ScreenHeader title={t('sidebar.section.home')} titleId="ds-home-title" subtitle={t('shell.subtitle.home')} />
     <section className="ds-home" aria-labelledby="ds-home-title">
-      <header className="ds-home__header">
-        <h1 id="ds-home-title" className="ds-home__title">
-          {t('sidebar.section.home')}
-        </h1>
-      </header>
-
       <section className="ds-home__next" aria-labelledby="ds-home-next">
         <h2 id="ds-home-next" className="ds-home__heading">
           {next.title}
@@ -112,7 +108,7 @@ function FullHome() {
         <li className="ds-home__figure">
           <FigureCard
             label={t('home.figure.receivables')}
-            icon={<Icon name="coins-stacked-01" size={16} />}
+            icon={<Icon name="coins-stacked-01" size={20} />}
             cents={openItems.receivables}
             currency={currency}
             locale={locale}
@@ -134,7 +130,7 @@ function FullHome() {
         <li className="ds-home__figure">
           <FigureCard
             label={t('home.figure.payables')}
-            icon={<Icon name="bank-note-01" size={16} />}
+            icon={<Icon name="bank-note-01" size={20} />}
             cents={openItems.payables}
             currency={currency}
             locale={locale}
@@ -168,6 +164,7 @@ function FullHome() {
 
       <QuickCheck company={company} />
     </section>
+    </>
   );
 }
 
@@ -187,12 +184,9 @@ function Overview() {
   const needs = openCounts.total === 0 ? t('home.overview.needs.none') : openCounts.total === 1 ? t('home.overview.needs.one') : t('home.overview.needs.some', { count: openCounts.total });
 
   return (
+    <>
+    <ScreenHeader title={t('sidebar.section.home')} titleId="ds-home-title" subtitle={t('shell.subtitle.overview')} />
     <section className="ds-home" aria-labelledby="ds-home-title">
-      <header className="ds-home__header">
-        <h1 id="ds-home-title" className="ds-home__title">
-          {t('sidebar.section.home')}
-        </h1>
-      </header>
       <div className="ds-home__lines">
         <section aria-labelledby="ds-home-worked">
           <h2 id="ds-home-worked" className="ds-home__heading">
@@ -208,5 +202,6 @@ function Overview() {
         </section>
       </div>
     </section>
+    </>
   );
 }

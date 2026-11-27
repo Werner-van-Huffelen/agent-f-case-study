@@ -64,7 +64,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
     - The page itself follows the text budgets (title, badge, one line, the two answers; evidence behind "Show details").
   - Tests: typing a valid id stores it with the value; an invalid format is explained; the draft is editable and "Send" marks the question as waiting without any network request; masking by default; the domestic copy.
 
-- [ ] Q8 · No top bar: each page has its own header, as in Werner's reference (with Q6)
+- [x] Q8 · No top bar: each page has its own header, as in Werner's reference (with Q6)
   - Reference: `~/Documents/Case study/Inspiration/reference-page-header-layout.webp` (an "Account Map" screen). Take its layout, not its colours or content.
   - **Remove the shell's top bar.** The content area becomes one card on the canvas, like the sidebar.
   - **Page header inside the card:** on the left, the page title (the screen's job) with one muted line under it; on the right, search (the ⌘K command palette, as a search field), and the page's actions: "Ask your guide", and where a screen has one, its primary action. A thin divider under the header, then the content.
@@ -94,7 +94,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - **Outside lookups are designed, not run** (Werner, 27 Nov): for a VAT id the guide also offers "Look up on the company's website or in the EU VIES register", explained as needing a connected service and the customer's OK; it doesn't run in the prototype, because customer data mustn't leave the machine. The design rationale says so.
   - Tests: each suggestion comes with its evidence; a suggestion accepted in the guide is stored like any decision; nothing is fetched from the network.
 
-- [ ] Q11 · Shell and page style after Werner's second reference (do together with Q8)
+- [x] Q11 · Shell and page style after Werner's second reference (do together with Q8)
   - Reference: `~/Documents/Case study/Inspiration/reference-employee-table-layout.webp` (an "Employee" list screen). Take its structure and calm, not its brand or content.
   - **Sidebar:** no border and no card: it sits directly on the light sand canvas (`--ds-canvas`). Logo with the collapse icon beside it (Q6), nav with grouped sections and small indented children, the role switcher at the bottom (#79).
   - **Content area: a white card with a hairline border and rounded corners** (Werner, 27 Nov). This overrides #62 (no full white) for the content card only: the card is `#ffffff`; panels and fields inside it keep their tokens. Add a `--ds-content` token for it in the theme so it isn't a hard-coded colour.

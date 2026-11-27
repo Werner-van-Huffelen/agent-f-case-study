@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppShell, Breadcrumb, Button, CommandPalette, Icon, SidebarNavigation, useCommandPaletteShortcut } from '../components';
+import { AppShell, Button, CommandPalette, Icon, SidebarNavigation, useCommandPaletteShortcut } from '../components';
 import type { NavItem } from '../components';
 import { useT } from '../profile';
-import agentFLogo from './assets/agent-f-logo.png';
+import agentFLogoMark from './assets/agent-f-mark.png';
 import { useAppData, useOpenCounts } from './AppData';
 import { useApp, usePermissions } from './AppState';
-import { useExtraBreadcrumbs } from './Breadcrumb';
 import { useNavigator } from './Navigation';
 import { NotAvailable } from './NotAvailable';
 import { RoleSwitcher } from './RoleSwitcher';
+import { PageChromeProvider } from './ScreenHeader';
 import { ProfileNoticeAlert } from './ProfileNoticeAlert';
 import { SCREENS } from './screens';
 import { VIEW_TITLE_KEYS } from './titles';
@@ -45,7 +45,6 @@ export function Shell() {
   const permissions = usePermissions();
   const { view, groupId, panel, go, closePanel, toggleGuide } = useNavigator();
   const counts = useOpenCounts();
-  const extraCrumbs = useExtraBreadcrumbs();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [query, setQuery] = useState('');
   useCommandPaletteShortcut(() => setPaletteOpen((open) => !open));
@@ -131,18 +130,17 @@ export function Shell() {
   const done = steps.filter((step) => state.completed.includes(step)).length;
   const nextToDo = steps.find((step) => !state.completed.includes(step));
 
-  const breadcrumb = (
-    <Breadcrumb
-      ariaLabel={t('shell.breadcrumb.label')}
-      items={[
-        { key: 'view', label: viewTitle, onClick: () => go(view, { groupId }) },
-        ...extraCrumbs,
-      ]}
-    />
+  // What every page header shares: search that opens the palette, and the guide button.
+  const guideShown = panel?.type === 'guide';
+  const chrome = useMemo(
+    () => ({
+      search: { label: t('shell.search.label'), shortcut: t('shell.search.shortcut'), onOpen: () => setPaletteOpen(true) },
+      guide: { label: t(guideShown ? 'shell.guide.close' : 'shell.guide.open'), pressed: guideShown, onToggle: toggleGuide },
+    }),
+    [t, guideShown, toggleGuide],
   );
 
   const Screen = SCREENS[view];
-  const guideShown = panel?.type === 'guide';
   // Where the panel sits, per view (decision #75): the guide floats over the content on the home and the
   // welcome, and sits beside it everywhere else. The lineage always sits beside it.
   const panelPlacement = guideShown && FLOATING_GUIDE_VIEWS.includes(view) ? 'floating' : 'side';
@@ -156,16 +154,10 @@ export function Shell() {
         sidebar={
           <SidebarNavigation
             logo={
-              sidebarCollapsed ? (
-                <span className="ds-app__brand-mark">
-                  <img className="ds-app__brand-mark-image" src={agentFLogo} alt={t('shell.brand.logoAlt')} />
-                </span>
-              ) : (
-                <span className="ds-app__brand">
-                  <img className="ds-app__brand-logo" src={agentFLogo} alt={t('shell.brand.logoAlt')} />
-                  <span className="ds-app__brand-company">{company}</span>
-                </span>
-              )
+              <span className="ds-app__brand">
+                <img className="ds-app__brand-mark" src={agentFLogoMark} alt={t('shell.brand.logoAlt')} />
+                {!sidebarCollapsed && <span className="ds-app__brand-company">{company}</span>}
+              </span>
             }
             collapsed={sidebarCollapsed}
             onCollapsedChange={toggleSidebarNow}
@@ -197,20 +189,6 @@ export function Shell() {
             }
           />
         }
-        headerLabel={t('shell.header.label')}
-        breadcrumb={breadcrumb}
-        search={{ label: t('shell.search.label'), shortcut: t('shell.search.shortcut'), onOpen: () => setPaletteOpen(true) }}
-        actions={
-          <Button
-            hierarchy="secondary"
-            size="sm"
-            aria-pressed={guideShown}
-            iconLeading={<Icon name="message-question-circle" size={16} />}
-            onClick={toggleGuide}
-          >
-            {guideShown ? t('shell.guide.close') : t('shell.guide.open')}
-          </Button>
-        }
         skipLabel={t('shell.skip')}
         panelPlacement={panelPlacement}
         panelLabel={panel?.type === 'lineage' ? t('shell.panel.lineage') : t('shell.panel.guide')}
@@ -218,10 +196,12 @@ export function Shell() {
           panel?.type === 'lineage' ? <LineagePanel target={panel.target} onClose={closePanel} /> : panel?.type === 'guide' ? <GuidePanel onClose={closePanel} /> : undefined
         }
       >
-        <div className="ds-app__view">
-          <ProfileNoticeAlert />
-          {canOpenView(roleView, view) ? <Screen /> : <NotAvailable />}
-        </div>
+        <PageChromeProvider value={chrome}>
+          <div className="ds-app__view">
+            <ProfileNoticeAlert />
+            {canOpenView(roleView, view) ? <Screen /> : <NotAvailable />}
+          </div>
+        </PageChromeProvider>
       </AppShell>
       <CommandPalette
         open={paletteOpen}

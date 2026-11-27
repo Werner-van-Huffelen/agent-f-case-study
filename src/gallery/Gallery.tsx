@@ -4,6 +4,7 @@ import {
   AppShell,
   AskBox,
   FigureCard,
+  PageHeader,
   ProgressBar,
   StepList,
   Amount,
@@ -27,6 +28,7 @@ import {
   NavFeaturedCard,
   NavItemBase,
   Pagination,
+  TableFooter,
   PieChart,
   Select,
   Skeleton,
@@ -429,6 +431,7 @@ export function Gallery() {
               }}
             />
             <Pagination currentPage={page} totalPages={9} onPageChange={setPage} />
+            <TableFooter total={214} page={page} pageSize={10} pageSizeOptions={[10, 25, 50]} onPageChange={setPage} onPageSizeChange={() => {}} pageSizeLabel={(n) => `${n} records`} pageSizeAriaLabel="Records per page" rangeLabel={`${(page - 1) * 10 + 1}\u2013${Math.min(page * 10, 214)} of 214`} ariaLabel="Pages" previousLabel="Previous page" nextLabel="Next page" pageLabel={(n) => `Page ${n}`} />
           </div>
         </Section>
         <Section title="Badge">
@@ -726,7 +729,7 @@ export function Gallery() {
         </Section>
         <Section title="FigureCard">
           <Variant label="Money, opens lineage (a button)">
-            <FigureCard label="Open receivables" icon={<Icon name="coins-01" size={20} />} cents={123456789} currency="EUR" locale="en-GB" context="From 214 invoices" onOpen={() => {}} />
+            <FigureCard label="Open receivables" icon={<Icon name="coins-01" size={20} />} change={{ label: "+47", tone: "positive" }} cents={123456789} currency="EUR" locale="en-GB" context="From 214 invoices" onOpen={() => {}} />
           </Variant>
           <Variant label="Provisional">
             <FigureCard label="Open payables" icon={<Icon name="bank" size={20} />} cents={987650} currency="EUR" locale="en-GB" state="provisional" stateLabel="Depends on an open question" context="From 96 invoices" onOpen={() => {}} />
@@ -772,13 +775,9 @@ export function Gallery() {
             <AppShell
               sidebar={<div className="ds-gallery__shell-panel">{SIDEBAR_ITEMS.map((item) => <NavItemBase key={item.key} item={item} />)}</div>}
               sidebarLabel="Main"
-              headerLabel="Page bar"
               skipLabel="Skip to the content"
-              breadcrumb={<Breadcrumb ariaLabel="Path" items={[{ key: 'h', label: 'Home', onClick: () => {} }, { key: 'd', label: 'Decisions' }]} />}
-              search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }}
-              actions={<Button size="sm" hierarchy="secondary">Hand over</Button>}
-              avatar={<Avatar size="sm" initials="DP" />}
             >
+              <PageHeader title="Decisions" subtitle="One muted line says what this page is for." back={{ label: 'All groups', onClick: () => {} }} search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }} guide={{ label: 'Ask your guide', pressed: false, onToggle: () => {} }} actions={<Button size="sm" hierarchy="cta">Hand over</Button>} />
               <p>Content area: the full width, for a decision, a table or the hand-over</p>
             </AppShell>
           </div>
@@ -789,15 +788,11 @@ export function Gallery() {
               panelPlacement="side"
               sidebar={<div className="ds-gallery__shell-panel">{SIDEBAR_ITEMS.map((item) => <NavItemBase key={item.key} item={item} />)}</div>}
               sidebarLabel="Main"
-              headerLabel="Page bar"
               skipLabel="Skip to the content"
-              breadcrumb={<Breadcrumb ariaLabel="Path" items={[{ key: 'h', label: 'Home', onClick: () => {} }, { key: 'd', label: 'Decisions' }]} />}
-              search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }}
-              actions={<Button size="sm" hierarchy="secondary">Hand over</Button>}
-              avatar={<Avatar size="sm" initials="DP" />}
               panelLabel="The guide"
               panel={<div className="ds-gallery__shell-panel"><AskBox label="Ask the guide" sendLabel="Send" onSend={() => {}} /></div>}
             >
+              <PageHeader title="Decisions" subtitle="One muted line says what this page is for." search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }} guide={{ label: 'Ask your guide', pressed: false, onToggle: () => {} }} />
               <p>Content area</p>
             </AppShell>
           </div>
@@ -808,15 +803,11 @@ export function Gallery() {
               panelPlacement="bottom"
               sidebar={<div className="ds-gallery__shell-panel">{SIDEBAR_ITEMS.map((item) => <NavItemBase key={item.key} item={item} />)}</div>}
               sidebarLabel="Main"
-              headerLabel="Page bar"
               skipLabel="Skip to the content"
-              breadcrumb={<Breadcrumb ariaLabel="Path" items={[{ key: 'h', label: 'Home', onClick: () => {} }, { key: 'd', label: 'Decisions' }]} />}
-              search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }}
-              actions={<Button size="sm" hierarchy="secondary">Hand over</Button>}
-              avatar={<Avatar size="sm" initials="DP" />}
               panelLabel="The guide"
               panel={<AskBox label="Ask for your own view" placeholder="Describe what you want to see" sendLabel="Show" onSend={() => {}} suggestionsLabel="Examples" suggestions={[{ key: '1', label: 'Open invoices over €10,000' }]} />}
             >
+              <PageHeader title="Decisions" subtitle="One muted line says what this page is for." search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }} guide={{ label: 'Ask your guide', pressed: false, onToggle: () => {} }} />
               <p>Content area: books, a table or a view</p>
             </AppShell>
           </div>
@@ -828,12 +819,9 @@ export function Gallery() {
               sidebarLandmark={false}
               sidebar={<SidebarNavigation collapsed currentKey="decisions" items={SIDEBAR_ITEMS.map((item) => ({ ...item, compactBadge: item.badge }))} onCollapsedChange={() => {}} collapseLabel="Expand the menu" collapseShortcut={'\u2318\\'} footer={<Avatar size="sm" initials="DP" />} />}
               sidebarLabel="Main"
-              headerLabel="Page bar"
               skipLabel="Skip to the content"
-              breadcrumb={<Breadcrumb ariaLabel="Path" items={[{ key: 'h', label: 'Home', onClick: () => {} }, { key: 'd', label: 'Decisions' }]} />}
-              search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }}
-              actions={<Button size="sm" hierarchy="secondary">Hand over</Button>}
             >
+              <PageHeader title="Decisions" subtitle="One muted line says what this page is for." search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }} guide={{ label: 'Ask your guide', pressed: false, onToggle: () => {} }} />
               <p>Content area: the sidebar is 64px wide, each icon has a label on hover and focus</p>
             </AppShell>
           </div>
@@ -844,15 +832,11 @@ export function Gallery() {
               panelPlacement="floating"
               sidebar={<div className="ds-gallery__shell-panel">{SIDEBAR_ITEMS.map((item) => <NavItemBase key={item.key} item={item} />)}</div>}
               sidebarLabel="Main"
-              headerLabel="Page bar"
               skipLabel="Skip to the content"
-              breadcrumb={<Breadcrumb ariaLabel="Path" items={[{ key: 'h', label: 'Home', onClick: () => {} }, { key: 'd', label: 'Decisions' }]} />}
-              search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }}
-              actions={<Button size="sm" hierarchy="secondary">Hand over</Button>}
-              avatar={<Avatar size="sm" initials="DP" />}
               panelLabel="The guide"
               panel={<AskBox label="Ask the guide" placeholder="Ask about your books" sendLabel="Send" onSend={() => {}} />}
             >
+              <PageHeader title="Decisions" subtitle="One muted line says what this page is for." search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }} guide={{ label: 'Ask your guide', pressed: false, onToggle: () => {} }} />
               <p>Content area: the welcome or home screen</p>
             </AppShell>
           </div>

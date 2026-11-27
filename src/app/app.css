@@ -12,21 +12,19 @@
 .ds-app__view {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  /* With the shell's 16px, 24px around the content in total (Werner, 27 Nov: smaller margins). */
-  padding: 8px;
+  /* The page header, then the screen. The card's own padding (24px 32px) gives the margins. */
+  gap: 24px;
 }
 
-.ds-app__title { font-size: 24px; line-height: 32px; font-weight: 600; }
 .ds-app__note { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
 
 .ds-app__placeholder { display: flex; flex-direction: column; gap: 8px; }
 .ds-app__placeholder-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 
-.ds-app__brand { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-/* The Agent F logo: the product's brand, above the customer's name. */
-.ds-app__brand-logo { display: block; height: 20px; width: auto; }
-.ds-app__brand-company { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--ds-c-61615b); }
+/* The Agent F mark, with the customer's name beside it while the sidebar is expanded. */
+.ds-app__brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ds-app__brand-mark { display: block; width: 28px; height: 28px; flex-shrink: 0; }
+.ds-app__brand-company { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--ds-c-61615b); min-width: 0; overflow-wrap: break-word; }
 .ds-app__who { display: inline-flex; align-items: center; gap: 8px; }
 .ds-app__who-name { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ds-neutral-950); }
 
@@ -70,10 +68,6 @@
 .ds-app__role-option-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .ds-app__role-option-name { font-size: 14px; line-height: 20px; font-weight: 500; }
 .ds-app__role-option-description { font-size: 12px; line-height: 18px; color: var(--ds-c-61615b); }
-
-/* The logo mark alone (the asterisk figure cropped out of the wordmark), for the collapsed sidebar. */
-.ds-app__brand-mark { position: relative; display: block; width: 24px; height: 24px; overflow: hidden; }
-.ds-app__brand-mark-image { position: absolute; display: block; width: 163px; height: auto; left: -114.5px; top: -16px; max-width: none; }
 
 /* The role at the bottom of the collapsed sidebar: just the avatar. */
 .ds-app__role--collapsed { width: auto; display: flex; justify-content: center; }

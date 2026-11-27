@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Amount, Button, Disclosure, EmptyState, ProgressBar, Timeline } from '../../components';
 import type { TimelineStep } from '../../components/Timeline/Timeline.types';
 import { toCents } from '../../data/money';
-import { nextStep, stepOfView, useApp, useAppData, useNavigator, usePermissions, useProfile, useT, viewOfStep } from '../../app';
+import { ScreenHeader, nextStep, stepOfView, useApp, useAppData, useNavigator, usePermissions, useProfile, useT, viewOfStep } from '../../app';
 import { buildSteps } from './steps';
 import './arrival.css';
 
@@ -88,27 +88,31 @@ export function ArrivalScreen() {
 
   if (permissions.view === 'overview') {
     return (
-      <section className="ds-arrival" aria-labelledby="ds-arrival-title">
-        <h1 id="ds-arrival-title" className="ds-arrival__title">{t('onboarding.step1.title')}</h1>
-        <EmptyState
-          title={t('arrival.overview.title')}
-          description={t('arrival.overview.description')}
-          action={<Button hierarchy="secondary" onClick={() => go('home')}>{t('arrival.overview.action')}</Button>}
-        />
-      </section>
+      <>
+        <ScreenHeader title={t('onboarding.step1.title')} titleId="ds-arrival-title" subtitle={t('arrival.lead')} />
+        <section className="ds-arrival" aria-labelledby="ds-arrival-title">
+          <EmptyState
+            title={t('arrival.overview.title')}
+            description={t('arrival.overview.description')}
+            action={<Button hierarchy="secondary" onClick={() => go('home')}>{t('arrival.overview.action')}</Button>}
+          />
+        </section>
+      </>
     );
   }
 
   if (total === 0) {
     return (
-      <section className="ds-arrival" aria-labelledby="ds-arrival-title">
-        <h1 id="ds-arrival-title" className="ds-arrival__title">{t('onboarding.step1.title')}</h1>
-        <EmptyState
-          title={t('arrival.empty.title')}
-          description={t('arrival.empty.description')}
-          action={<Button hierarchy="secondary" onClick={() => go('home')}>{t('arrival.empty.action')}</Button>}
-        />
-      </section>
+      <>
+        <ScreenHeader title={t('onboarding.step1.title')} titleId="ds-arrival-title" subtitle={t('arrival.lead')} />
+        <section className="ds-arrival" aria-labelledby="ds-arrival-title">
+          <EmptyState
+            title={t('arrival.empty.title')}
+            description={t('arrival.empty.description')}
+            action={<Button hierarchy="secondary" onClick={() => go('home')}>{t('arrival.empty.action')}</Button>}
+          />
+        </section>
+      </>
     );
   }
 
@@ -134,9 +138,9 @@ export function ArrivalScreen() {
   };
 
   return (
+    <>
+    <ScreenHeader title={t('onboarding.step1.title')} titleId="ds-arrival-title" subtitle={t('arrival.lead')} />
     <section className="ds-arrival" aria-labelledby="ds-arrival-title">
-      <h1 id="ds-arrival-title" className="ds-arrival__title">{t('onboarding.step1.title')}</h1>
-      <p className="ds-arrival__lead">{t('arrival.lead')}</p>
 
       <div className="ds-arrival__card">
         <ProgressBar value={done} max={total} label={t('arrival.progress', { done, total })} ariaLabel={t('arrival.progress.label')} />
@@ -195,5 +199,6 @@ export function ArrivalScreen() {
         </div>
       )}
     </section>
+    </>
   );
 }

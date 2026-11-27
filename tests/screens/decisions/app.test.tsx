@@ -19,7 +19,7 @@ describe('the decisions screen in the app', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: copy('decisions.start') }));
     expect(window.location.hash).toMatch(/^#\/decisions\//);
-    expect(await screen.findByRole('navigation', { name: copy('shell.breadcrumb.label') })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: copy('decisions.detail.back') })).toBeTruthy(); // the back link replaces the breadcrumb
 
     // Missing country: one question, answered at once.
     fireEvent.click(await screen.findByRole('radio', { name: /germany/i }));

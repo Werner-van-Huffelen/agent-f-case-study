@@ -12,8 +12,6 @@
 .ds-decisions__detail { display: flex; flex-direction: column; gap: 24px; }
 
 .ds-decisions__header { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.ds-decisions__crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.ds-decisions__title { font-size: 24px; line-height: 32px; font-weight: 600; }
 .ds-decisions__lead { max-width: 640px; font-size: 16px; line-height: 24px; }
 .ds-decisions__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ds-decisions__blockers { display: flex; flex-wrap: wrap; gap: 4px 16px; }

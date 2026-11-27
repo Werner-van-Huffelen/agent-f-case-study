@@ -1,7 +1,6 @@
 import { render } from '@testing-library/react';
 import { AppDataProvider } from '../../../src/app/AppData';
 import { AppStateProvider } from '../../../src/app/AppState';
-import { BreadcrumbSlotProvider } from '../../../src/app/Breadcrumb';
 import { NavigationProvider, useNavigator } from '../../../src/app/Navigation';
 import { DecisionsScreen } from '../../../src/screens/decisions';
 import { ProfileProvider, createTranslator, loadProfile } from '../../../src/profile';
@@ -45,12 +44,10 @@ export function renderDecisions({ role = 'finance_lead', customer = CUSTOMER, st
     <ProfileProvider search={customer === CUSTOMER ? '' : `?customer=${customer}`} defaultCustomer={CUSTOMER}>
       <AppStateProvider storage={store} now={() => FIXED_NOW}>
         <NavigationProvider defaultView="decisions">
-          <BreadcrumbSlotProvider>
-            <AppDataProvider load={load}>
-              <DecisionsScreen />
-              <Where />
-            </AppDataProvider>
-          </BreadcrumbSlotProvider>
+          <AppDataProvider load={load}>
+            <DecisionsScreen />
+            <Where />
+          </AppDataProvider>
         </NavigationProvider>
       </AppStateProvider>
     </ProfileProvider>,

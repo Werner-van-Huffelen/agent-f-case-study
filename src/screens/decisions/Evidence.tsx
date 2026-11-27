@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Badge, Button, Disclosure, Table } from '../../components';
+import { Badge, Button, Disclosure, Table, TableFooter } from '../../components';
 import type { TableColumn } from '../../components';
 import { useAppData } from '../../app/AppData';
 import { useApp, usePermissions } from '../../app/AppState';
@@ -128,7 +128,7 @@ export function EvidenceBlocks({ decisionId }: { decisionId: string }) {
   );
 }
 
-const FIRST_ROWS = 8;
+const PAGE_SIZES = [10, 25, 50];
 
 /** A table cell that already is what it should show. */
 const show = (value: unknown) => value as ReactNode;
@@ -148,7 +148,8 @@ export function AppliesTable({ group, editable, onApart, onChange }: AppliesProp
   const { books } = useAppData();
   const { state } = useApp();
   const text = useDecisionText();
-  const [showAll, setShowAll] = useState(false);
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+  const [page, setPage] = useState(1);
 
   const first = books.decisionById.get(group.decisionIds[0]);
   const byAccount = first !== undefined && first.options.every((option) => books.accountById.has(option.id));
@@ -156,7 +157,10 @@ export function AppliesTable({ group, editable, onApart, onChange }: AppliesProp
   const heading = t(`decisions.applies.${noun}${group.count === 1 ? '.one' : ''}`, { count: group.count });
 
   const ordered = group.questions.map((question) => question.decisionId);
-  const shown = showAll ? ordered : ordered.slice(0, FIRST_ROWS);
+  const lastPage = Math.max(1, Math.ceil(ordered.length / pageSize));
+  const current = Math.min(page, lastPage);
+  const from = (current - 1) * pageSize;
+  const shown = ordered.slice(from, from + pageSize);
 
   const columns: TableColumn[] = [
     { key: 'what', label: t('decisions.table.question'), render: show },
@@ -231,10 +235,25 @@ export function AppliesTable({ group, editable, onApart, onChange }: AppliesProp
       <section className="ds-decisions__section" aria-label={heading}>
         <h2 className="ds-decisions__heading">{heading}</h2>
         <Table columns={columns} rows={rows} size="sm" />
-        {ordered.length > FIRST_ROWS && (
-          <Button hierarchy="link-gray" size="sm" onClick={() => setShowAll((all) => !all)} aria-expanded={showAll}>
-            {showAll ? t('decisions.table.showFewer') : t('decisions.table.showAll', { count: ordered.length })}
-          </Button>
+        {ordered.length > PAGE_SIZES[0] && (
+          <TableFooter
+            total={ordered.length}
+            page={current}
+            pageSize={pageSize}
+            pageSizeOptions={PAGE_SIZES}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+            pageSizeLabel={(size) => t('decisions.table.perPage', { count: size })}
+            pageSizeAriaLabel={t('decisions.table.perPage.label')}
+            rangeLabel={t('decisions.table.range', { from: from + 1, to: from + shown.length, total: ordered.length })}
+            ariaLabel={t('decisions.table.pages')}
+            previousLabel={t('decisions.table.previous')}
+            nextLabel={t('decisions.table.next')}
+            pageLabel={(n) => t('decisions.table.page', { page: n })}
+          />
         )}
       </section>
     </Disclosure>
