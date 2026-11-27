@@ -289,3 +289,9 @@ Template for each run:
 **Did:** an `Explanation` catalog component and `agent/explain.ts`: "What changes in my books?" in five paragraphs per question type (what it touches with real figures, what the answer does, the VAT rule from `domain/taxRules.ts`, what the data can't tell, what happens next); "Why is this first?" with the score parts; "Why this answer?" with evidence, alternatives and confidence; asking twice points back. About 200 new strings.
 **Got wrong / left:** sums over several invoices first opened the largest invoice's lineage; I sent it back twice until every sum opened a selection of exactly its rows (new `records` selection with net, VAT, gross, excess and difference). Customer type, VIES registration and proof of export aren't in the data; the explanations say so. The preview card still shows the generic unknowns line.
 **Checks:** 986 unit tests, check clean, 11 e2e pass; browser: the Netherlands explanation.
+
+## Run 45 · Q23 review layout and why-first · Sonnet · main checkout · 27 Nov
+
+**Did:** the briefing as a full-width overview with a quiet divider, the conversation below; "Start the review" instead of "Start with Tax"; "Why is this first?" opens with the scoring model and the three labels' risk, all numbers from the profile, then the question's own points.
+**Got wrong / left:** the agent pinned the chatbox with sticky positioning only, so with a short thread it sat right under the divider; I gave the page a minimum height of the window so the chatbox rests at the bottom, and removed its height measuring. The gallery still shows a hard-coded "Start with VAT".
+**Checks:** 989 unit tests, check clean, 11 e2e pass; browser: the empty thread and the why-first reply.
