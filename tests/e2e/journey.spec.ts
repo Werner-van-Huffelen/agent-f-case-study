@@ -31,8 +31,8 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   const group = await page.getByRole('heading', { level: 1 }).innerText();
   const answer = page.getByRole('region', { name: 'Your answer' });
   await expect(page.getByRole('button', { name: 'Confirm answer' })).toBeDisabled();
-  // The native radio sits under its card, so click the visible label.
-  await answer.getByText('Germany', { exact: true }).click();
+  await answer.getByRole('radio', { name: /Germany/ }).click();
+  await expect(answer.getByRole('radio', { name: /Germany/ })).toBeChecked();
   await page.getByRole('button', { name: 'Confirm answer' }).click();
 
   // The decision shows up as answered: the group moved to Done and left the open ones.
@@ -46,8 +46,10 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await page.getByRole('button', { name: /^Open receivables/ }).click();
   const lineage = page.getByRole('dialog', { name: /Where open receivables came from/ });
   await expect(lineage).toBeVisible();
-  await lineage.getByRole('button', { name: 'Close' }).click();
+  await page.keyboard.press('Escape');
   await expect(lineage).toBeHidden();
+  await expect(page.getByRole('complementary', { name: 'Guide' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Open receivables/ })).toBeFocused();
 
   // Hand over -> sign off.
   await page.goto('/#/handover');
@@ -55,7 +57,7 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign off the books' }).click();
   const status = page.getByRole('status');
   await expect(status.getByText('Signed off', { exact: true })).toBeVisible();
-  await expect(status).toContainText(/Finance lead.*signed off on/);
+  await expect(status).toHaveText(/^Signed off\s*Finance lead signed off on/);
   await expect(page.getByRole('button', { name: 'Sign off the books' })).toHaveCount(0);
 });
 

@@ -258,6 +258,8 @@ describe('the shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign off the books' }));
     await waitFor(() => expect(savedOf(second).completed).toEqual([0, 1, 2, 3, 4, 5]));
     expect(savedOf(second).signedOff).toMatchObject({ by: 'finance_lead' });
+    expect(screen.getByRole('status').textContent).not.toContain('Finance lead (Finance lead)');
+    expect(screen.getByRole('status').textContent).toMatch(/Finance lead signed off on/);
     expect(screen.queryByText('Getting started')).toBeNull(); // all done: the card goes away
   });
 
@@ -268,16 +270,32 @@ describe('the shell', () => {
     const guide = await screen.findByRole('complementary', { name: 'Guide' });
     expect(guide.className).toContain('ds-shell__panel--floating');
 
-    // a number opens its lineage in the side column, and the guide comes back floating when it is closed
+    // a number opens its lineage in the side column, and closing it does not bring the guide back
     fireEvent.click((await screen.findAllByRole('button', { name: /^Open receivables/ }))[0]);
     const lineage = await screen.findByRole('complementary', { name: 'Where this number comes from' });
     expect(lineage.className).toContain('ds-shell__panel--side');
     fireEvent.click(within(lineage).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
     expect((await screen.findByRole('complementary', { name: 'Guide' })).className).toContain('ds-shell__panel--floating');
 
     fireEvent.click(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByRole('button', { name: /^To review/ }));
     await screen.findByRole('heading', { level: 1, name: 'To review' });
     expect(screen.getByRole('complementary', { name: 'Guide' }).className).toContain('ds-shell__panel--side');
+  });
+
+  it('closes the lineage panel with Escape, returns focus to the amount and does not bring up the guide', async () => {
+    const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1], guideOpen: true });
+    goTo('#/home');
+    await renderApp({ storage });
+    const opener = (await screen.findAllByRole('button', { name: /^Open receivables/ }))[0];
+    opener.focus();
+    fireEvent.click(opener);
+    await screen.findByRole('complementary', { name: 'Where this number comes from' });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Where this number comes from' })).toBeNull());
+    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 
   it('closes and reopens the guide, and remembers it', async () => {

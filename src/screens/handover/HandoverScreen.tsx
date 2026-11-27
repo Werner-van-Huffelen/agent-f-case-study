@@ -98,6 +98,8 @@ export function HandoverScreen() {
 
   const signedOff = state.signedOff;
   const signedBy = signedOff ? (users.find((user) => user.role === signedOff.by)?.name ?? nameOfRole(signedOff.by)) : '';
+  // The engine's users carry no person names, only the role: say the role once.
+  const signedRole = signedOff ? nameOfRole(signedOff.by) : '';
   const { invoices_loaded, bank_transactions_matched, bank_transactions_loaded } = books.summary.counts;
 
   const signOff = () => {
@@ -122,7 +124,11 @@ export function HandoverScreen() {
 
       {signedOff && (
         <Alert variant="success" title={t('handover.signoff.done.title')}>
-          {t('handover.signoff.done.body', { name: signedBy, role: nameOfRole(signedOff.by), date: dateFormat.format(new Date(signedOff.at)) })}
+          {t(signedBy === signedRole ? 'handover.signoff.done.bodyRole' : 'handover.signoff.done.body', {
+            name: signedBy,
+            role: signedRole,
+            date: dateFormat.format(new Date(signedOff.at)),
+          })}
         </Alert>
       )}
 
