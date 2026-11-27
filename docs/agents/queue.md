@@ -161,3 +161,4 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
 - [x] Q23 · Review page: briefing full width on top, chatbox at the bottom, a start button that starts the review (#131); "Why is this first?" explains the model and the three labels (#132)
 - [x] Q24 · Less text by default in the review's replies: short answer, compact visual, details folded (#133)
 - [x] Q25 · White cards and sections in the content area, no sand (#137)
+- [ ] Q26 · The books screen tests are still flaky under a full parallel run (invoices failed once on 27 Nov after Q19's fix, passed alone and on rerun): find the real cause
