@@ -10,3 +10,4 @@ export * from './findings';
 export * from './lineage';
 export * from './guide';
 export * from './keys';
+export * from './views';

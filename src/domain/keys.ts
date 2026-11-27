@@ -6,6 +6,7 @@ import { groupStringKeys, MONEY_REASON_KEYS } from './grouping';
 import { GUIDE_STRING_KEYS } from './guide/keys';
 import { DEFAULT_PRIORITY_RULES, type PriorityRules } from './priority';
 import { URGENCY_KEYS } from './urgency';
+import { VIEW_STRING_KEYS } from './views/describe';
 
 /**
  * Every string key `groupDecisions`, `scoreQuestions`, `decisionEffect`, `findWhileChecking` and the guide's script can emit, sorted and
@@ -22,6 +23,7 @@ export function emittedStringKeys(rules: PriorityRules = DEFAULT_PRIORITY_RULES)
     ...FINDING_KINDS.flatMap((kind) => [`finding.${kind}.title`, `finding.${kind}.why`]),
     ...FINDING_AMOUNT_KEYS,
     ...GUIDE_STRING_KEYS,
+    ...VIEW_STRING_KEYS,
   ];
   return [...new Set(keys)].sort();
 }

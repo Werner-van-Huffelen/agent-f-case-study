@@ -18,6 +18,7 @@ export const STRING_AREAS = [
   'urgency',
   'findings',
   'effects',
+  'views',
 ] as const;
 export type StringArea = (typeof STRING_AREAS)[number];
 
