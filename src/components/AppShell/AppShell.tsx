@@ -7,6 +7,7 @@ const AppShell = ({
   sidebar,
   sidebarLabel,
   sidebarLandmark = true,
+  sidebarCollapsed = false,
   panelPlacement = 'side',
   breadcrumb,
   search,
@@ -20,6 +21,7 @@ const AppShell = ({
   className = '',
 }: AppShellProps) => {
   const mainId = useId();
+  const sidebarClass = ['ds-shell__sidebar', sidebarCollapsed ? 'ds-shell__sidebar--collapsed' : ''].filter(Boolean).join(' ');
 
   return (
     <div className={['ds-shell', className].filter(Boolean).join(' ')}>
@@ -27,11 +29,11 @@ const AppShell = ({
         {skipLabel}
       </a>
       {sidebarLandmark ? (
-        <nav className="ds-shell__sidebar" aria-label={sidebarLabel}>
+        <nav className={sidebarClass} aria-label={sidebarLabel}>
           {sidebar}
         </nav>
       ) : (
-        <div className="ds-shell__sidebar">{sidebar}</div>
+        <div className={sidebarClass}>{sidebar}</div>
       )}
       <div className="ds-shell__body">
         <header className="ds-shell__header" aria-label={headerLabel}>

@@ -200,3 +200,25 @@
 
 /* Text in the sidebar's cards (e.g. the "Getting started" link) wraps instead of running out of the card. */
 .ds-shell__sidebar .ds-nav-featured .ds-btn { white-space: normal; text-align: left; height: auto; }
+
+/* Collapsed sidebar (Q6): an icon-only rail. The width eases between the two states; under reduced
+   motion it changes at once. Tooltips and the role menu reach past the rail, so it doesn't clip. */
+.ds-shell__sidebar { transition: width 200ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .ds-shell__sidebar { transition: none; }
+}
+.ds-shell__sidebar--collapsed {
+  width: 64px;
+  overflow: visible;
+}
+.ds-shell__sidebar--collapsed > .ds-sidebar { overflow: visible; }
+.ds-shell__sidebar--collapsed .ds-sidebar__footer { padding: 12px 0; display: flex; justify-content: center; }
+.ds-shell__sidebar--collapsed .ds-sidebar__spacer { flex: 1; }
+.ds-shell__sidebar--collapsed .ds-sidebar__header { padding: 16px 0 0; }
+.ds-shell__sidebar--collapsed .ds-nav-item--rail .ds-nav-item__content {
+  width: 40px;
+  padding: 0;
+  gap: 0;
+  flex-wrap: nowrap;
+  justify-content: center;
+}

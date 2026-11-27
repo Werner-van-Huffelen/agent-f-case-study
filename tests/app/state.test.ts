@@ -10,7 +10,7 @@ const AT = '2026-11-26T10:00:00.000Z';
 
 describe('the app state', () => {
   it('starts with no role, no progress and nothing decided', () => {
-    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, guideOpen: false, signedOff: null });
+    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, guideOpen: false, sidebarCollapsed: false, sidebarGuideChoice: null, signedOff: null });
   });
 
   it('stores the role', () => {
@@ -108,6 +108,8 @@ describe('saving and resuming', () => {
       completed: [1],
       decisions: { d2: { option: 'a', by: 'owner', at: AT } },
       guideOpen: false,
+      sidebarCollapsed: false,
+      sidebarGuideChoice: null,
       signedOff: null,
     });
   });
@@ -167,5 +169,29 @@ describe('who sees what', () => {
     expect(canOpenView('overview', 'home')).toBe(true);
     expect(canOpenView('books', 'decisions')).toBe(true);
     expect(canOpenView('full', 'handover')).toBe(true);
+  });
+});
+
+describe('the sidebar choice', () => {
+  it('toggles the customer\'s own choice, and a choice made during the automatic collapse apart from it', () => {
+    const own = run([{ type: 'toggleSidebar', autoCollapsed: false }]);
+    expect(own).toMatchObject({ sidebarCollapsed: true, sidebarGuideChoice: null });
+    // The guide is open in a narrow window: collapsed by itself, so the first toggle expands it.
+    const during = run([{ type: 'toggleSidebar', autoCollapsed: true }]);
+    expect(during).toMatchObject({ sidebarCollapsed: false, sidebarGuideChoice: false });
+    expect(run([{ type: 'toggleSidebar', autoCollapsed: true }, { type: 'toggleSidebar', autoCollapsed: true }]).sidebarGuideChoice).toBe(true);
+  });
+
+  it('forgets the choice made during the automatic collapse when the guide closes', () => {
+    const state = run([{ type: 'setGuideOpen', open: true }, { type: 'toggleSidebar', autoCollapsed: true }, { type: 'setGuideOpen', open: false }]);
+    expect(state.sidebarGuideChoice).toBeNull();
+  });
+
+  it('is saved and loaded, and rubbish falls back to the default', () => {
+    const storage = fakeStorage();
+    saveState(storage, 'acme', { ...initialState(), sidebarCollapsed: true, sidebarGuideChoice: false });
+    expect(loadState(storage, 'acme')).toMatchObject({ sidebarCollapsed: true, sidebarGuideChoice: false });
+    const bad = fakeStorage({ [storageKey('acme')]: JSON.stringify({ version: 1, sidebarCollapsed: 'yes', sidebarGuideChoice: 3 }) });
+    expect(loadState(bad, 'acme')).toMatchObject({ sidebarCollapsed: false, sidebarGuideChoice: null });
   });
 });

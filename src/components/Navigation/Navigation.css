@@ -735,3 +735,59 @@
   line-height: 18px;
   color: var(--ds-c-61615b);
 }
+
+/* ==========================================================================
+   Collapsed sidebar: an icon-only rail. The collapse button sits beside the logo.
+   ========================================================================== */
+.ds-sidebar__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.ds-sidebar__collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ds-c-61615b);
+  cursor: pointer;
+}
+.ds-sidebar__collapse:hover { background-color: var(--ds-neutral-50); color: var(--ds-primary); }
+.ds-sidebar__collapse:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-white), 0 0 0 4px var(--ds-brand); }
+
+.ds-sidebar--collapsed .ds-sidebar__top { flex-direction: column; align-items: center; gap: 12px; }
+.ds-sidebar--collapsed .ds-sidebar__header { padding-left: 0; padding-right: 0; align-items: center; }
+.ds-sidebar__rail { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 8px; }
+
+.ds-nav-item--rail { width: auto; padding: 0; }
+.ds-nav-item--rail .ds-nav-item__content { position: relative; width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 10px; }
+.ds-nav-item__tooltip { display: inline-flex; }
+
+/* The count on an icon in the rail: small, in the corner. */
+.ds-nav-item__rail-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background-color: var(--ds-primary);
+  color: var(--ds-white);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+.ds-nav-item__rail-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--ds-primary);
+}

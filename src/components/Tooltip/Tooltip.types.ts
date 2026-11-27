@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-export type TooltipPlacement = 'top' | 'bottom';
+export type TooltipPlacement = 'top' | 'bottom' | 'right';
 
 export interface TooltipProps {
   /** The tip text. */

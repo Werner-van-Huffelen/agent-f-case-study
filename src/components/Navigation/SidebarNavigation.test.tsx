@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { SidebarNavigation } from './SidebarNavigation';
 
 afterEach(cleanup);
@@ -39,5 +39,38 @@ describe('SidebarNavigation sections', () => {
     render(<SidebarNavigation items={[{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }]} />);
     expect(screen.queryAllByRole('group')).toHaveLength(0);
     expect(screen.getAllByRole('button')).toHaveLength(2);
+  });
+});
+
+describe('SidebarNavigation collapsed', () => {
+  const items = [
+    { key: 'home', label: 'Home', icon: <span>i</span> },
+    { key: 'review', label: 'To review', icon: <span>i</span>, badge: '3 to do first', compactBadge: 3 },
+    { key: 'books', label: 'Invoices', icon: <span>i</span>, section: 'Books', badge: 'open' },
+  ];
+
+  it('shows labelled icon buttons with a small count, a dot without one, and no section headings', () => {
+    const { container } = render(<SidebarNavigation collapsed items={items} />);
+    expect(screen.getByRole('button', { name: 'To review, 3 to do first' }).querySelector('.ds-nav-item__rail-badge')!.textContent).toBe('3');
+    expect(screen.getByRole('button', { name: 'Invoices, open' }).querySelector('.ds-nav-item__rail-dot')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy();
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
+    expect(container.querySelector('.ds-sidebar--collapsed')).toBeTruthy();
+  });
+
+  it('shows the label as a tooltip on focus', () => {
+    render(<SidebarNavigation collapsed items={items} />);
+    fireEvent.focus(screen.getByRole('button', { name: 'Home' }));
+    expect(screen.getByRole('tooltip', { name: 'Home' })).toBeTruthy();
+  });
+
+  it('has a collapse button that reports the new state', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<SidebarNavigation items={items} onCollapsedChange={onChange} collapseLabel="Collapse the menu" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse the menu' }));
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    rerender(<SidebarNavigation collapsed items={items} onCollapsedChange={onChange} collapseLabel="Expand the menu" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand the menu' }));
+    expect(onChange).toHaveBeenLastCalledWith(false);
   });
 });

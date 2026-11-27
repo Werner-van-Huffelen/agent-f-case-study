@@ -70,3 +70,12 @@
 .ds-app__role-option-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .ds-app__role-option-name { font-size: 14px; line-height: 20px; font-weight: 500; }
 .ds-app__role-option-description { font-size: 12px; line-height: 18px; color: var(--ds-c-61615b); }
+
+/* The logo mark alone (the asterisk figure cropped out of the wordmark), for the collapsed sidebar. */
+.ds-app__brand-mark { position: relative; display: block; width: 24px; height: 24px; overflow: hidden; }
+.ds-app__brand-mark-image { position: absolute; display: block; width: 163px; height: auto; left: -114.5px; top: -16px; max-width: none; }
+
+/* The role at the bottom of the collapsed sidebar: just the avatar. */
+.ds-app__role--collapsed { width: auto; display: flex; justify-content: center; }
+.ds-app__role--collapsed .ds-app__role-button { width: auto; padding: 4px; }
+.ds-app__role--collapsed .ds-app__role-menu { left: 0; bottom: 0; width: 260px; margin-left: 56px; }

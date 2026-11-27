@@ -71,3 +71,12 @@ describe('AppShell panel placement', () => {
     expect(screen.getByRole('complementary', { name: 'Panel' })).toBeTruthy();
   });
 });
+
+describe('AppShell collapsed sidebar', () => {
+  it('narrows the sidebar column to a rail when collapsed', () => {
+    const { container, rerender } = render(<AppShell {...base}>content</AppShell>);
+    expect(container.querySelector('.ds-shell__sidebar--collapsed')).toBeNull();
+    rerender(<AppShell {...base} sidebarCollapsed>content</AppShell>);
+    expect(container.querySelector('.ds-shell__sidebar--collapsed')).toBeTruthy();
+  });
+});

@@ -7,6 +7,8 @@ export interface NavItem {
   icon?: ReactNode;
   badge?: string | number;
   dot?: boolean;
+  /** The short count shown on the icon when the sidebar is collapsed to its rail. Without it, a badge shows as a small dot. */
+  compactBadge?: string | number;
   disabled?: boolean;
   href?: string;
   children?: NavItem[];
@@ -37,6 +39,8 @@ export interface NavItemBaseProps {
   showDot?: boolean;
   showChevron?: boolean;
   indented?: boolean;
+  /** Icon only, for the collapsed sidebar: a labelled button with a tooltip and the count as a small badge. */
+  collapsed?: boolean;
   onClick?: (key: string) => void;
   className?: string;
 }
@@ -120,6 +124,14 @@ export interface SidebarNavigationProps {
   accountCard?: NavAccountCardProps;
   /** Content pinned to the bottom of the sidebar, e.g. the current role and its actions. */
   footer?: ReactNode;
+  /** An icon-only rail: the logo mark, the items as labelled icons with tooltips and small count badges, no sections, search or cards. */
+  collapsed?: boolean;
+  /** When given, a button at the top collapses and expands the sidebar. */
+  onCollapsedChange?: (collapsed: boolean) => void;
+  /** Accessible name of that button, for the current state: "Collapse the menu" when expanded, "Expand the menu" when collapsed. */
+  collapseLabel?: string;
+  /** Shortcut shown in the button's tooltip, e.g. "⌘\\". */
+  collapseShortcut?: string;
   searchPlaceholder?: string;
   searchShortcut?: string;
   onSearch?: (query: string) => void;
