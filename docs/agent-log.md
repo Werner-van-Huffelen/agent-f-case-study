@@ -301,3 +301,9 @@ Template for each run:
 **Did:** every review reply leads with a short answer and a `Glance` visual (score bars with points, the label badge, before/after "country: unknown → NL", counts, unlock links, a source line); the full explanation from Q22/Q23 sits in a closed fold, styled with a lead and muted detail. Repeated lead lines removed; word-budget tests per reply (45 words, 50 for why first).
 **Got wrong / left:** the e2e journey failed at the lineage step; that was my own change (#135) landing in the same copy while the agent worked, not the agent's. I fixed the journey.
 **Checks:** 994 unit tests, check clean, 11 e2e pass; browser: why first as a sentence, a badge and four bars.
+
+## Run 47 · Q25 white cards in the content area · Sonnet · main checkout · 27 Nov
+
+**Did:** every card and section inside the content card now uses `--ds-content` with a hairline border or spacing; the review's sand context block lost its fill (#127). Sand stays for the canvas, sidebar, states, fields, badges and the person's reply bubbles.
+**Left:** the agent didn't open arrival, Bank, the review card or the tax advisor's report; I checked arrival, Bank and the review card in the browser.
+**Checks:** 994 unit tests, check clean, 11 e2e pass.
