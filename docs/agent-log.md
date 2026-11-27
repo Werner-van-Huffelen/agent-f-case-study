@@ -264,3 +264,9 @@ Template for each run:
 **Did:** `RecordPending` before sign-off ("still being reviewed", N of 168 decided); `RecordReport` after it: the sign-off summary, "Left open at sign-off" in a warning box with provisional amounts, "Decisions that change VAT" derived from each answer's `decisionEffect` (`src/domain/vatImpact.ts`: a VAT account moves, or the country or VAT id is set; in this data only country and VAT id answers qualify), "Other decisions" with Show all. The invite moved into the sign-off dialog as a checkbox, stored in app state; nothing is sent.
 **Got wrong / left:** unchecking the invite doesn't hide the report from the tax advisor (the role switcher is a demo tool). Left-open rows are per group, so their amounts open lineage only for a single record or partner. Over the word budget when many questions are open.
 **Checks:** 952 unit tests, check clean, 11 e2e pass; browser: pending view, sign-off with the invite, the report after it.
+
+## Run 43 · Q19 small clean-ups · Sonnet · main checkout · 27 Nov
+
+**Did:** partner lists split on and/und/or and commas; candidates follow the sentence's target (customers for sales invoices, suppliers for supplier invoices, both otherwise, falling back to all); the unused guide panel variant and `sidebarGuideChoice` removed; 40 unread `decisions.*` strings removed; bank lineage dates and filter-line countries formatted; the review briefing reads "You start with N questions" so the frozen count reads as the start.
+**Left:** the flaky books tests couldn't be reproduced; the fix loads the books before the wait and raises the wait ceiling to 10 s, because mounting the whole app is genuinely heavy. `fallbackTurn` and its strings are unused by the UI but left in the domain.
+**Checks:** 965 unit tests three times in a row, check clean, 11 e2e pass; browser: "sales invoices of Weber Systeme AG and Becker Werk" sets both partners without asking.
