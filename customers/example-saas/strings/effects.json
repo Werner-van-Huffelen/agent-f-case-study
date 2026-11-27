@@ -33,6 +33,8 @@
     "effect.unknown.incomeAccount": "The account for other income isn't in your data.",
     "effect.unknown.liabilityAccount": "The account for an advance payment isn't in your data.",
     "effect.unknown.accountFromText": "The account is named only in the engine's text, so it isn't treated as known.",
-    "effect.unknown.vatIdValidation": "Whether the VAT id you enter is valid is only known once it has been checked."
+    "effect.unknown.vatIdValidation": "Whether the VAT id you enter is valid is only known once it has been checked.",
+    "effect.unknown.vatTreatment.country": "Their VAT treatment depends on the customer type, which your books don't show.",
+    "effect.unknown.vatTreatment.account": "The VAT treatment of the new account isn't in your books."
   }
 }

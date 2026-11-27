@@ -39,6 +39,27 @@ export type ExplanationPart = { text: string } | { amount: { cents: number; curr
 /** One paragraph of an explanation: plain sentences, with amounts inside them. */
 export interface ExplanationParagraph {
   parts: ExplanationPart[];
+  /** How it is set: a lead line, plain text, or smaller muted detail. */
+  variant?: 'lead' | 'body' | 'muted';
+}
+
+/** The compact visual of a reply (decisions #133, #134): bars, a before/after pair, badges, links and the source. */
+export interface GlanceSpec {
+  badge?: { label: string; tone: 'error' | 'warning' | 'gray' | 'success' | 'brand' };
+  counts?: { label: string; tone: 'error' | 'warning' | 'gray' | 'success' | 'brand' }[];
+  bars?: { label: string; text: string; value: number; max: number }[];
+  pairs?: { label: string; before: string; after: string }[];
+  links?: { label: string; links: { label: string; onPress: A2uiEventAction }[] };
+  source?: { text: string };
+}
+
+/** A reply that explains: the short answer, the visual, and the full explanation one level down in a fold. */
+export interface Explained {
+  short: ExplanationParagraph[];
+  glance?: GlanceSpec;
+  /** The full explanation, closed by default, with a short label. */
+  more: ExplanationParagraph[];
+  moreLabel: string;
 }
 
 // ---- what the agent reads ---------------------------------------------------------------------------

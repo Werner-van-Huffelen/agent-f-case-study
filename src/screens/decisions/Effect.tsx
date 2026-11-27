@@ -96,7 +96,7 @@ export function Effect({ effect, headingLevel = 2, titleKey = 'decisions.effect.
           <p className="ds-decisions__subheading">{t('decisions.effect.unknown')}</p>
           <ul className="ds-decisions__lines">
             {effect.unknownKeys.map((key) => (
-              <li key={key}>{t(key)}</li>
+              <li key={key}>{t(key === 'effect.unknown.vatTreatment' ? (effect.summaries.some((s) => s.key.startsWith('effect.missingCountry')) ? 'effect.unknown.vatTreatment.country' : 'effect.unknown.vatTreatment.account') : key)}</li>
             ))}
           </ul>
         </div>

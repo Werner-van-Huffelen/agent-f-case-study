@@ -48,16 +48,18 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await page.getByRole('button', { name: /^Answered so far \(1\)$/ }).click();
   await expect(page.getByRole('button', { name: /^Undo/ })).toBeVisible();
 
-  // Open a number's lineage panel and close it.
+  // Open receivables on home opens the filtered list on Invoices (decision 135); its total opens the lineage panel.
   await page.getByRole('button', { name: 'Home', exact: true }).click();
   await page.getByRole('button', { name: /^Open receivables/ }).click();
+  await expect(page).toHaveURL(/#\/books/);
+  await page.locator('.ds-list__totals').getByRole('button', { name: /^Open receivables/ }).click();
   const lineage = page.getByRole('dialog', { name: /Where open receivables came from/ });
   await expect(lineage).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(lineage).toBeHidden();
   // Closing the lineage leaves the chat as it was: it opened when the arrival ended, and it is still there.
   await expect(page.getByRole('complementary', { name: 'Guide' })).toHaveCount(1);
-  await expect(page.getByRole('button', { name: /^Open receivables/ })).toBeFocused();
+  await expect(page.locator('.ds-list__totals').getByRole('button', { name: /^Open receivables/ })).toBeFocused();
 
   // Hand over -> sign off.
   await page.goto('/#/handover');

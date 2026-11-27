@@ -2,7 +2,7 @@ import { Fragment, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { createComponentImplementation } from '@a2ui/react';
 import { Catalog } from '@a2ui/web_core';
-import { Badge, Button, Disclosure, InputField, Tag, TextareaField } from '../../../components';
+import { Badge, Button, Disclosure, Icon, InputField, ProgressBar, Tag, TextareaField } from '../../../components';
 import { Masked } from '../../books/shared/parts';
 import { useAppData } from '../../../app/AppData';
 import { useApp, usePermissions } from '../../../app/AppState';
@@ -29,6 +29,7 @@ import {
   EvidenceListApi,
   ExplanationApi,
   FoldApi,
+  GlanceApi,
   ContextQuestionsApi,
   QuestionCardApi,
   RecordPickerApi,
@@ -382,12 +383,72 @@ export const EvidenceList = createComponentImplementation(EvidenceListApi, ({ pr
 export const Explanation = createComponentImplementation(ExplanationApi, ({ props }) => (
   <div className="ds-review__explanation">
     {props.paragraphs.map((paragraph, index) => (
-      <p key={index} className="ds-review__text">
+      <p key={index} className={`ds-review__text ds-review__text--${paragraph.variant ?? 'body'}`}>
         {paragraph.parts.map((part, at) => ('amount' in part ? <Money key={at} amount={part.amount} /> : <Fragment key={at}>{part.text}</Fragment>))}
       </p>
     ))}
   </div>
 ));
+
+/** The compact visual of a reply: what a glance says faster than a sentence. No boxes; spacing and signal colours with their word. */
+export const Glance = createComponentImplementation(GlanceApi, ({ props }) => {
+  const editable = useEditable();
+  const badges = [...(props.badge ? [props.badge] : []), ...(props.counts ?? [])];
+  return (
+    <div className="ds-review__glance">
+      {badges.length > 0 && (
+        <div className="ds-review__glance-badges">
+          {badges.map((badge) => (
+            <Badge key={badge.label} size="sm" color={badge.tone}>
+              {badge.label}
+            </Badge>
+          ))}
+        </div>
+      )}
+      {props.bars && (
+        <div className="ds-review__bars">
+          {props.bars.map((bar) => (
+            <div key={bar.label} className="ds-review__bar">
+              <span className="ds-review__bar-label">{bar.label}</span>
+              <ProgressBar value={bar.value} max={bar.max} label={bar.text} ariaLabel={`${bar.label} ${bar.text}`} />
+            </div>
+          ))}
+        </div>
+      )}
+      {props.pairs?.map((pair) => (
+        <p key={pair.label} className="ds-review__pair">
+          <span className="ds-review__muted">{pair.label}</span>
+          <span className="ds-review__pair-before">{pair.before}</span>
+          <Icon name="arrow-right" size={16} />
+          <strong className="ds-review__pair-after">{pair.after}</strong>
+        </p>
+      ))}
+      {props.links && (
+        <p className="ds-review__text">
+          {props.links.label}{' '}
+          {props.links.links.map((link, index) => (
+            <span key={link.label}>
+              {index > 0 && ', '}
+              {editable ? (
+                <Button hierarchy="link-color" size="sm" onClick={press(link.onPress)}>
+                  {link.label}
+                </Button>
+              ) : (
+                link.label
+              )}
+            </span>
+          ))}
+        </p>
+      )}
+      {props.source && (
+        <p className="ds-review__source">
+          <Icon name="search-md" size={16} />
+          <span className="ds-review__muted">{props.source.text}</span>
+        </p>
+      )}
+    </div>
+  );
+});
 
 export const EffectCard = createComponentImplementation(EffectCardApi, ({ props }) =>
   props.compact ? (
@@ -461,7 +522,7 @@ export const BatchOffer = createComponentImplementation(BatchOfferApi, ({ props 
 export const reviewCatalog = new Catalog(
   CATALOG_ID,
   '1.0',
-  [Stack, Text, Fold, Actions, Briefing, QuestionCard, Suggestions, ContextQuestions, Records, AnswerPreview, RecordPicker, Composer, EvidenceList, Explanation, EffectCard, AnsweredItem, BatchOffer],
+  [Stack, Text, Fold, Actions, Briefing, QuestionCard, Suggestions, ContextQuestions, Records, AnswerPreview, RecordPicker, Composer, EvidenceList, Explanation, Glance, EffectCard, AnsweredItem, BatchOffer],
   [],
 );
 

@@ -144,7 +144,22 @@ export const ComposerApi = {
 /** An explanation: plain paragraphs, with amounts inside the sentences. Each amount is cents and a currency, and opens its lineage. */
 export const ExplanationApi = {
   name: 'Explanation',
-  schema: z.object({ paragraphs: z.array(z.object({ parts: z.array(z.union([z.object({ text: z.string() }), z.object({ amount: AmountShape })])) })) }),
+  schema: z.object({ paragraphs: z.array(z.object({ parts: z.array(z.union([z.object({ text: z.string() }), z.object({ amount: AmountShape })])), variant: z.enum(['lead', 'body', 'muted']).optional() })) }),
+};
+
+const tone = z.enum(['error', 'warning', 'gray', 'success', 'brand']);
+
+/** The compact visual of a reply: a status badge, counts, small bars, a before and after, links and the source. */
+export const GlanceApi = {
+  name: 'Glance',
+  schema: z.object({
+    badge: z.object({ label: z.string(), tone }).optional(),
+    counts: z.array(z.object({ label: z.string(), tone })).optional(),
+    bars: z.array(z.object({ label: z.string(), text: z.string(), value: z.number(), max: z.number() })).optional(),
+    pairs: z.array(z.object({ label: z.string(), before: z.string(), after: z.string() })).optional(),
+    links: z.object({ label: z.string(), links: z.array(z.object({ label: z.string(), onPress: Action })) }).optional(),
+    source: z.object({ text: z.string() }).optional(),
+  }),
 };
 
 export const EvidenceListApi = { name: 'EvidenceList', schema: z.object({ rows: z.array(EvidenceRowShape) }) };
@@ -185,6 +200,7 @@ export const APIS = [
   ComposerApi,
   EvidenceListApi,
   ExplanationApi,
+  GlanceApi,
   EffectCardApi,
   AnsweredItemApi,
   BatchOfferApi,

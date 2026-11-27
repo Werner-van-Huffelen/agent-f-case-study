@@ -381,8 +381,8 @@ describe('what is typed in the chatbox', () => {
     const r = live(c);
     expect(answerFor(c, r.memory, 'why')).toBeNull();
     const reply = typed(c, r.memory, 'why');
-    expect(find(reply.messages, 'Explanation')).toHaveLength(1);
-    expect(JSON.stringify(find(reply.messages, 'Explanation')[0].paragraphs)).toContain('out of 100');
+    expect(find(reply.messages, 'Explanation')).toHaveLength(2);
+    expect(JSON.stringify(find(reply.messages, 'Explanation')[0].paragraphs)).toContain('of 100');
   });
 
   it('takes no answer from a role that cannot decide, or after sign-off', () => {

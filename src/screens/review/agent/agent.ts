@@ -13,7 +13,7 @@ import { act, createSurface, newSurface, stack, textOf, updateComponents } from 
 import { answerName, explainChanges, explainNoSuggestion, explainWhyAnswer, explainWhyFirst } from './explain';
 import type { Answer } from './explain';
 import { emptyMemory } from './types';
-import type { A2uiComponent, A2uiMessage, AgentAction, AgentContext, AppCommand, ExplanationParagraph, LiveQuestion, Memory, Offer, Reply } from './types';
+import type { A2uiComponent, A2uiMessage, AgentAction, AgentContext, AppCommand, Explained, LiveQuestion, Memory, Offer, Reply } from './types';
 import type { Suggestion } from '../../../domain';
 
 export { emptyMemory };
@@ -415,7 +415,7 @@ function choose(ctx: AgentContext, draft: Draft, before: LiveQuestion, option: s
     draft.focus = 'composer';
     return;
   }
-  const surfaceId = add(draft, [stack('root', ['lead', 'step']), lead(ctx, 'review.lead.choose'), previewStep(ctx, unit, option)]);
+  const surfaceId = add(draft, [stack('root', ['step']), previewStep(ctx, unit, option)]);
   draft.memory = { ...draft.memory, live: { ...live, surfaceId, stage: 'preview', option, value: null } };
   draft.live = surfaceId;
   draft.focus = 'turn';
@@ -426,7 +426,7 @@ function give(ctx: AgentContext, draft: Draft, before: LiveQuestion, option: str
   const given = option === '' ? null : valueFor(ctx, before, option, value);
   if (given === null) return;
   const live = closeStep(ctx, draft, before, null);
-  const surfaceId = add(draft, [stack('root', ['lead', 'step']), lead(ctx, 'review.lead.choose'), previewStep(ctx, unitOf(live), option, given)]);
+  const surfaceId = add(draft, [stack('root', ['step']), previewStep(ctx, unitOf(live), option, given)]);
   draft.memory = { ...draft.memory, live: { ...live, surfaceId, stage: 'preview', option, value: given.value } };
   draft.live = surfaceId;
   draft.focus = 'turn';
@@ -523,7 +523,17 @@ function answerInPlay(memory: Memory, suggestion: Suggestion | null): Answer {
 /** The questions whose reply is the same when they are asked again: the second time, the agent points to the first. */
 const REPEATED: ReadonlySet<Intent> = new Set(['whyFirst', 'whySuggestion', 'changes', 'records', 'candidates', 'format', 'left', 'answered']);
 
-const explanation = (paragraphs: ExplanationParagraph[]): A2uiComponent => ({ id: 'explanation', component: 'Explanation', paragraphs });
+/** A reply that explains (decision #133): the short answer, the visual, and the full explanation in a fold that is closed. */
+function explainedComponents(e: Explained, id: string): { top: A2uiComponent[]; inside: A2uiComponent[] } {
+  const top: A2uiComponent[] = [{ id, component: 'Explanation', paragraphs: e.short }];
+  if (e.glance) top.push({ id: `${id}Glance`, component: 'Glance', ...e.glance });
+  const inside: A2uiComponent[] = [];
+  if (e.more.length > 0) {
+    inside.push({ id: `${id}More`, component: 'Explanation', paragraphs: e.more });
+    top.push({ id: `${id}Fold`, component: 'Fold', label: e.moreLabel, children: [`${id}More`] });
+  }
+  return { top, inside };
+}
 
 /** The agent's answer to a question, as its own turn. The question stays where it is: its answers are still above the chatbox. */
 function reply(ctx: AgentContext, draft: Draft, intent: Intent | null, recordIds?: string[]): void {
@@ -537,6 +547,12 @@ function reply(ctx: AgentContext, draft: Draft, intent: Intent | null, recordIds
   const put = (component: A2uiComponent) => {
     children.push(component.id);
     components.push(component);
+  };
+
+  const putExplained = (e: Explained, id: string) => {
+    const { top, inside } = explainedComponents(e, id);
+    top.forEach(put);
+    components.push(...inside);
   };
 
   // The same question asked again straight away: it isn't said twice. The agent says where it is, and the thread scrolls to it.
@@ -579,9 +595,9 @@ function reply(ctx: AgentContext, draft: Draft, intent: Intent | null, recordIds
       const offerUnit = { groupId: offer.groupIds[0], decisionIds: offer.decisionIds };
       const first = decisionOf(ctx, offer.decisionIds[0]);
       const chosen = suggestionFor(ctx, offerUnit);
-      const paragraphs = intent === 'changes' ? explainChanges(ctx, offerUnit, { option: offer.option }) : chosen ? explainWhyAnswer(ctx, offerUnit, chosen) : null;
-      if (paragraphs !== null && paragraphs.length > 0) {
-        put({ ...explanation(paragraphs), id: `e${offer.id}` });
+      const explained = intent === 'changes' ? explainChanges(ctx, offerUnit, { option: offer.option }) : chosen ? explainWhyAnswer(ctx, offerUnit, chosen) : null;
+      if (explained !== null) {
+        putExplained(explained, `e${offer.id}`);
       } else if (intent === 'changes') {
         put(textOf(`t${offer.id}`, say('review.reply.changes', { option: optionLabel(ctx, first.id, offer.option) }), 'body'));
         put({ id: `e${offer.id}`, component: 'EffectCard', effect: offerEffect(ctx, offer), title: say('decisions.effect.title') });
@@ -603,14 +619,15 @@ function reply(ctx: AgentContext, draft: Draft, intent: Intent | null, recordIds
       put(rows.length > 0 ? { id: 'list', component: 'EvidenceList', rows } : textOf('none', say('decisions.evidence.none'), 'muted'));
     }
   } else if (intent === 'whyFirst') {
-    put(explanation(explainWhyFirst(ctx, unit)));
+    putExplained(explainWhyFirst(ctx, unit), 'explanation');
   } else if (intent === 'whySuggestion') {
-    const paragraphs = suggestion ? explainWhyAnswer(ctx, unit, suggestion) : explainNoSuggestion(ctx, unit);
-    put(paragraphs.length > 0 ? explanation(paragraphs) : textOf('t', say('guide.suggest.none'), 'body'));
+    const explained = suggestion ? explainWhyAnswer(ctx, unit, suggestion) : explainNoSuggestion(ctx, unit);
+    if (explained !== null) putExplained(explained, 'explanation');
+    else put(textOf('t', say('guide.suggest.none'), 'body'));
   } else if (intent === 'changes') {
-    const paragraphs = explainChanges(ctx, unit, answer);
-    if (paragraphs !== null && paragraphs.length > 0) {
-      put(explanation(paragraphs));
+    const explained = explainChanges(ctx, unit, answer);
+    if (explained !== null) {
+      putExplained(explained, 'explanation');
     } else if (answer.option === null) {
       put(textOf('t', say('review.reply.pick'), 'body'));
     } else {

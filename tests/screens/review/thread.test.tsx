@@ -261,7 +261,7 @@ describe('one question at a time', () => {
     const { storage } = renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('article', { name: titleOf(group) });
     typeAndSend('why');
-    await screen.findByText(/out of 100/);
+    await screen.findByText(/of 100/);
     expect(saved(storage).decisions).toEqual({});
     // The question is still there with its answers.
     expect((await answers()).getByRole('button', { name: /Germany/ })).toBeTruthy();

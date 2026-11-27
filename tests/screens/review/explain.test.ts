@@ -58,7 +58,8 @@ describe('"What changes in my books?" on the country question', () => {
     expect(used).toContain('Explanation');
     expect(used).not.toContain('EffectCard');
     expect(used).not.toContain('EvidenceList');
-    expect(used).not.toContain('Fold');
+    // The full explanation is one level down, in a fold (decision 133).
+    expect(used).toContain('Fold');
   });
 
   it('shows the invoice count and the VAT figures that a recompute from the books gives, as amounts that carry cents', () => {
@@ -243,17 +244,18 @@ describe('"Why is this first?"', () => {
     const reply = ask(c, r.memory, 'whyFirst');
     const text = textOf(reply);
     const u = c.rules.urgency;
-    expect(text).toContain(`${question.score} out of 100`);
+    expect(text).toContain(`Scores ${question.score} of 100`);
     expect(text).toContain(`${Math.round(question.factors.consequence)} of ${u.maxPoints.consequence} points`); // check-allow: rounds points, not money
     expect(text).toContain(`${Math.round(question.factors.moneyAtRisk)} of ${u.maxPoints.moneyAtRisk} points`); // check-allow: rounds points, not money
     expect(text).toContain(`${question.blocks.length} other questions wait for this one`);
     expect(text).toContain(`of ${u.maxPoints.quick} points`);
     // The money at risk is the question's own, as an amount; what it unlocks is named by group.
     expect(amountsOf(reply).map((a) => a.cents)).toContain(question.moneyAtRisk!.cents);
-    expect(text).toContain('Answering it first lets you answer these');
+    const glance = components(reply.messages).find((x) => x.component === 'Glance')!;
+    expect(String((glance.links as { label: string }).label)).toContain(`Unlocks ${question.blocks.length} questions`);
     for (const id of new Set(question.blocks.map((b) => groups.find((g) => g.decisionIds.includes(b))!.id))) {
       const blocked = groups.find((g) => g.id === id)!;
-      expect(text).toContain(say(blocked.titleKey, blocked.params as Record<string, string | number>));
+      expect((glance.links as { links: { label: string }[] }).links.map((l) => l.label)).toContain(say(blocked.titleKey, blocked.params as Record<string, string | number>));
     }
   });
 
@@ -266,7 +268,6 @@ describe('"Why is this first?"', () => {
     expect(paragraphs).toContain(`Do now, ${u.labels.doNow} and above`);
     expect(paragraphs).toContain(`Next, from ${u.labels.next}`);
     expect(paragraphs).toContain(`Can wait, below ${u.labels.next}`);
-    expect(paragraphs.indexOf('Every question gets a score')).toBeLessThan(paragraphs.indexOf('This question scores'));
     // A profile that changes the numbers changes the text.
     const changed = ctx();
     changed.rules = { ...c.rules, urgency: { ...u, maxPoints: { ...u.maxPoints, consequence: 55 }, labels: { doNow: 70, next: 40 } } };
@@ -355,5 +356,101 @@ describe('masking and roles stay as they were', () => {
         for (const secret of secrets.slice(0, 400)) expect(text.includes(secret)).toBe(false);
       }
     }
+  });
+});
+
+// ---- Q24 (decisions #133, #134): a short answer, a visual, the full explanation in a closed fold ----------------------
+
+/** The words a person sees without opening anything: every component outside a fold, an amount as two words. */
+function visibleWords(reply: Reply): number {
+  const all = components(reply.messages);
+  const folded = new Set(all.filter((c) => c.component === 'Fold').flatMap((c) => c.children as string[]));
+  const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+  let total = 0;
+  for (const c of all) {
+    if (folded.has(c.id) || c.component === 'Stack') continue;
+    if (c.component === 'Text') total += words(String(c.text));
+    if (c.component === 'Fold') total += words(String(c.label));
+    if (c.component === 'Explanation') for (const p of c.paragraphs as ExplanationParagraph[]) for (const part of p.parts) total += 'text' in part ? words(part.text) : 2;
+    if (c.component === 'Glance') {
+      const g = c as unknown as { badge?: { label: string }; counts?: { label: string }[]; bars?: { label: string; text: string }[]; pairs?: { label: string; before: string; after: string }[]; links?: { label: string; links: { label: string }[] }; source?: { text: string } };
+      total += words(g.badge?.label ?? '') + (g.counts ?? []).reduce((n, x) => n + words(x.label), 0) + (g.bars ?? []).reduce((n, x) => n + words(x.label) + 1, 0);
+      total += (g.pairs ?? []).reduce((n, x) => n + words(`${x.label} ${x.before} ${x.after}`), 0) + words(g.links?.label ?? '') + (g.links?.links ?? []).reduce((n, x) => n + words(x.label), 0) + words(g.source?.text ?? '');
+    }
+  }
+  return total;
+}
+const foldOf = (reply: Reply) => components(reply.messages).find((c) => c.component === 'Fold');
+const foldText = (reply: Reply) => {
+  const fold = foldOf(reply);
+  if (!fold) return '';
+  const inside = components(reply.messages).filter((c) => (fold.children as string[]).includes(c.id));
+  return inside.flatMap((c) => (c.paragraphs as ExplanationParagraph[]).map(readText)).join('\n');
+};
+
+describe('every reply leads with a short answer (decision 133)', () => {
+  it('"What changes" stays within the word budget outside its fold, for every question and every option', () => {
+    const c = ctx();
+    for (const group of groups) {
+      const decision = books.decisionById.get(group.decisionIds[0])!;
+      const r = open(c, emptyMemory(group.id));
+      for (const option of [null, ...decision.options.map((o) => o.id)]) {
+        const memory = option === null ? r.memory : respond(c, r.memory, action('choose', { option })).memory;
+        const reply = ask(c, memory, 'changes');
+        if (components(reply.messages).some((x) => x.component === 'Fold')) expect(visibleWords(reply), `${group.kind} ${option}`).toBeLessThanOrEqual(45);
+      }
+    }
+  });
+
+  it('puts the country answer in one short block and the five parts in the fold', () => {
+    const { c, memory } = withCountry('NL');
+    const reply = ask(c, memory, 'changes');
+    expect(visibleWords(reply)).toBeLessThanOrEqual(45);
+    expect(foldOf(reply)!.label).toBe(say('review.explain.more'));
+    expect(foldOf(reply)!.open).toBeUndefined();
+    const text = foldText(reply);
+    for (const part of ['intra-community supply', "The data doesn't say whether they are a business customer", 'marked for rebooking', 'tax advisor']) expect(text).toContain(part);
+    expect(readText(paragraphsOf(reply)[0])).toMatch(/^Sets the country to Netherlands and marks \d+ of \d+ invoices for rebooking\./);
+    // The before and after, and the VAT as an amount that opens.
+    const glance = components(reply.messages).find((x) => x.component === 'Glance')!;
+    expect((glance.pairs as { before: string; after: string }[])[0]).toMatchObject({ before: 'unknown', after: 'Netherlands' });
+    expect(amountsOf(reply).some((a) => a.label === say('review.explain.label.vat') && a.target)).toBe(true);
+  });
+
+  it('"Why is this first?": a short answer, four bars with their points from the profile, the model and labels in the fold', () => {
+    const c = ctx();
+    const group = firstOfKind('missingCountry');
+    const question = group.questions[0];
+    const reply = ask(c, open(c, emptyMemory(group.id)).memory, 'whyFirst');
+    // The four bars and the links to what it unlocks are counted too, so this one gets a little more room.
+    expect(visibleWords(reply)).toBeLessThanOrEqual(50);
+    const glance = components(reply.messages).find((x) => x.component === 'Glance')!;
+    const u = c.rules.urgency;
+    const bars = glance.bars as { label: string; text: string; value: number; max: number }[];
+    expect(bars.map((b) => b.label)).toEqual(['Consequence', 'Money at risk', 'Unblocks', 'Quick']);
+    expect(bars.map((b) => b.max)).toEqual([u.maxPoints.consequence, u.maxPoints.moneyAtRisk, u.maxPoints.unblocks, u.maxPoints.quick]);
+    expect(bars.map((b) => b.value)).toEqual([question.factors.consequence, question.factors.moneyAtRisk, question.factors.unblocks, question.factors.quick]);
+    expect(bars[0].text).toBe(`${Math.round(question.factors.consequence)}/${u.maxPoints.consequence}`); // check-allow: rounds points, not money
+    expect(glance.badge).toMatchObject({ label: say(`urgency.label.${question.label}`), tone: 'error' });
+    expect(foldOf(reply)!.label).toBe(say('review.explain.first.more'));
+    const text = foldText(reply);
+    expect(text).toContain('Every question gets a score');
+    expect(text).toContain(`Do now, ${u.labels.doNow} and above`);
+    expect(text).toContain(`Can wait, below ${u.labels.next}`);
+    expect(textOf(reply)).toContain(`Scores ${question.score} of 100`);
+  });
+
+  it('"Why this answer?": the answer, its source as one muted line, the alternatives and the confidence in the fold', () => {
+    const c = ctx();
+    for (const kind of ['missingCountry', 'possibleDuplicatePartner']) {
+      const reply = ask(c, open(c, emptyMemory(firstOfKind(kind).id)).memory, 'whySuggestion');
+      expect(visibleWords(reply), kind).toBeLessThanOrEqual(45);
+      const glance = components(reply.messages).find((x) => x.component === 'Glance')!;
+      expect((glance.source as { text: string }).text.length).toBeGreaterThan(0);
+      expect(foldOf(reply), kind).toBeDefined();
+    }
+    const dup = ask(c, open(c, emptyMemory(firstOfKind('possibleDuplicatePartner').id)).memory, 'whySuggestion');
+    expect(foldText(dup)).toContain('The other options are');
+    expect(foldText(dup)).toContain('sure');
   });
 });

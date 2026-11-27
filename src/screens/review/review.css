@@ -67,6 +67,17 @@
 
 /* Label and value rows: evidence, source rows. */
 .ds-review__explanation { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ds-review__explanation .ds-review__text--lead { font-size: 14px; line-height: 20px; font-weight: 500; }
+.ds-review__explanation .ds-review__text--muted { color: var(--ds-c-61615b); }
+/* The compact visual of a reply (decisions 133 and 134). */
+.ds-review__glance { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ds-review__glance-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.ds-review__bars { display: flex; flex-direction: column; gap: 6px; max-width: 360px; }
+.ds-review__bar { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px; font-size: 14px; line-height: 20px; }
+.ds-review__bar-label { color: var(--ds-c-61615b); }
+.ds-review__pair { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 14px; line-height: 20px; }
+.ds-review__pair-before { color: var(--ds-c-61615b); }
+.ds-review__source { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ds-c-61615b); }
 .ds-review__facts { display: flex; flex-direction: column; gap: 6px; margin: 0; width: 100%; }
 .ds-review__fact { display: grid; grid-template-columns: minmax(96px, 160px) minmax(0, 1fr); gap: 4px 12px; font-size: 14px; line-height: 20px; }
 .ds-review__fact-label { color: var(--ds-c-61615b); }

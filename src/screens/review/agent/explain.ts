@@ -27,11 +27,13 @@ import {
 } from '../../../domain';
 import type { DecisionGroup, Suggestion } from '../../../domain';
 import { formatDate } from '../../lineage/shared';
+import { LABEL_COLOR } from '../../decisions/model';
 import { selectionTarget } from '../../books/shared/selection';
 import { CONTACT, countryName, decisionOf, effectOf, groupOf, optionLabel, titleOf, waitsFor } from './build';
 import type { AmountShape } from './build';
 import type { Unit } from './plan';
-import type { AgentContext, ExplanationParagraph, ExplanationPart } from './types';
+import { act } from './messages';
+import type { AgentContext, Explained, ExplanationParagraph, ExplanationPart, GlanceSpec } from './types';
 
 // ---- writing --------------------------------------------------------------------------------------------------
 
@@ -62,6 +64,13 @@ class Tell {
     return `${MARK}${name}${MARK}`;
   }
 
+  /** What the answer does: the paragraph is kept, so the short answer can lean on it. */
+  doesPara: ExplanationParagraph | null = null;
+  does(...sentences: (string | false | null | undefined)[]): ExplanationParagraph | null {
+    this.doesPara = this.paragraph(...sentences);
+    return this.doesPara;
+  }
+
   paragraph(...sentences: (string | false | null | undefined)[]): ExplanationParagraph | null {
     const text = sentences.filter((s): s is string => typeof s === 'string' && s !== '').join(' ');
     if (text === '') return null;
@@ -76,6 +85,27 @@ class Tell {
     });
     return { parts };
   }
+}
+
+/** The first sentence of a paragraph, and what is left of it (an amount inside the sentence stays with it). */
+function firstSentence(paragraph: ExplanationParagraph): [ExplanationParagraph, ExplanationParagraph | null] {
+  const end = /[.!?](?=\s|$)/;
+  for (let i = 0; i < paragraph.parts.length; i += 1) {
+    const part = paragraph.parts[i];
+    if (!('text' in part)) continue;
+    const match = end.exec(part.text);
+    if (!match) continue;
+    const cut = match.index + 1;
+    const head = [...paragraph.parts.slice(0, i), { text: part.text.slice(0, cut) }];
+    const tail = [{ text: part.text.slice(cut).trimStart() }, ...paragraph.parts.slice(i + 1)].filter((p) => !('text' in p) || p.text !== '');
+    return [{ parts: head }, tail.length > 0 ? { parts: tail } : null];
+  }
+  return [paragraph, null];
+}
+
+/** Sets the paragraphs of a fold: a lead line first, the detail at the end smaller and muted (decision #134). */
+function styled(paragraphs: ExplanationParagraph[]): ExplanationParagraph[] {
+  return paragraphs.map((p, i) => ({ ...p, variant: i === 0 ? 'lead' : paragraphs.length >= 4 && i >= paragraphs.length - 2 ? 'muted' : 'body' }));
 }
 
 const present = (list: (ExplanationParagraph | null)[]): ExplanationParagraph[] => list.filter((p): p is ExplanationParagraph => p !== null);
@@ -217,11 +247,46 @@ function missingCountry(f: Facts): ExplanationParagraph[] {
 
   return present([
     paragraph,
-    t.paragraph(does),
+    t.does(does),
     t.paragraph(means, conflict),
     t.paragraph(t.say(`review.explain.country.unknown.${rule ?? 'any'}`), ...unknownLines(f, ['effect.unknown.vatTreatment'])),
     t.paragraph(t.say(rule === null ? 'review.explain.country.next.any' : rule === 'domestic' ? 'review.explain.country.next.domestic' : 'review.explain.country.next.away')),
   ]);
+}
+
+/** The short answer for a country: what is set, how many invoices are marked, and what depends on it (decision #133). */
+function missingCountryShort(f: Facts): { short: ExplanationParagraph; glance: GlanceSpec } | null {
+  const { ctx, t, first, answer } = f;
+  const partnerId = partnerOf(ctx.books, first);
+  const invoices = partnerId ? (ctx.books.invoicesByPartner.get(partnerId) ?? []) : [];
+  const country = answer.option === null ? null : answer.option === 'other' ? (answer.value ?? null) : answer.option;
+  const rule = country === null ? null : supplyRule(ctx.books, country);
+  const domestic = list(ctx, [...domesticCountries(ctx.books)].map((code) => countryName(ctx, code)));
+  const vat = () => t.money(totals(ctx, invoices).vat, base(ctx), 'review.explain.label.vat', sumTarget(invoices, 'vat'));
+  const withVat = invoices.filter((i) => toCents(i.booked.vat.amount) !== 0).length;
+  if (country === null || rule === null) {
+    return { short: t.paragraph(t.say('review.explain.country.short.any', { domestic })) as ExplanationParagraph, glance: { pairs: [{ label: ctx.say('review.explain.glance.country'), before: ctx.say('review.explain.glance.unknown'), after: ctx.say('review.explain.glance.chosen') }] } };
+  }
+  const named = countryName(ctx, country);
+  const marked = rule === 'domestic' ? invoices.length - withVat : withVat;
+  const short = t.paragraph(t.say(`review.explain.country.short.${rule}`, { country: named, marked, count: invoices.length, vat: vat() })) as ExplanationParagraph;
+  const glance: GlanceSpec = {
+    pairs: [{ label: ctx.say('review.explain.glance.country'), before: ctx.say('review.explain.glance.unknown'), after: named }],
+    counts: [
+      ...(marked > 0 ? [{ label: ctx.say('review.explain.glance.rebook', { count: marked }), tone: 'warning' as const }] : []),
+      ...(rule !== 'domestic' ? [{ label: ctx.say('review.explain.glance.provisional'), tone: 'warning' as const }] : []),
+    ],
+  };
+  return { short, glance };
+}
+
+/** The VAT id before and after, where an id is entered. */
+function vatIdGlance(f: Facts): GlanceSpec | undefined {
+  const { ctx, first, answer } = f;
+  if (answer.option !== 'enter' || !answer.value) return undefined;
+  const partner = partnerOf(ctx.books, first);
+  const old = (partner ? ctx.books.partnerById.get(partner)?.vat_id : '') ?? '';
+  return { pairs: [{ label: ctx.say('review.explain.glance.vatId'), before: old.trim() === '' ? ctx.say('review.explain.glance.unknown') : old, after: answer.value }] };
 }
 
 // ---- a VAT id -------------------------------------------------------------------------------------------------------------
@@ -287,7 +352,7 @@ function vatId(f: Facts): ExplanationParagraph[] {
       ? t.say(zeroOpen ? 'review.explain.vatid.next.enterZero' : 'review.explain.vatid.next.enter')
       : t.say('review.explain.vatid.next.none');
 
-  return present([paragraph, t.paragraph(zeroLine, idLine), t.paragraph(does), t.paragraph(means), t.paragraph(unknown, ...unknownLines(f)), t.paragraph(next)]);
+  return present([paragraph, t.paragraph(zeroLine, idLine), t.does(does), t.paragraph(means), t.paragraph(unknown, ...unknownLines(f)), t.paragraph(next)]);
 }
 
 // ---- a refund no credit note explains, a payment no invoice explains --------------------------------------------
@@ -358,7 +423,7 @@ function payment(f: Facts, kind: 'refund' | 'receipt'): ExplanationParagraph[] {
     next = t.say('review.explain.receipt.next.leave');
   }
   const unknown = t.paragraph(t.say(`review.explain.${family}.unknown`), engineNote(f), ...unknownLines(f));
-  return present([touches, t.paragraph(does), t.paragraph(means), unknown, t.paragraph(next)]);
+  return present([touches, t.does(does), t.paragraph(means), unknown, t.paragraph(next)]);
 }
 
 // ---- an overpayment ------------------------------------------------------------------------------------------------------------
@@ -405,7 +470,7 @@ function overpayment(f: Facts): ExplanationParagraph[] {
   const vat = () => t.money(totals(ctx, invoices).vat, base(ctx), 'review.explain.label.vat', sumTarget(invoices, 'vat'));
   const means = option === 'write_off' ? t.say('review.explain.overpay.means.write', { excess: excess() }) : t.say(one ? 'review.explain.overpay.means.stay.one' : 'review.explain.overpay.means.stay', { vat: vat() });
   const next = option === null ? t.say('review.explain.next.none') : t.say(`review.explain.overpay.next.${option === 'keep_as_credit' ? 'keep' : option === 'refund' ? 'refund' : 'write'}`);
-  return present([touches, t.paragraph(does), t.paragraph(means), t.paragraph(t.say('review.explain.overpay.unknown'), ...unknownLines(f)), t.paragraph(next)]);
+  return present([touches, t.does(does), t.paragraph(means), t.paragraph(t.say('review.explain.overpay.unknown'), ...unknownLines(f)), t.paragraph(next)]);
 }
 
 // ---- two records that may be one company -----------------------------------------------------------------------------------
@@ -462,7 +527,7 @@ function duplicate(f: Facts): ExplanationParagraph[] {
       shared && t.say('review.explain.duplicate.shared', { fields: named(true) }),
       differs && t.say('review.explain.duplicate.differs', { fields: named(false) }),
     ),
-    t.paragraph(does),
+    t.does(does),
     t.paragraph(means),
     t.paragraph(t.say('review.explain.duplicate.unknown'), sure, engineNote(f)),
     t.paragraph(t.say(merge ? 'review.explain.duplicate.next.merge' : answer.option === null ? 'review.explain.next.none' : 'review.explain.duplicate.next.keep')),
@@ -536,7 +601,7 @@ function classification(f: Facts): ExplanationParagraph[] {
             : t.say('review.explain.account.means.partly', { unknown: moves.length - sameCount, count: moves.length, vat: movedVatAmount() });
 
   const next = to === null ? t.say('review.explain.next.none') : t.say('review.explain.account.next', { to, toName });
-  return present([touches, t.paragraph(does), t.paragraph(means), t.paragraph(t.say('review.explain.account.unknown'), engineNote(f), ...unknownLines(f)), t.paragraph(next)]);
+  return present([touches, t.does(does), t.paragraph(means), t.paragraph(t.say('review.explain.account.unknown'), engineNote(f), ...unknownLines(f)), t.paragraph(next)]);
 }
 
 // ---- a rounding difference ------------------------------------------------------------------------------------------------------------
@@ -575,17 +640,14 @@ function rounding(f: Facts): ExplanationParagraph[] {
       );
   const does = t.say(answer.option === 'use_net_plus_vat' ? 'review.explain.rounding.does.net' : answer.option === 'use_export_gross' ? 'review.explain.rounding.does.gross' : 'review.explain.rounding.does.none', { diff: diffAmount() });
   const next = answer.option === 'use_net_plus_vat' ? 'review.explain.rounding.next.net' : answer.option === 'use_export_gross' ? 'review.explain.rounding.next.gross' : 'review.explain.next.none';
-  return present([touches, t.paragraph(does), t.paragraph(t.say('review.explain.rounding.means', { vat })), t.paragraph(t.say('review.explain.rounding.unknown'), engineNote(f), ...unknownLines(f)), t.paragraph(t.say(next))]);
+  return present([touches, t.does(does), t.paragraph(t.say('review.explain.rounding.means', { vat })), t.paragraph(t.say('review.explain.rounding.unknown'), engineNote(f), ...unknownLines(f)), t.paragraph(t.say(next))]);
 }
 
 // ---- "What changes in my books?" -----------------------------------------------------------------------------------------------------
 
-/** The explanation of what an answer changes, or null for a kind of question this agent has no template for. */
-export function explainChanges(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>, answer: Answer): ExplanationParagraph[] | null {
-  const group = groupOf(ctx, unit.groupId);
-  const first = decisionOf(ctx, unit.decisionIds[0]);
-  const f: Facts = { ctx, t: new Tell(ctx), ids: unit.decisionIds, group, first, answer };
-  switch (first.type) {
+/** The paragraphs of the full explanation of what an answer changes, or null for a kind of question this agent has no template for. */
+function changesParagraphs(f: Facts): ExplanationParagraph[] | null {
+  switch (f.first.type) {
     case 'missing_country':
       return missingCountry(f);
     case 'malformed_vat_id':
@@ -607,6 +669,26 @@ export function explainChanges(ctx: AgentContext, unit: Pick<Unit, 'groupId' | '
   }
 }
 
+/** "What changes in my books?": a short answer, what moves as a visual, and the five parts one level down (decisions #128, #133). */
+export function explainChanges(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>, answer: Answer): Explained | null {
+  const group = groupOf(ctx, unit.groupId);
+  const first = decisionOf(ctx, unit.decisionIds[0]);
+  const f: Facts = { ctx, t: new Tell(ctx), ids: unit.decisionIds, group, first, answer };
+  const all = changesParagraphs(f);
+  if (all === null || all.length === 0) return null;
+  const moreLabel = ctx.say('review.explain.more');
+  if (first.type === 'missing_country') {
+    const custom = missingCountryShort(f);
+    if (custom) return { short: [custom.short], glance: custom.glance, more: styled(all), moreLabel };
+  }
+  const does = f.t.doesPara;
+  const at = does ? all.indexOf(does) : -1;
+  if (does === null || at < 0) return { short: [all[0]], more: styled(all.slice(1)), moreLabel };
+  const [lead, rest] = firstSentence(does);
+  const glance = first.type === 'malformed_vat_id' ? vatIdGlance(f) : undefined;
+  return { short: [lead], ...(glance ? { glance } : {}), more: styled(all.map((p, i) => (i === at ? rest : p)).filter((p): p is ExplanationParagraph => p !== null)), moreLabel };
+}
+
 /** The name of an answer in the explanation's own words: the country typed, the account, or the engine's label. */
 export function answerName(ctx: AgentContext, decisionId: string, answer: Answer): string {
   if (answer.option === null) return '';
@@ -621,17 +703,13 @@ export function answerName(ctx: AgentContext, decisionId: string, answer: Answer
 
 // ---- "Why is this first?" ------------------------------------------------------------------------------------------------------------------
 
-export function explainWhyFirst(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>): ExplanationParagraph[] {
+export function explainWhyFirst(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>): Explained {
   const t = new Tell(ctx);
   const group = groupOf(ctx, unit.groupId);
   const question = group.questions.find((q) => q.decisionId === unit.decisionIds[0])!;
   const u = ctx.rules.urgency;
   const points = (value: number) => whole(ctx, value);
   const records = referencedRecords(ctx, unit.decisionIds[0]);
-
-  const score = t.paragraph(
-    unit.decisionIds.length > 1 ? t.say('review.explain.first.scoreMany', { score: question.score, label: ctx.say(`urgency.label.${question.label}`), count: unit.decisionIds.length }) : t.say('review.explain.first.score', { score: question.score, label: ctx.say(`urgency.label.${question.label}`) }),
-  );
 
   const kind = t.say('review.explain.first.kind', { points: points(question.factors.consequence), max: u.maxPoints.consequence, reason: ctx.say(consequenceReasonKey(question.kind)) });
   const money =
@@ -656,19 +734,31 @@ export function explainWhyFirst(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 
     const owner = ctx.groups.find((g) => g.decisionIds.includes(id));
     if (owner) waiting.set(owner.id, (waiting.get(owner.id) ?? 0) + 1);
   }
-  const unlocks = [...waiting].map(([id, count]) => t.say('review.explain.first.unlock', { title: titleOf(ctx, id), count }));
   const waits = waitsFor(ctx, { groupId: unit.groupId, decisionIds: [unit.decisionIds[0]] });
   // The model first, then this question (decision 132). Every number comes from the profile's rules.
   const model = t.paragraph(t.say('review.explain.first.model', { consequence: u.maxPoints.consequence, money: u.maxPoints.moneyAtRisk, unblocks: u.maxPoints.unblocks, quick: u.maxPoints.quick }));
   const labels = t.paragraph(t.say('review.explain.first.labels', { doNow: u.labels.doNow, next: u.labels.next }));
-  return present([
-    model,
-    labels,
-    score,
-    t.paragraph(kind, money),
-    t.paragraph(unblocks, quick),
-    t.paragraph(unlocks.length > 0 && t.say('review.explain.first.unlocks', { list: list(ctx, unlocks) }), waits.length > 0 && t.say('review.explain.first.waits', { list: list(ctx, waits.map((g) => titleOf(ctx, g.id))) })),
-  ]);
+  // The short answer: the score and what most of it comes from. The visual shows the four parts.
+  const ranked = (['consequence', 'moneyAtRisk', 'unblocks', 'quick'] as const).map((key) => ({ key, value: question.factors[key] })).filter((x) => x.value > 0).sort((x, y) => y.value - x.value).slice(0, 2);
+  const driver = (key: 'consequence' | 'moneyAtRisk' | 'unblocks' | 'quick'): string =>
+    key === 'moneyAtRisk' && question.moneyAtRisk
+      ? t.say('review.explain.first.driver.moneyAtRisk', { amount: t.money(question.moneyAtRisk.cents, question.moneyAtRisk.currency, 'review.briefing.atRisk', records.length === 1 ? records[0] : undefined) })
+      : t.say(`review.explain.first.driver.${key}`);
+  const short = t.paragraph(
+    unit.decisionIds.length > 1 ? t.say('review.explain.first.shortMany', { score: question.score, label: ctx.say(`urgency.label.${question.label}`), count: unit.decisionIds.length }) : t.say('review.explain.first.short', { score: question.score, label: ctx.say(`urgency.label.${question.label}`) }),
+    ranked.length > 0 && t.say('review.explain.first.shortDrivers', { drivers: list(ctx, ranked.map((x) => driver(x.key))) }),
+  ) as ExplanationParagraph;
+  const bar = (key: 'consequence' | 'moneyAtRisk' | 'unblocks' | 'quick', max: number) => ({ label: ctx.say(`review.explain.first.bar.${key}`), text: ctx.say('review.explain.first.bar.points', { points: points(question.factors[key]), max }), value: question.factors[key], max });
+  const unlockLinks = [...waiting].map(([id, count]) => ({ label: titleOf(ctx, id), count, onPress: act('goTo', { groupId: id }) }));
+  const total = unlockLinks.reduce((sum, l) => sum + l.count, 0);
+  const glance: GlanceSpec = {
+    badge: { label: ctx.say(`urgency.label.${question.label}`), tone: LABEL_COLOR[question.label] as 'error' | 'warning' | 'gray' },
+    bars: [bar('consequence', u.maxPoints.consequence), bar('moneyAtRisk', u.maxPoints.moneyAtRisk), bar('unblocks', u.maxPoints.unblocks), bar('quick', u.maxPoints.quick)],
+    ...(total > 0 ? { links: { label: ctx.say('review.explain.first.glance.unlocks', { count: total }), links: unlockLinks.map((l) => ({ label: l.label, onPress: l.onPress })) } } : {}),
+  };
+  // The full explanation, one level down: the model and the labels (decision 132), then this question's parts.
+  const more = present([model, labels, t.paragraph(kind, money), t.paragraph(unblocks, quick), t.paragraph(waits.length > 0 && t.say('review.explain.first.waits', { list: list(ctx, waits.map((g) => titleOf(ctx, g.id))) }))]);
+  return { short: [short], glance, more: styled(more), moreLabel: ctx.say('review.explain.first.more') };
 }
 
 /** The one record a question points at, where it has exactly one: the invoice or the payment. */
@@ -681,7 +771,7 @@ function referencedRecords(ctx: AgentContext, decisionId: string): { kind: strin
 
 // ---- "Why this answer?" ---------------------------------------------------------------------------------------------------------------------
 
-export function explainWhyAnswer(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>, suggestion: Suggestion): ExplanationParagraph[] {
+function whyAnswerParagraphs(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>, suggestion: Suggestion): ExplanationParagraph[] {
   const t = new Tell(ctx);
   const { books } = ctx;
   const first = decisionOf(ctx, unit.decisionIds[0]);
@@ -791,7 +881,7 @@ export function explainWhyAnswer(ctx: AgentContext, unit: Pick<Unit, 'groupId' |
 }
 
 /** "Why this answer?" when there is no suggestion: what was looked at, and why it didn't lead to one. */
-export function explainNoSuggestion(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>): ExplanationParagraph[] {
+function noSuggestionParagraphs(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>): ExplanationParagraph[] {
   const t = new Tell(ctx);
   const { books } = ctx;
   const first = decisionOf(ctx, unit.decisionIds[0]);
@@ -818,4 +908,22 @@ export function explainNoSuggestion(ctx: AgentContext, unit: Pick<Unit, 'groupId
     );
   }
   return present([t.paragraph(t.say('review.explain.answer.none.lead'), ...looked), t.paragraph(engine), t.paragraph(t.say('review.explain.answer.none.sure'))]);
+}
+
+/** Splits paragraphs into the short answer (the first sentence) and the rest, one level down. */
+function shortened(ctx: AgentContext, all: ExplanationParagraph[], glance?: GlanceSpec): Explained | null {
+  if (all.length === 0) return null;
+  const [lead, rest] = firstSentence(all[0]);
+  const more = [rest, ...all.slice(1)].filter((p): p is ExplanationParagraph => p !== null);
+  return { short: [lead], ...(glance ? { glance } : {}), more: styled(more), moreLabel: ctx.say('review.explain.answer.more') };
+}
+
+/** "Why this answer?": the answer in a sentence, its source as one muted line, the alternatives and the confidence in the fold. */
+export function explainWhyAnswer(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>, suggestion: Suggestion): Explained | null {
+  const source = ctx.say(suggestion.source.key, suggestion.source.params as Record<string, string | number>);
+  return shortened(ctx, whyAnswerParagraphs(ctx, unit, suggestion), { source: { text: source } });
+}
+
+export function explainNoSuggestion(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>): Explained | null {
+  return shortened(ctx, noSuggestionParagraphs(ctx, unit));
 }
