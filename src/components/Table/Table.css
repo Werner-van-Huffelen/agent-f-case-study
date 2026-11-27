@@ -23,7 +23,7 @@
 .ds-table-wrapper {
   border-radius: 12px;
   border: 1px solid var(--ds-neutral-200);
-  background: var(--ds-white);
+  background: var(--ds-content);
   overflow: hidden;
   font-family: var(--ds-font-sans);
 }
@@ -44,7 +44,7 @@
 }
 
 .ds-table__header-cell {
-  background: var(--ds-neutral-50);
+  background: var(--ds-content);
   text-align: left;
   vertical-align: middle;
   font-weight: 500;

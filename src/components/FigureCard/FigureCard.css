@@ -7,7 +7,7 @@
   padding: 20px;
   border: 1px solid var(--ds-neutral-200);
   border-radius: 12px;
-  background-color: var(--ds-surface);
+  background-color: var(--ds-content);
   font-family: var(--ds-font-sans);
   color: var(--ds-neutral-950);
   text-align: left;

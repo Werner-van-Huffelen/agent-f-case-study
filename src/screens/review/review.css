@@ -35,7 +35,7 @@
 .ds-review__you-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The briefing. */
-.ds-review__briefing { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-neutral-50); }
+.ds-review__briefing { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-content); }
 .ds-review__briefing-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .ds-review__briefing-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--ds-neutral-200); font-size: 14px; line-height: 20px; }
 .ds-review__briefing-row:first-child { border-top: 0; }
@@ -44,14 +44,13 @@
 /* A question, an offer or a step: a card in the thread. */
 .ds-review__card,
 .ds-review__step { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 20px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-content); min-width: 0; }
-.ds-review__step { background-color: var(--ds-neutral-50); }
 .ds-review__card > *,
 .ds-review__step > * { max-width: 100%; }
 .ds-review__card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ds-review__card-title { font-size: 16px; line-height: 24px; font-weight: 600; }
 .ds-review__subject { display: flex; margin: 0; }
-/* The one sand block of a question: what we found about the partner, then the suggestion and its source. */
-.ds-review__sand { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 8px; background-color: var(--ds-neutral-50); }
+/* What we found about the partner, then the suggestion and its source: no fill and no box of its own (decisions 127, 137). */
+.ds-review__sand { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; box-sizing: border-box; }
 .ds-review__effect { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; width: 100%; }
 .ds-review__options { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; }
 .ds-review__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
