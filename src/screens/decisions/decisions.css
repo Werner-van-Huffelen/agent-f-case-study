@@ -91,3 +91,15 @@
 .ds-decisions__score::-webkit-progress-bar { background-color: var(--ds-neutral-200); }
 .ds-decisions__score::-webkit-progress-value { background-color: var(--ds-neutral-950); }
 .ds-decisions__score::-moz-progress-bar { background-color: var(--ds-neutral-950); }
+
+/* Answered questions as a compact list (Q14). */
+.ds-decisions__answered-list { display: flex; flex-direction: column; gap: 8px; }
+.ds-decisions__done-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ds-decisions__done-row { border-top: 1px solid var(--ds-neutral-200); padding: 8px 0; }
+.ds-decisions__done-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.ds-decisions__done-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; line-height: 20px; color: inherit; text-align: left; cursor: pointer; }
+.ds-decisions__done-toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary); border-radius: 4px; }
+.ds-decisions__done-line > .ds-button { margin-left: auto; }
+.ds-decisions__done-details { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 0 20px; }
+.ds-decisions__subject { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.ds-decisions__now { display: flex; margin: 0; padding: 12px 16px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-neutral-50); }

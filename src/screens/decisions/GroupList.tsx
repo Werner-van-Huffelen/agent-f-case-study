@@ -71,7 +71,7 @@ export function GroupList() {
 
         {canDecide ? (
           <>
-            <FocusCard focus={focusOf(groups, decisions, rules)} onStart={open} onContinue={carryOn} />
+            {!state.signedOff && <FocusCard focus={focusOf(groups, decisions, rules)} onStart={open} onContinue={carryOn} />}
             {URGENCY_SECTIONS.map((section) => {
               const list = groupsOf(groups, decisions, section);
               return list.length === 0 ? null : (

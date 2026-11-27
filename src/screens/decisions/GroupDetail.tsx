@@ -6,13 +6,13 @@ import { useAppData } from '../../app/AppData';
 import { useApp, usePermissions } from '../../app/AppState';
 import { useNavigator } from '../../app/Navigation';
 import { ScreenHeader } from '../../app/ScreenHeader';
-import { decisionEffect } from '../../domain';
+import { decisionEffect, recordKindFor } from '../../domain';
 import type { DecisionGroup } from '../../domain';
 import { useT } from '../../profile';
+import { AnsweredList, RecordPicker, Subject } from './Answered';
 import { Effect } from './Effect';
 import { AppliesTable, EvidenceBlocks } from './Evidence';
 import { LABEL_COLOR, combineEffects, decidedClusters, nextOpenGroup, openQuestions, progressOf, suggestionSpread } from './model';
-import type { Cluster } from './model';
 import { useDecisionText } from './text';
 
 /**
@@ -63,7 +63,7 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
   // What the answer rests on, on demand: the records of one question, or the table of the whole group.
   const evidence: ReactNode = (
     <>
-      {group.count > 1 && <AppliesTable group={group} editable={editable} onApart={setApart} onChange={takeBack} />}
+      {group.count > 1 && <AppliesTable group={group} editable={editable} onApart={setApart} onChange={takeBack} now={mode === 'single' ? scope[0] : undefined} />}
       {(group.count === 1 || mode === 'single') && (
         <Disclosure label={t('decisions.evidence.title')}>
           <EvidenceBlocks decisionId={mode === 'single' ? scope[0] : group.decisionIds[0]} />
@@ -120,7 +120,7 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
 
       {signedOff && <Alert variant="info" title={t('decisions.signedOff')} />}
 
-      {clusters.length > 0 && <Answered group={group} clusters={clusters} editable={editable} onUndo={undo} />}
+      {clusters.length > 0 && <AnsweredList group={group} clusters={clusters} editable={editable} onUndo={undo} />}
 
       {open.length > 0 && !canDecide && (
         <p className="ds-decisions__notice">{t('decisions.record.openCount', { open: open.length, count: group.count, role: text.decidingRole })}</p>
@@ -130,6 +130,11 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
         <p className="ds-decisions__question">
           {shownDecision.question}
           {apartId === null && <span className="ds-decisions__muted"> {t('decisions.question.position', { n: group.count - open.length + 1, total: group.count })}</span>}
+        </p>
+      )}
+      {questionShown && (
+        <p className="ds-decisions__now" aria-label={t('decisions.subject.label')}>
+          <Subject decisionId={scope[0]} withLineage />
         </p>
       )}
 
@@ -158,38 +163,6 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
   );
 }
 
-/** What was answered for a group, by whom and when, with the effect it has, and the way to take it back until sign-off. */
-function Answered({ group, clusters, editable, onUndo }: { group: DecisionGroup; clusters: Cluster[]; editable: boolean; onUndo: (ids: string[]) => void }) {
-  const t = useT();
-  const text = useDecisionText();
-  const { books } = useAppData();
-  return (
-    <div className="ds-decisions__answers">
-      {clusters.map((cluster) => {
-        const effect = combineEffects(cluster.ids.map((id) => decisionEffect(books, id, cluster.option)));
-        return (
-          <section key={`${cluster.option}:${cluster.by}:${cluster.at}`} className="ds-decisions__answered" aria-label={t('decisions.answered.label', { group: text.title(group) })}>
-            <div className="ds-decisions__answered-head">
-              <h2 className="ds-decisions__heading">{t('decisions.answered.title', { count: cluster.ids.length })}</h2>
-              {editable && (
-                <Button hierarchy="secondary" size="sm" iconLeading={<Icon name="flip-backward" size={16} />} onClick={() => onUndo(cluster.ids)}>
-                  {t('decisions.undo')}
-                </Button>
-              )}
-            </div>
-            <p className="ds-decisions__text">
-              {t('decisions.answered.line', { option: text.optionLabel(cluster.ids[0], cluster.option), role: text.roleName(cluster.by), when: text.when(cluster.at) })}
-            </p>
-            <Disclosure label={t('decisions.effect.titleDone')}>
-              <Effect effect={effect} headingLevel={3} titleKey="decisions.effect.titleDone" hideTitle />
-            </Disclosure>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
 /** The options of the open question or questions, the effect of the one chosen, and the confirm. */
 function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: DecisionGroup; scope: string[]; batch: boolean; leave?: () => void; onAnswered: (ids: string[]) => void }) {
   const t = useT();
@@ -203,8 +176,15 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
   const suggested = batch ? sole : representative.suggested_option;
   const [choice, setChoice] = useState<string | null>(suggested && representative.options.some((o) => o.id === suggested) ? suggested : null);
   const [confirming, setConfirming] = useState(false);
+  // An option that points at a record (the invoice a payment settles) can't be confirmed before one is picked.
+  const [recordId, setRecordId] = useState<string | null>(null);
+  const pickKind = choice !== null && scope.length === 1 ? recordKindFor(representative.type, choice) : null;
 
-  const effect = useMemo(() => (choice === null ? null : combineEffects(scope.map((id) => decisionEffect(books, id, choice)))), [books, scope, choice]);
+  const effect = useMemo(
+    () => (choice === null ? null : combineEffects(scope.map((id) => decisionEffect(books, id, choice, pickKind !== null && recordId !== null ? { recordId } : {})))),
+    [books, scope, choice, pickKind, recordId],
+  );
+  const needsRecord = pickKind !== null && recordId === null;
 
   const suggestedBadge = (optionId: string) => {
     if (batch && spread.length > 1) {
@@ -231,7 +211,8 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
 
   const confirm = () => {
     if (choice === null) return;
-    actions.decide(scope, choice, group.id);
+    if (needsRecord) return;
+    actions.decide(scope, choice, group.id, pickKind !== null ? (recordId ?? undefined) : undefined);
     setConfirming(false);
     onAnswered(scope);
   };
@@ -244,7 +225,10 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
       <section className="ds-decisions__section" aria-label={t('decisions.answer.title')}>
         <h2 className="ds-decisions__heading">{t('decisions.answer.title')}</h2>
         {hint && <p className="ds-decisions__text">{hint}</p>}
-        <RadioGroup name={`answer-${group.id}-${scope[0]}`} type="icon-card" size="md" items={items} value={choice ?? undefined} onChange={setChoice} />
+        <RadioGroup name={`answer-${group.id}-${scope[0]}`} type="icon-card" size="md" items={items} value={choice ?? undefined} onChange={(next) => {
+            setChoice(next);
+            setRecordId(null);
+          }} />
         {suggested && representative.why_suggested && (
           <Disclosure label={t('decisions.suggestion.show')}>
             <p className="ds-decisions__text">{t('decisions.suggestion.why', { why: representative.why_suggested })}</p>
@@ -252,7 +236,14 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
         )}
       </section>
 
-      {effect && (
+      {pickKind !== null && choice !== null && (
+        <section className="ds-decisions__section" aria-label={t(`decisions.pick.title.${pickKind}`)}>
+          <h2 className="ds-decisions__heading">{t(`decisions.pick.title.${pickKind}`)}</h2>
+          <RecordPicker decisionId={scope[0]} option={choice} value={recordId} onPick={setRecordId} />
+        </section>
+      )}
+
+      {effect && !needsRecord && (
         <Disclosure label={t('decisions.effect.title')}>
           <Effect effect={effect} hideTitle />
         </Disclosure>
@@ -260,7 +251,7 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
 
 
       <div className="ds-decisions__actions">
-        <Button hierarchy="cta" disabled={choice === null} onClick={() => (batch ? setConfirming(true) : confirm())}>
+        <Button hierarchy="cta" disabled={choice === null || needsRecord} onClick={() => (batch ? setConfirming(true) : confirm())}>
           {batch ? t('decisions.confirm.batch', { count: scope.length }) : t('decisions.confirm')}
         </Button>
         {leave && (

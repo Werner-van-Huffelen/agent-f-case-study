@@ -387,9 +387,9 @@ describe('decisions and who can take them', () => {
 
     // back in the answered group, the answer can be taken back until sign-off
     window.history.back();
-    fireEvent.click(await button(copy('decisions.undo')));
+    fireEvent.click(await button(/^Undo/));
     await waitFor(() => expect(savedOf(storage).decisions).toEqual({}));
-    expect(screen.queryByRole('button', { name: copy('decisions.undo') })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Undo/  })).toBeNull();
     expect(screen.getByRole('button', { name: /^To review/ }).textContent).toContain('2 do now');
   });
 
@@ -400,8 +400,8 @@ describe('decisions and who can take them', () => {
     goTo(groupHash(group.id));
     const storage = preloaded('finance_lead', { decisions: answered, signedOff: { by: 'finance_lead', at: '2026-11-26T11:00:00.000Z' } });
     await renderApp({ storage });
-    expect(await screen.findByText(copy('decisions.answered.title', { count: group.count }))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy('decisions.undo') })).toBeNull();
+    expect(await screen.findByText(copy('decisions.answered.progress', { done: group.count, total: group.count }))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Undo/  })).toBeNull();
     expect(screen.getByText(copy('decisions.signedOff'))).toBeTruthy();
   });
 
