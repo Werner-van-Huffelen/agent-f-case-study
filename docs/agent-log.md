@@ -270,3 +270,9 @@ Template for each run:
 **Did:** partner lists split on and/und/or and commas; candidates follow the sentence's target (customers for sales invoices, suppliers for supplier invoices, both otherwise, falling back to all); the unused guide panel variant and `sidebarGuideChoice` removed; 40 unread `decisions.*` strings removed; bank lineage dates and filter-line countries formatted; the review briefing reads "You start with N questions" so the frozen count reads as the start.
 **Left:** the flaky books tests couldn't be reproduced; the fix loads the books before the wait and raises the wait ceiling to 10 s, because mounting the whole app is genuinely heavy. `fallbackTurn` and its strings are unused by the UI but left in the domain.
 **Checks:** 965 unit tests three times in a row, check clean, 11 e2e pass; browser: "sales invoices of Weber Systeme AG and Becker Werk" sets both partners without asking.
+
+## Run 44 · Q22 context questions that explain · Sonnet · main checkout · 27 Nov
+
+**Did:** an `Explanation` catalog component and `agent/explain.ts`: "What changes in my books?" in five paragraphs per question type (what it touches with real figures, what the answer does, the VAT rule from `domain/taxRules.ts`, what the data can't tell, what happens next); "Why is this first?" with the score parts; "Why this answer?" with evidence, alternatives and confidence; asking twice points back. About 200 new strings.
+**Got wrong / left:** sums over several invoices first opened the largest invoice's lineage; I sent it back twice until every sum opened a selection of exactly its rows (new `records` selection with net, VAT, gross, excess and difference). Customer type, VIES registration and proof of export aren't in the data; the explanations say so. The preview card still shows the generic unknowns line.
+**Checks:** 986 unit tests, check clean, 11 e2e pass; browser: the Netherlands explanation.
