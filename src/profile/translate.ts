@@ -87,3 +87,12 @@ export function clearMissingKeys(): void {
   lost.clear();
   active?.clear();
 }
+
+/**
+ * The locale for words (month and country names): the profile's language with the region of its locale,
+ * so an English interface for a German company says "January 2026" and "France", with German number formats.
+ */
+export function wordsLocale(profile: { locale: string; language: string }): string {
+  const region = profile.locale.split('-')[1];
+  return region ? `${profile.language}-${region}` : profile.language;
+}

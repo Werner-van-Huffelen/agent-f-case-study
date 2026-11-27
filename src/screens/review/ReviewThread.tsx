@@ -9,7 +9,7 @@ import { useAppData } from '../../app/AppData';
 import { useApp, usePermissions } from '../../app/AppState';
 import { useNavigator } from '../../app/Navigation';
 import { nextStep, viewOfStep } from '../../app/views';
-import { useProfile, useT } from '../../profile';
+import { useProfile, useT, wordsLocale } from '../../profile';
 import { commandsOf, emptyMemory, open, respond, typed } from './agent/agent';
 import { INTENTS } from './agent/intents';
 import type { A2uiMessage, AgentAction, AgentContext, AppCommand, Memory, Reply } from './agent/types';
@@ -61,6 +61,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
       canSeeContactDetails: permissions.canSeeContactDetails,
       company,
       locale: profile.locale,
+      wordsLocale: wordsLocale(profile),
       now: new Date(),
       say: t,
     }),

@@ -50,6 +50,8 @@ export interface AgentContext {
   /** The company's name, for the e-mail to the customer. */
   company: string;
   locale: string;
+  /** Month and country names follow the language, not the number locale. */
+  wordsLocale?: string;
   now: Date;
   /** The profile's words: every sentence the agent says is a string key. */
   say: Translator['t'];

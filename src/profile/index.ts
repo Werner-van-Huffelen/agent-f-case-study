@@ -8,5 +8,6 @@ export type { Params, Translator } from './translate';
 export { resolvePriorityRules } from './priorities';
 export { STRING_AREAS, mergeStringAreas } from './strings';
 export type { StringArea } from './strings';
+export { wordsLocale } from './translate';
 export { ProfileProvider, customerFromSearch, useProfile, useProfileNotice, useT } from './react';
 export type { ProfileNotice } from './react';

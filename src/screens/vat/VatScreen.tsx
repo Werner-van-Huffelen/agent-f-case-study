@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Alert, Badge, Button } from '../../components';
 import { ScreenHeader, useAppData, useNavigator, useProfile, useT } from '../../app';
+import { wordsLocale } from '../../profile';
 import { DataList } from '../books/shared/DataList';
 import type { ListColumn } from '../books/shared/DataList';
 import { useRangeChips } from '../books/shared/Chips';
@@ -19,7 +20,8 @@ const DIRECTION_LABELS: Record<VatDirection, string> = { output: 'books.vat.dire
  */
 export function VatScreen() {
   const t = useT();
-  const { locale } = useProfile();
+  const profile = useProfile();
+
   const { books } = useAppData();
   const questions = useOpenQuestions();
   const { go } = useNavigator();
@@ -29,12 +31,12 @@ export function VatScreen() {
   const base = books.baseCurrency;
 
   const month = useMemo(() => {
-    const format = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const format = new Intl.DateTimeFormat(wordsLocale(profile), { month: 'long', year: 'numeric', timeZone: 'UTC' });
     return (period: string) => {
       const date = new Date(`${period}-01`);
       return Number.isNaN(date.getTime()) ? period : format.format(date);
     };
-  }, [locale]);
+  }, [profile]);
 
   const items = useMemo(() => vatLines(books, filter, questions.taxInvoiceIds), [books, filter, questions.taxInvoiceIds]);
   const totals = vatTotals(items);

@@ -41,7 +41,7 @@ export const titleOf = (ctx: AgentContext, groupId: string): string => {
 const countryName = (ctx: AgentContext, code: string | null): string => {
   if (!code) return '';
   try {
-    return new Intl.DisplayNames([ctx.locale], { type: 'region' }).of(code) ?? code;
+    return new Intl.DisplayNames([ctx.wordsLocale ?? ctx.locale], { type: 'region' }).of(code) ?? code;
   } catch {
     return code;
   }
@@ -226,7 +226,7 @@ export function composerStep(ctx: AgentContext, unit: Unit, option: string, inpu
           partner: partnerName,
           vatId: partner?.vat_id || '–',
           invoices: listed.more > 0 ? say('guide.mail.moreInvoices', { listed: listed.listed.join(', '), more: listed.more }) : listed.listed.join(', '),
-          replyBy: new Intl.DateTimeFormat(ctx.locale, { dateStyle: 'long' }).format(replyBy(ctx.now)),
+          replyBy: new Intl.DateTimeFormat(ctx.wordsLocale ?? ctx.locale, { dateStyle: 'long' }).format(replyBy(ctx.now)),
         }),
       }
     : { value: '', to: '', subject: '', body: '' };

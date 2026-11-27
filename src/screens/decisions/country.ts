@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { useProfile } from '../../profile';
+import { useProfile, wordsLocale } from '../../profile';
 
 /** A country's name in the customer's language, from its code. */
 export function useCountryName() {
-  const { locale } = useProfile();
+  const profile = useProfile();
   return useMemo(() => {
-    const names = new Intl.DisplayNames([locale], { type: 'region' });
+    const names = new Intl.DisplayNames([wordsLocale(profile)], { type: 'region' });
     return (code: string | null) => {
       if (!code) return '';
       try {
@@ -14,5 +14,5 @@ export function useCountryName() {
         return code;
       }
     };
-  }, [locale]);
+  }, [profile]);
 }

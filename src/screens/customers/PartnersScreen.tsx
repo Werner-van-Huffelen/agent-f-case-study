@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Badge, Button } from '../../components';
 import type { BadgeColor } from '../../components';
 import { ScreenHeader, useAppData, useNavigator, useOpenCounts, usePermissions, useProfile, useT } from '../../app';
+import { wordsLocale } from '../../profile';
 import type { Partner } from '../../data/types';
 import { DataList } from '../books/shared/DataList';
 import type { ListColumn } from '../books/shared/DataList';
@@ -65,7 +66,8 @@ export const SUPPLIERS: Kind = {
  */
 export function PartnersScreen({ kind, store }: { kind: Kind; store: FilterStore<PartnerFilter> }) {
   const t = useT();
-  const { locale } = useProfile();
+  const profile = useProfile();
+
   const { books } = useAppData();
   const permissions = usePermissions();
   const openCounts = useOpenCounts();
@@ -79,7 +81,7 @@ export function PartnersScreen({ kind, store }: { kind: Kind; store: FilterStore
   const countryName = useMemo(() => {
     let names: Intl.DisplayNames | null = null;
     try {
-      names = new Intl.DisplayNames(locale, { type: 'region' });
+      names = new Intl.DisplayNames(wordsLocale(profile), { type: 'region' });
     } catch {
       names = null;
     }
@@ -90,7 +92,7 @@ export function PartnersScreen({ kind, store }: { kind: Kind; store: FilterStore
         return code;
       }
     };
-  }, [locale]);
+  }, [profile]);
 
   const all = useMemo(() => partnerRows(books, kind.type, questions.groupOfPartner, filter), [books, kind.type, questions.groupOfPartner, filter]);
   const items = useMemo(() => applyPartnerFilter(all, filter), [all, filter]);
