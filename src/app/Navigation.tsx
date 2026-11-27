@@ -3,11 +3,37 @@ import type { ReactNode } from 'react';
 import { useApp } from './AppState';
 import { formatHash, parseHash } from './hash';
 import type { Location } from './hash';
-import type { LineageTarget } from '../domain';
+import type { LineageTarget as RecordTarget } from '../domain';
+import type { InvoiceFilter } from '../screens/books/filter';
+import type { BankFilter } from '../screens/bank/filter';
+import type { AccountFilter } from '../screens/accounts/filter';
+import type { PartnerFilter } from '../screens/customers/filter';
+import type { VatFilter } from '../screens/vat/filter';
 import type { View } from './views';
 
 // What a lineage panel is opened on is one type for every screen and the guide: it lives in the domain.
-export type { LineageTarget } from '../domain';
+/** A partner's open amount: the open invoices behind it. The dates narrow it to the invoices of a period. */
+export interface PartnerTarget {
+  kind: 'partner';
+  id: string;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+/**
+ * The rows behind a total of a filtered list: the screen, the typed filter it had on, and for the lists with
+ * two figures (debit and credit, output and input VAT) which one. `id` names the selection, so the panel can tell two apart.
+ */
+export type SelectionTarget = { kind: 'selection'; id: string; measure?: 'debit' | 'credit' | 'output' | 'input' } & (
+  | { screen: 'invoices'; filter: InvoiceFilter }
+  | { screen: 'bank'; filter: BankFilter }
+  | { screen: 'accounts'; filter: AccountFilter }
+  | { screen: 'customers' | 'suppliers'; filter: PartnerFilter }
+  | { screen: 'vat'; filter: VatFilter }
+);
+
+/** What a lineage panel opens on: a record or a total of the books, a partner's open amount, or a filtered selection. */
+export type LineageTarget = RecordTarget | PartnerTarget | SelectionTarget;
 
 /** The right-hand panel: the guide, or the lineage of one thing. */
 export type Panel = { type: 'guide' } | { type: 'lineage'; target: LineageTarget } | null;

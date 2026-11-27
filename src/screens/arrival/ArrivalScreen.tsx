@@ -6,6 +6,8 @@ import type { TimelineStep } from '../../components/Timeline/Timeline.types';
 import { toCents } from '../../data/money';
 import type { View } from '../../app';
 import { ScreenHeader, nextStep, stepOfView, useApp, useAppData, useNavigator, usePermissions, useProfile, useT, viewOfStep } from '../../app';
+import { invoiceFilter } from '../books';
+import type { InvoiceFilter } from '../books';
 import { buildSteps } from './steps';
 import { importFigures, urgencyCounts } from './overview';
 import './arrival.css';
@@ -145,10 +147,10 @@ export function ArrivalScreen() {
     );
   };
 
-  const kinds: { key: string; label: string; count: number; view: View; note?: string }[] = [
-    { key: 'salesInvoices', label: t('arrival.kinds.salesInvoices'), count: figures.salesInvoices, view: 'books' },
-    { key: 'creditNotes', label: t('arrival.kinds.creditNotes'), count: figures.creditNotes, view: 'books' },
-    { key: 'supplierInvoices', label: t('arrival.kinds.supplierInvoices'), count: figures.supplierInvoices, view: 'books' },
+  const kinds: { key: string; label: string; count: number; view: View; note?: string; filter?: InvoiceFilter }[] = [
+    { key: 'salesInvoices', label: t('arrival.kinds.salesInvoices'), count: figures.salesInvoices, view: 'books', filter: { kind: 'sales', status: 'all' } },
+    { key: 'creditNotes', label: t('arrival.kinds.creditNotes'), count: figures.creditNotes, view: 'books', filter: { kind: 'credit', status: 'all' } },
+    { key: 'supplierInvoices', label: t('arrival.kinds.supplierInvoices'), count: figures.supplierInvoices, view: 'books', filter: { kind: 'supplier', status: 'all' } },
     { key: 'customers', label: t('arrival.kinds.customers'), count: figures.customers, view: 'customers' },
     { key: 'suppliers', label: t('arrival.kinds.suppliers'), count: figures.suppliers, view: 'suppliers' },
     { key: 'bank', label: t('arrival.kinds.bank'), count: figures.bankTransactions, view: 'bank', note: t('arrival.kinds.bank.note', { matched: nf.format(figures.bankMatched) }) },
@@ -163,7 +165,11 @@ export function ArrivalScreen() {
     key: kind.key,
     label: kind.label,
     count: (
-      <Button hierarchy="link-gray" size="sm" aria-label={t('arrival.kinds.open', { kind: kind.label })} onClick={() => go(kind.view)}>
+      <Button hierarchy="link-gray" size="sm" aria-label={t('arrival.kinds.open', { kind: kind.label })} onClick={() => {
+        // The overview says "1,280 sales invoices" and lands on exactly those.
+        if (kind.filter) invoiceFilter.set(() => kind.filter!);
+        go(kind.view);
+      }}>
         {nf.format(kind.count)}
       </Button>
     ),

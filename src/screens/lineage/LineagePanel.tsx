@@ -9,6 +9,8 @@ import { balanceView } from './balance';
 import { findingView } from './finding';
 import { invoiceView } from './invoice';
 import { openItemsView } from './openitems';
+import { partnerView } from './partner';
+import { selectionView } from './selection';
 import { receivablesView } from './receivables';
 import { transactionView } from './transaction';
 import { useSeeing } from './shared';
@@ -100,6 +102,10 @@ function buildView(ctx: ViewContext, target: LineageTarget): LineageView | null 
       return accountView(ctx, target.id);
     case 'finding':
       return findingView(ctx, target.id);
+    case 'partner':
+      return partnerView(ctx, target);
+    case 'selection':
+      return selectionView(ctx, target);
     case 'total':
       switch (target.id) {
         case 'openReceivables':

@@ -250,7 +250,10 @@ describe('the shell', () => {
     goTo('#/decisions');
     await renderApp({ storage: second });
     fireEvent.click(await button(copy('review.end.handover')));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Invoices' })).toBeTruthy(); // 4 the books (not built yet)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Invoices' })).toBeTruthy(); // 4 the books: the step is done when a figure's lineage is opened
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    fireEvent.click(within(document.querySelector('.ds-list__totals') as HTMLElement).getByRole('button', { name: /^Open receivables/ }));
+    await screen.findByRole('complementary', { name: 'Where this number comes from' });
     fireEvent.click(await button('Continue'));
     expect(await screen.findByRole('heading', { level: 1, name: 'Hand it over' })).toBeTruthy(); // 5 the hand-over
     fireEvent.click(screen.getByRole('button', { name: 'Sign off the books' }));
