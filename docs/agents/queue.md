@@ -12,7 +12,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - The pass stopped halfway on 26 Nov (usage limit). Its partial edits are uncommitted in `src/screens/` and `customers/*/strings/`. Resume the same agent (SendMessage) so it continues from where it stopped; if that isn't possible, start a new run on the same brief from the current files. Then click through home, To review, a group, arrival, hand-over and the guide for the finance lead, the tax advisor and the managing director. Commit.
 - [ ] Q2 · Opus reviewer on wave 3
   - Review the screens, the integration and the content pass (the diff since the wave 2 fixes, commit `69adddc`). Fix must-fixes with a Sonnet run; save the review in `docs/agents/reviews/wave3.md`.
-- [ ] Q3 · End-to-end journey test (Playwright)
+- [x] Q3 · End-to-end journey test (Playwright) (done 27 Nov)
   - Add Playwright as a dev dependency, one test from sign-in to sign-off for the finance lead, and `npm run test:e2e`. **Ask first** if a browser download is needed.
 
 ## Werner's tickets
@@ -103,3 +103,9 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - **Tables** like the reference's: a quiet header row with sort icons, two-line first column (title and a muted second line), status pills in signal colours (Q5), a "⋮" row action, and the footer with "10 records" on the left, pages in the middle and "1–10 of N" on the right.
   - Spacing: generous padding inside the card, aligned left edges between header, filters, cards and table.
   - Tests: the sidebar has no border; the content card renders on the white token; pages render their header and controls.
+
+- [ ] Q12 · Three bugs found by the end-to-end test (after Q8/Q11)
+  - **Escape in the lineage panel opens the guide** instead of closing the panel and returning focus to the amount that opened it.
+  - **Sign-off shows "Finance lead (Finance lead)"**: the role name twice. Show the role once (there are no person names in the engine's users).
+  - **The native radio sits on top of its card and blocks clicks** on the decision options: the whole card must be clickable and the radio stay operable by keyboard and screen reader.
+  - Tests for each, and update `tests/e2e/journey.spec.ts` to use Escape and to click the option card once fixed.

@@ -161,6 +161,11 @@ Read agent-f.ai's colours, type and button styles in the browser and applied the
 
 **Delivered:** a collapse control and ⌘\\ shortcut, a 64px icon rail with labelled icons, tooltips, count badges and the role avatar, auto-collapse when the guide opens below 1920px and restore when it closes, the manual choice remembered per customer, reduced-motion support, a collapsed template in the gallery. Merged by the lead into `main` without conflicts; 559 tests. Checked in the browser at 952px with the guide open: the rail appears on its own.
 
+### Run 28 · Q3 End-to-end test · 27 Nov · Sonnet 5.5 · medium
+
+**Delivered:** Playwright with Chromium, `npm run test:e2e`: the finance lead's journey from welcome to sign-off and the tax advisor's read-only record, in a real browser, finding elements by role and name. Stable over three runs.
+**What it found:** Escape in the lineage panel opens the guide; sign-off shows "Finance lead (Finance lead)"; the native radio blocks clicks on the option cards. Queued as Q12.
+
 <!--
 Template for each run:
 
