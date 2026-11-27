@@ -13,6 +13,7 @@ import {
 } from '../../domain/guide';
 import type { GuideAction, GuideInput, GuideLineageTarget, GuideOption, GuideTurn, GuideView } from '../../domain/guide';
 import { canOpenView, stepsFor, useApp, useAppData, useNavigator, usePermissions, useProfile, useT } from '../../app';
+import { requestCompose } from './compose';
 import { clearSession, said, updateSession, useGuideSession, you } from './session';
 import type { GuideSession } from './session';
 import { sayLabel } from './say';
@@ -109,6 +110,10 @@ export function GuidePanel({ onClose }: { onClose: () => void }) {
         focusAfter.current = 'live';
         remember(said(turn), you(label));
         updateSession(sessionKey, () => ({ pending: { groupId: action.groupId, option: action.option } }));
+        return;
+      case 'compose':
+        navigator.go('decisions', { groupId: action.groupId });
+        requestCompose({ groupId: action.groupId, option: action.option });
         return;
       case 'cancel':
         focusAfter.current = 'live';

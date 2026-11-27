@@ -191,6 +191,21 @@
     "decisions.pick.fit.exactAmount": "Same amount, same partner",
     "decisions.pick.fit.samePartner": "Same partner",
     "decisions.pick.fit.sameAmountOtherPartner": "Same amount",
-    "decisions.pick.fit.possible": "Possible"
+    "decisions.pick.fit.possible": "Possible",
+    "vatid.problem.empty": "Type the VAT id.",
+    "vatid.problem.prefix": "This id starts with {prefix}, but the partner is in {countryName}.",
+    "vatid.problem.digits": "{value} has {actual} digits. A VAT id from {countryName} has {expected}.",
+    "vatid.problem.format": "{value} doesn't follow the format of a VAT id from {countryName}.",
+    "vatid.problem.notAnId": "“{value}” is not a VAT id. A VAT id from {countryName} starts with {prefix}.",
+    "vatid.problem.noFormat": "We don't know the VAT id format for this country.",
+    "decisions.vat.source": "From your old system: {file}, row {row}, load {load}.",
+    "decisions.vat.details": "Show details",
+    "decisions.vat.domestic": "VAT was charged normally, so nothing changes for your VAT return.",
+    "decisions.input.continue": "Continue",
+    "decisions.waiting.title": "Asked the customer · waiting for a reply",
+    "decisions.waiting.badge": "Waiting for a reply",
+    "decisions.waiting.sent": "Sent to {to} on {when}.",
+    "decisions.waiting.show": "Show the e-mail",
+    "decisions.waiting.withdraw": "Withdraw"
   }
 }

@@ -36,6 +36,8 @@ export type GuideAction =
   | { type: 'undo'; decisionIds: string[] }
   /** Go back from the effect to the options. */
   | { type: 'cancel' }
+  /** The answer needs a typed value or a message: go to the group and open the composer there. */
+  | { type: 'compose'; groupId: string; option: string }
   /** Leave a group for later. */
   | { type: 'skip'; groupId: string }
   /** Bring the groups left for later back. */

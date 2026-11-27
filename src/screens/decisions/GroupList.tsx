@@ -83,7 +83,11 @@ export function GroupList() {
                   decisions={decisions}
                   onOpen={open}
                   badge={(group) =>
-                    group.canApplyToAll && group.count > 1 ? (
+                    progressOf(group, decisions).open.every((id) => id in state.waiting) ? (
+                      <Badge size="sm" color="blue">
+                        {t('decisions.waiting.badge')}
+                      </Badge>
+                    ) : group.canApplyToAll && group.count > 1 ? (
                       <Badge size="sm" color="blue-light">
                         {t('decisions.quick')}
                       </Badge>

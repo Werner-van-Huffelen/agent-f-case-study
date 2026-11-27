@@ -58,4 +58,11 @@ export const GUIDE_STRING_KEYS: readonly string[] = [
   'guide.total.openPayables',
   'guide.total.openReceivables',
   'guide.why.nothing',
+  'guide.group.compose',
+  'vatid.problem.digits',
+  'vatid.problem.empty',
+  'vatid.problem.format',
+  'vatid.problem.noFormat',
+  'vatid.problem.notAnId',
+  'vatid.problem.prefix',
 ];

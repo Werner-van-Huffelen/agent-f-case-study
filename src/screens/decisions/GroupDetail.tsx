@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Alert, Badge, Button, Disclosure, Icon, Modal, RadioGroup } from '../../components';
 import type { RadioGroupItem } from '../../components';
@@ -6,14 +6,16 @@ import { useAppData } from '../../app/AppData';
 import { useApp, usePermissions } from '../../app/AppState';
 import { useNavigator } from '../../app/Navigation';
 import { ScreenHeader } from '../../app/ScreenHeader';
-import { decisionEffect, recordKindFor } from '../../domain';
+import { decisionEffect, optionInput, partnerOf, recordKindFor, vatIdFlagReason } from '../../domain';
 import type { DecisionGroup } from '../../domain';
 import { useT } from '../../profile';
 import { AnsweredList, RecordPicker, Subject } from './Answered';
-import { Effect } from './Effect';
+import { AnswerOverlay, useCountryName } from './AnswerOverlay';
+import { Effect, EffectLine } from './Effect';
 import { AppliesTable, EvidenceBlocks } from './Evidence';
 import { LABEL_COLOR, combineEffects, decidedClusters, nextOpenGroup, openQuestions, progressOf, suggestionSpread } from './model';
 import { useDecisionText } from './text';
+import { clearCompose, useComposeRequest } from '../guide/compose';
 
 /**
  * One group, open: the question and why it is here, the evidence, and then either the way to answer
@@ -44,7 +46,10 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
   const clusters = decidedClusters(group, decisions);
   const { lines, waiting, blockers } = text.reasons(group, decisions);
   const shownDecision = books.decisionById.get(scope[0] ?? openOrdered[0] ?? group.decisionIds[0])!;
+  // The engine's "zero-rated EU invoices need a valid one" only fits zero-rated sales: a domestic partner has its own line.
+  const showEngineQuestion = group.decisionType !== 'malformed_vat_id' || group.kind === 'zeroRatedNoVatId';
   const nextGroup = nextOpenGroup(groups, decisions, group.id);
+  const waitingIds = open.filter((id) => id in state.waiting);
   const answered = (ids: string[]) => {
     setApart(null);
     if (open.some((id) => !ids.includes(id))) return; // more of this group is still open: stay
@@ -103,6 +108,7 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
             ))}
           </div>
         )}
+        {group.decisionType === 'malformed_vat_id' && <VatFlag group={group} />}
         <Disclosure label={t('decisions.reasons.show')}>
           <div className="ds-decisions__why">
             {(lines.length > 0 || waiting) && (
@@ -113,12 +119,14 @@ export function GroupDetail({ group }: { group: DecisionGroup }) {
                 ))}
               </ul>
             )}
-            {open.length > 0 && !questionShown && <p className="ds-decisions__text">{shownDecision.question}</p>}
+            {open.length > 0 && !questionShown && showEngineQuestion && <p className="ds-decisions__text">{shownDecision.question}</p>}
           </div>
         </Disclosure>
       </header>
 
       {signedOff && <Alert variant="info" title={t('decisions.signedOff')} />}
+
+      {waitingIds.length > 0 && <WaitingCard ids={waitingIds} editable={editable} />}
 
       {clusters.length > 0 && <AnsweredList group={group} clusters={clusters} editable={editable} onUndo={undo} />}
 
@@ -176,6 +184,16 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
   const suggested = batch ? sole : representative.suggested_option;
   const [choice, setChoice] = useState<string | null>(suggested && representative.options.some((o) => o.id === suggested) ? suggested : null);
   const [confirming, setConfirming] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const request = useComposeRequest();
+  // The guide can ask this page to open the composer for an answer that needs a value.
+  useEffect(() => {
+    if (request && request.groupId === group.id && representative.options.some((o) => o.id === request.option)) {
+      setChoice(request.option);
+      setComposing(true);
+      clearCompose();
+    }
+  }, [request, group.id, representative]);
   // An option that points at a record (the invoice a payment settles) can't be confirmed before one is picked.
   const [recordId, setRecordId] = useState<string | null>(null);
   const pickKind = choice !== null && scope.length === 1 ? recordKindFor(representative.type, choice) : null;
@@ -185,6 +203,8 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
     [books, scope, choice, pickKind, recordId],
   );
   const needsRecord = pickKind !== null && recordId === null;
+  // An option that needs a value or a message is answered in the composer, never with a bare click.
+  const needsInput = choice !== null && optionInput(representative.type, choice) !== null;
 
   const suggestedBadge = (optionId: string) => {
     if (batch && spread.length > 1) {
@@ -228,6 +248,7 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
         <RadioGroup name={`answer-${group.id}-${scope[0]}`} type="icon-card" size="md" items={items} value={choice ?? undefined} onChange={(next) => {
             setChoice(next);
             setRecordId(null);
+            if (optionInput(representative.type, next) !== null) setComposing(true);
           }} />
         {suggested && representative.why_suggested && (
           <Disclosure label={t('decisions.suggestion.show')}>
@@ -250,9 +271,11 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
       )}
 
 
+      {effect && !needsRecord && !needsInput && <EffectLine effect={effect} />}
+
       <div className="ds-decisions__actions">
-        <Button hierarchy="cta" disabled={choice === null || needsRecord} onClick={() => (batch ? setConfirming(true) : confirm())}>
-          {batch ? t('decisions.confirm.batch', { count: scope.length }) : t('decisions.confirm')}
+        <Button hierarchy="cta" disabled={choice === null || needsRecord} onClick={() => (needsInput ? setComposing(true) : batch ? setConfirming(true) : confirm())}>
+          {needsInput ? t('decisions.input.continue') : batch ? t('decisions.confirm.batch', { count: scope.length }) : t('decisions.confirm')}
         </Button>
         {leave && (
           <Button hierarchy="secondary" onClick={leave}>
@@ -260,6 +283,20 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
           </Button>
         )}
       </div>
+
+      {composing && choice !== null && needsInput && (
+        <AnswerOverlay
+          group={group}
+          scope={scope}
+          option={choice}
+          onClose={() => setComposing(false)}
+          onDone={(ids) => {
+            setComposing(false);
+            // Asking the customer leaves the question open; an entered value answers it.
+            if (optionInput(representative.type, choice)?.kind !== 'email') onAnswered(ids);
+          }}
+        />
+      )}
 
       <Modal
         open={confirming}
@@ -271,5 +308,52 @@ function AnswerForm({ group, scope, batch, leave, onAnswered }: { group: Decisio
         cancelLabel={t('decisions.modal.cancel')}
       />
     </>
+  );
+}
+
+/** Why the VAT id is flagged, from the data and the country's format, with its source row behind "Show details". */
+function VatFlag({ group }: { group: DecisionGroup }) {
+  const t = useT();
+  const { books } = useAppData();
+  const countryName = useCountryName();
+  const decision = books.decisionById.get(group.decisionIds[0]);
+  const partnerId = decision ? partnerOf(books, decision) : undefined;
+  const partner = partnerId ? books.partnerById.get(partnerId) : undefined;
+  if (!partner) return null;
+  const problem = vatIdFlagReason(partner.vat_id, partner.country);
+  return (
+    <div className="ds-decisions__why">
+      {problem && <p className="ds-decisions__text">{t(problem.key, { ...problem.params, countryName: countryName(partner.country) })}</p>}
+      {group.kind === 'malformedVatIdDomestic' && <p className="ds-decisions__text">{t('decisions.vat.domestic')}</p>}
+      <Disclosure label={t('decisions.vat.details')}>
+        <p className="ds-decisions__text">{t('decisions.vat.source', { file: partner.source.file, row: partner.source.row, load: partner.source.load })}</p>
+      </Disclosure>
+    </div>
+  );
+}
+
+/** The customer was asked by e-mail (simulated): the question is open and waits for a reply. */
+function WaitingCard({ ids, editable }: { ids: string[]; editable: boolean }) {
+  const t = useT();
+  const text = useDecisionText();
+  const { state, actions } = useApp();
+  const record = state.waiting[ids[0]];
+  return (
+    <section className="ds-decisions__notice" aria-label={t('decisions.waiting.title')}>
+      <h2 className="ds-decisions__heading">{t('decisions.waiting.title')}</h2>
+      <p className="ds-decisions__text">{t('decisions.waiting.sent', { to: record.to, when: text.when(record.at) })}</p>
+      <Disclosure label={t('decisions.waiting.show')}>
+        <p className="ds-decisions__text ds-decisions__mail">
+          <strong>{record.subject}</strong>
+          {'\n'}
+          {record.body}
+        </p>
+      </Disclosure>
+      {editable && (
+        <Button hierarchy="link-color" size="sm" onClick={() => actions.withdrawAsk(ids)}>
+          {t('decisions.waiting.withdraw')}
+        </Button>
+      )}
+    </section>
   );
 }

@@ -100,3 +100,24 @@ export function Effect({ effect, headingLevel = 2, titleKey = 'decisions.effect.
     </section>
   );
 }
+
+/**
+ * What the answer does, in one line, for above the confirm button (F4): the first thing it does, in
+ * words; and where nothing in the books changes, that. The details stay behind "What changes in your books".
+ */
+export function EffectLine({ effect }: { effect: CombinedEffect }) {
+  const t = useT();
+  const { books } = useAppData();
+  if (effect.status === 'needsChoice') return null;
+  const first = effect.summaries[0];
+  const named = (id: unknown) => (typeof id === 'string' ? (books.accountById.get(id)?.name ?? id) : undefined);
+  const sentence = first
+    ? t(first.key, { ...first.params, ...(named(first.params.from) !== undefined ? { fromName: named(first.params.from)! } : {}), ...(named(first.params.to) !== undefined ? { toName: named(first.params.to)! } : {}) })
+    : '';
+  const extra = effect.noChange && effect.status === 'derived' ? t('decisions.effect.noChange') : null;
+  return (
+    <p className="ds-decisions__effect-line">
+      {sentence} {extra}
+    </p>
+  );
+}

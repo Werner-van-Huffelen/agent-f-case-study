@@ -4,6 +4,7 @@
 // are actions. Free text never decides anything; see answers.ts for "why?" and "what changed?".
 import type { Books, CentsAmount } from '../books';
 import { decisionEffect } from '../effect';
+import { optionInput } from './input';
 import type { OptionEffect, TotalChange } from '../effect';
 import type { DecisionGroup } from '../grouping';
 import type {
@@ -97,8 +98,18 @@ export function guideOptions(input: GuideInput, group: DecisionGroup): { id: str
   const first = input.books.decisionById.get(open[0]);
   if (!first) return [];
   return first.options
+    .filter((option) => optionInput(first.type, option.id) === null)
     .filter((option) => open.every((id) => decisionEffect(input.books, id, option.id).status !== 'needsChoice'))
     .map((option) => ({ id: option.id, label: option.label }));
+}
+
+/** The options of a group that need a value or a message: the guide opens the composer for them. */
+export function composeOptions(input: GuideInput, group: DecisionGroup): { id: string; label: string }[] {
+  if (!input.canDecide) return [];
+  const open = openIdsOf(group, input);
+  const first = open.length > 0 ? input.books.decisionById.get(open[0]) : undefined;
+  if (!first || open.length > 1) return [];
+  return first.options.filter((option) => optionInput(first.type, option.id) !== null).map((option) => ({ id: option.id, label: option.label }));
 }
 
 // ---- effects ------------------------------------------------------------------------------------
@@ -215,6 +226,7 @@ function happenedTurn(input: GuideInput): GuideTurn {
 function groupTurn(input: GuideInput, group: DecisionGroup): GuideTurn {
   const open = openIdsOf(group, input);
   const choices = guideOptions(input, group);
+  const compose = composeOptions(input, group);
   const decidable = choices.length > 0;
   const suggestedKnown = group.suggestedOption !== null && choices.some((choice) => choice.id === group.suggestedOption);
 
@@ -223,7 +235,7 @@ function groupTurn(input: GuideInput, group: DecisionGroup): GuideTurn {
   if (open.length > 1 && group.canApplyToAll) tags.push(text('guide.tag.oneAnswer'));
 
   // The screen has the why and the figures; the guide says what to do with the question.
-  const lines: GuideLine[] = [text(decidable ? (suggestedKnown ? 'guide.group.suggested' : 'guide.group.noSuggestion') : 'guide.group.oneByOne')];
+  const lines: GuideLine[] = [text(decidable ? (suggestedKnown ? 'guide.group.suggested' : 'guide.group.noSuggestion') : compose.length > 0 ? 'guide.group.compose' : 'guide.group.oneByOne')];
 
   const options: GuideOption[] = choices.map((choice) => ({
     id: `choose:${choice.id}`,
@@ -232,7 +244,10 @@ function groupTurn(input: GuideInput, group: DecisionGroup): GuideTurn {
     emphasis: choice.id === group.suggestedOption ? 'primary' : 'secondary',
     ...(choice.id === group.suggestedOption ? { suggested: true } : {}),
   }));
-  if (!decidable && canOpen(input, 'decisions')) options.push(go('review', 'guide.option.openInReview', 'decisions', 'primary', group.id));
+  for (const choice of compose) {
+    options.push({ id: `compose:${choice.id}`, label: { raw: choice.label }, action: { type: 'compose', groupId: group.id, option: choice.id }, emphasis: 'secondary' });
+  }
+  if (!decidable && compose.length === 0 && canOpen(input, 'decisions')) options.push(go('review', 'guide.option.openInReview', 'decisions', 'primary', group.id));
   options.push({ id: 'why', label: text('guide.option.why'), action: { type: 'why', groupId: group.id }, emphasis: 'link' });
   if (decidable && canOpen(input, 'decisions')) options.push(go('review', 'guide.option.openInReview', 'decisions', 'link', group.id));
   options.push({ id: 'skip', label: text('guide.option.later'), action: { type: 'skip', groupId: group.id }, emphasis: 'link' });

@@ -70,6 +70,26 @@
     "guide.option.backToOpen": "Go back to the open questions",
     "guide.option.seeDecisions": "See the open questions",
     "guide.happened.waiting": "The finance lead answers the open questions, so follow a number to its source.",
-    "guide.changed.lead.one": "Your last answer was “{option}”, which applied to one question."
+    "guide.changed.lead.one": "Your last answer was “{option}”, which applied to one question.",
+    "guide.overlay.vatId.prompt": "What is the correct VAT id for {partner}?",
+    "guide.overlay.country.prompt": "Which country is {partner} in?",
+    "guide.overlay.email.prompt": "Check the e-mail to {partner}, then send it.",
+    "guide.overlay.vatId.label": "VAT id",
+    "guide.overlay.vatId.hint": "We only check the format. The id isn't looked up online, so nothing leaves your computer.",
+    "guide.overlay.country.label": "Country code",
+    "guide.overlay.country.hint": "Two letters, for example NL.",
+    "guide.overlay.country.error": "Use a two-letter country code.",
+    "guide.overlay.close": "Close",
+    "guide.overlay.confirm": "Confirm",
+    "guide.overlay.effect": "What this does",
+    "guide.overlay.mail.to": "To",
+    "guide.overlay.mail.subject": "Subject",
+    "guide.overlay.mail.body": "Message",
+    "guide.overlay.mail.send": "Send e-mail",
+    "guide.overlay.mail.simulated": "This is a simulation. Nothing is sent.",
+    "guide.mail.malformedVatId.subject": "Your VAT id for {company}",
+    "guide.mail.malformedVatId.body": "Hello,\n\nWe are moving the books of {company} to a new system. The VAT id we have for {partner} looks incorrect: {vatId}.\n\nCould you send us the correct one? It matters for these invoices: {invoices}.\n\nPlease reply by {replyBy}.\n\nThank you",
+    "guide.mail.moreInvoices": "{listed} and {more} more",
+    "guide.group.compose": "This answer needs something from you, so it opens over the page."
   }
 }
