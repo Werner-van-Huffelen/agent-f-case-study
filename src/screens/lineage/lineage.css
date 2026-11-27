@@ -30,11 +30,19 @@
 .ds-lineage__value { margin: 0; min-width: 0; font-size: 14px; line-height: 20px; text-align: right; overflow-wrap: anywhere; color: var(--ds-neutral-950); }
 
 .ds-lineage__list { display: flex; flex-direction: column; gap: 4px; align-self: stretch; margin: 0; padding: 0; list-style: none; }
-.ds-lineage__item { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; }
+/* A record and its amount: a grid, so the record number keeps its column and never breaks in the middle (RE-2026-00584). */
+.ds-lineage__item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; font-size: 14px; line-height: 20px; }
+.ds-lineage__item > :first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-lineage__item > :last-child { justify-self: end; white-space: nowrap; }
 
-.ds-lineage__group { display: flex; flex-direction: column; gap: 8px; align-self: stretch; padding: 12px; border: 1px solid var(--ds-neutral-200); border-radius: 8px; }
-.ds-lineage__group-head { display: flex; align-items: baseline; gap: 8px; }
-.ds-lineage__group-title { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+/* A group (a customer and its open invoices): a divided row, not a box inside the panel (decision 127).
+   The head is a grid, so the name always keeps its column: name and count on the left, the subtotal on the right. */
+.ds-lineage__group { display: flex; flex-direction: column; gap: 8px; align-self: stretch; padding: 12px 0; border-top: 1px solid var(--ds-neutral-200); }
+.ds-lineage__group:first-child { border-top: 0; padding-top: 0; }
+.ds-lineage__group-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; }
+.ds-lineage__group-title { grid-column: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: break-word; }
+.ds-lineage__group-head > .ds-lineage__note { grid-column: 1; grid-row: 2; }
+.ds-lineage__group-head > :last-child { grid-column: 2; grid-row: 1; justify-self: end; white-space: nowrap; }
 
 .ds-lineage__versions { display: flex; flex-direction: column; gap: 12px; align-self: stretch; margin: 0; padding: 0; list-style: none; }
 .ds-lineage__version { padding: 12px; border: 1px solid var(--ds-neutral-200); border-radius: 8px; }

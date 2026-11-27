@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
-import { ScreenHeader, stepsFor, useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useT } from '../../app';
+import { ScreenHeader, canOpenView, stepsFor, useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useT } from '../../app';
 import { toCents } from '../../data/money';
 import { Alert, Badge, Button, FigureCard, Icon } from '../../components';
 import type { LineageTotalId } from '../../domain';
 import { useProfile } from '../../profile';
+import { invoiceFilter } from '../books';
+import type { InvoiceKind } from '../books';
 import { Findings } from './Findings';
 import { QuickCheck } from './QuickCheck';
 import './home.css';
@@ -45,9 +47,19 @@ function FullHome() {
   const { debits_eur: debits, balanced } = books.summary.balance_check;
   const currency = baseCurrency;
   const locale = profile.locale;
+  // An open-items figure is a list of invoices, so it opens that list on Invoices, filtered, not the side panel (decision 135).
+  // The managing director has no Invoices screen: for them the figure still opens its lineage.
+  const canOpenBooks = canOpenView(permissions.view, 'books');
+  const LIST_OF: Partial<Record<LineageTotalId, InvoiceKind>> = { openReceivables: 'sales', openCreditNotes: 'credit', openPayables: 'supplier' };
   const trace = (id: LineageTotalId) => () => {
     // Opening the open receivables is the "show where a number came from" step (4), from here as from the guide.
     if (id === 'openReceivables' && stepsFor(permissions.view).includes(4)) actions.completeStep(4);
+    const kind = LIST_OF[id];
+    if (kind && canOpenBooks) {
+      invoiceFilter.set(() => ({ kind, status: 'open' }));
+      go('books');
+      return;
+    }
     openPanel({ type: 'lineage', target: { kind: 'total', id } });
   };
 

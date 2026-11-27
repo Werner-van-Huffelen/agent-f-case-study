@@ -38,9 +38,16 @@ describe('the home screen: figures', () => {
     expect(figures.getByRole('button', { name: /^Questions for you/ }).textContent).toContain(String(b.summary.counts.open_decisions));
   });
 
-  it('opens the lineage panel from a figure', async () => {
+  it('opens the open receivables as the filtered list on Invoices, not the side panel (decision 135)', async () => {
     await renderHome('finance_lead');
     fireEvent.click(within(screen.getByRole('list', { name: 'What arrived' })).getByRole('button', { name: /^Open receivables/ }));
+    await waitFor(() => expect(window.location.hash).toBe('#/books'));
+    expect(screen.queryByRole('complementary', { name: 'Where this number comes from' })).toBeNull();
+  });
+
+  it('still opens the lineage panel from the books balance', async () => {
+    await renderHome('finance_lead');
+    fireEvent.click(within(screen.getByRole('list', { name: 'What arrived' })).getByRole('button', { name: /^Books balance/ }));
     expect(await screen.findByRole('complementary', { name: 'Where this number comes from' })).toBeTruthy();
   });
 
@@ -226,7 +233,7 @@ describe('the home screen: open receivables', () => {
     render(<App load={loadBooksOnce} storage={storage} />);
     await screen.findByRole('heading', { level: 1, name: 'Your books' });
     fireEvent.click(receivablesCard());
-    await screen.findByRole('complementary', { name: 'Where this number comes from' });
+    await screen.findByRole('heading', { level: 1, name: 'Invoices' });
     const key = Object.keys(storage.data).find((k) => k.includes(NORDLICHT))!;
     expect(JSON.parse(storage.data[key]).completed).toContain(4);
   });

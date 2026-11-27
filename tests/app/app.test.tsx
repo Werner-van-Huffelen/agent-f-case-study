@@ -277,7 +277,7 @@ describe('the shell', () => {
     expect(document.querySelector('.ds-shell__main')!.className).toContain('ds-shell__main--overlay-open');
 
     // a number opens its lineage in the side column; the chat stays where it was
-    fireEvent.click((await screen.findAllByRole('button', { name: /^Open receivables/ }))[0]);
+    fireEvent.click((await screen.findAllByRole('button', { name: /^Books balance/ }))[0]);
     const lineage = await screen.findByRole('complementary', { name: 'Where this number comes from' });
     expect(lineage.className).toContain('ds-shell__panel--side');
     expect(screen.getByRole('complementary', { name: 'Guide' })).toBeTruthy();
@@ -298,7 +298,7 @@ describe('the shell', () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1], guideOpen: false });
     goTo('#/home');
     await renderApp({ storage });
-    const opener = (await screen.findAllByRole('button', { name: /^Open receivables/ }))[0];
+    const opener = (await screen.findAllByRole('button', { name: /^Books balance/ }))[0];
     opener.focus();
     fireEvent.click(opener);
     await screen.findByRole('complementary', { name: 'Where this number comes from' });
