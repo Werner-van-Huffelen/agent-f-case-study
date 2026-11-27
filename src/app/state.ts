@@ -31,6 +31,13 @@ export interface AppState {
   /** Decision id to the answer. Undoable until sign-off. */
   decisions: Record<string, DecisionRecord>;
   guideOpen: boolean;
+  /** The customer's own choice: the sidebar is collapsed to its icon rail. */
+  sidebarCollapsed: boolean;
+  /**
+   * The customer's choice made while the guide opened the window's narrow sidebar by itself collapsing it
+   * (null: no choice, the automatic rule applies). Cleared when the guide closes.
+   */
+  sidebarGuideChoice: boolean | null;
   signedOff: SignOffRecord | null;
 }
 
@@ -41,6 +48,8 @@ export const initialState = (): AppState => ({
   completed: [],
   decisions: {},
   guideOpen: false,
+  sidebarCollapsed: false,
+  sidebarGuideChoice: null,
   signedOff: null,
 });
 
@@ -51,6 +60,7 @@ export type AppAction =
   | { type: 'decide'; decisionIds: string[]; option: string; at: string; groupId?: string }
   | { type: 'undo'; decisionIds: string[] }
   | { type: 'setGuideOpen'; open: boolean }
+  | { type: 'toggleSidebar'; /** True while the guide is open in a narrow window, where the sidebar collapses by itself. */ autoCollapsed: boolean }
   | { type: 'signOff'; at: string }
   | { type: 'reset' };
 
@@ -100,7 +110,13 @@ export function reducer(state: AppState, action: AppAction): AppState {
     }
 
     case 'setGuideOpen':
-      return state.guideOpen === action.open ? state : { ...state, guideOpen: action.open };
+      // A choice made while the guide had the sidebar collapsed lasts only as long as the guide is open.
+      return state.guideOpen === action.open ? state : { ...state, guideOpen: action.open, sidebarGuideChoice: null };
+
+    case 'toggleSidebar':
+      return action.autoCollapsed
+        ? { ...state, sidebarGuideChoice: !(state.sidebarGuideChoice ?? true) }
+        : { ...state, sidebarCollapsed: !state.sidebarCollapsed };
 
     case 'signOff':
       return state.signedOff || state.role === null ? state : { ...state, signedOff: { by: state.role, at: action.at } };
@@ -164,6 +180,8 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       completed,
       decisions,
       guideOpen: saved.guideOpen === true,
+      sidebarCollapsed: saved.sidebarCollapsed === true,
+      sidebarGuideChoice: typeof saved.sidebarGuideChoice === 'boolean' ? saved.sidebarGuideChoice : null,
       signedOff,
     };
   } catch {

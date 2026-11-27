@@ -66,6 +66,9 @@
     "shell.guide.close": "Close the guide",
     "shell.role.hint": "Tap to switch role",
     "shell.role.switchLabel": "{role}: switch role",
-    "shell.role.menuTitle": "Switch role"
+    "shell.role.menuTitle": "Switch role",
+    "shell.sidebar.collapse": "Collapse the menu",
+    "shell.sidebar.expand": "Expand the menu",
+    "shell.sidebar.shortcut": "⌘\\"
   }
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { NavItemBaseProps } from './Navigation.types';
+import { Tooltip } from '../Tooltip';
 
 const NavItemBase: React.FC<NavItemBaseProps> = ({
   item,
@@ -9,11 +10,34 @@ const NavItemBase: React.FC<NavItemBaseProps> = ({
   showDot = false,
   showChevron = false,
   indented = false,
+  collapsed = false,
   onClick,
   className = '',
 }) => {
   const Tag = item.href ? 'a' : 'button';
   const tagProps = item.href ? { href: item.href } : { type: 'button' as const };
+
+  if (collapsed) {
+    const count = item.compactBadge;
+    const hasDot = count === undefined && item.badge !== undefined;
+    return (
+      <Tooltip content={item.label} placement="right" className="ds-nav-item__tooltip">
+        <Tag
+          {...tagProps}
+          className={['ds-nav-item', 'ds-nav-item--rail', current ? 'ds-nav-item--current' : '', className].filter(Boolean).join(' ')}
+          onClick={() => onClick?.(item.key)}
+          aria-current={current ? 'page' : undefined}
+          aria-label={item.badge !== undefined ? `${item.label}, ${item.badge}` : item.label}
+        >
+          <div className="ds-nav-item__content">
+            <span className="ds-nav-item__icon" aria-hidden="true">{item.icon}</span>
+            {count !== undefined && count !== 0 && count !== '' && <span className="ds-nav-item__rail-badge" aria-hidden="true">{count}</span>}
+            {hasDot && <span className="ds-nav-item__rail-dot" aria-hidden="true" />}
+          </div>
+        </Tag>
+      </Tooltip>
+    );
+  }
 
   return (
     <Tag

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Avatar, Icon } from '../components';
+import { Avatar, Icon, Tooltip } from '../components';
 import { getPermissions, useProfile, useT } from '../profile';
 import { useAppData } from './AppData';
 import { useApp } from './AppState';
@@ -12,7 +12,7 @@ import { canOpenView, resumeView } from './views';
  * engine's users; picking one switches role and keeps the onboarding progress. If the new role can't see
  * the current view, it goes to where that role picks up.
  */
-export function RoleSwitcher() {
+export function RoleSwitcher({ collapsed = false }: { /** Only the avatar, for the collapsed sidebar. */ collapsed?: boolean }) {
   const t = useT();
   const profile = useProfile();
   const { books } = useAppData();
@@ -80,8 +80,8 @@ export function RoleSwitcher() {
     if (!canOpenView(roleView, view)) go(resumeView(state.completed, roleView));
   };
 
-  return (
-    <div className="ds-app__role">
+  const switchLabel = t('shell.role.switchLabel', { role: nameOf(current) });
+  const trigger = (
       <button
         ref={buttonRef}
         type="button"
@@ -89,16 +89,25 @@ export function RoleSwitcher() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={t('shell.role.switchLabel', { role: nameOf(current) })}
+        aria-label={switchLabel}
         onClick={() => setOpen((value) => !value)}
       >
         <Avatar size="sm" initials={initialsOf(nameOf(current))} />
-        <span className="ds-app__role-button-text">
-          <span className="ds-app__who-name">{nameOf(current)}</span>
-          <span className="ds-app__role-hint">{t('shell.role.hint')}</span>
-        </span>
-        <Icon name="chevron-selector-vertical" size={16} />
+        {!collapsed && (
+          <>
+            <span className="ds-app__role-button-text">
+              <span className="ds-app__who-name">{nameOf(current)}</span>
+              <span className="ds-app__role-hint">{t('shell.role.hint')}</span>
+            </span>
+            <Icon name="chevron-selector-vertical" size={16} />
+          </>
+        )}
       </button>
+  );
+
+  return (
+    <div className={collapsed ? 'ds-app__role ds-app__role--collapsed' : 'ds-app__role'}>
+      {collapsed ? <Tooltip content={switchLabel} placement="right">{trigger}</Tooltip> : trigger}
       {open && (
         <div ref={menuRef} id={menuId} className="ds-app__role-menu" role="menu" aria-label={t('shell.role.menuTitle')}>
           <p className="ds-app__role-menu-title">{t('shell.role.menuTitle')}</p>

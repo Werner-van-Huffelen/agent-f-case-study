@@ -14,7 +14,13 @@ import { fakeStorage, loadBooksOnce, savedAs } from './helpers';
 const NORDLICHT = 'nordlicht';
 const goTo = (hash: string) => window.history.replaceState(null, '', hash || window.location.pathname);
 
+const setWindowWidth = (width: number) => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
+  fireEvent(window, new Event('resize'));
+};
+
 beforeEach(() => {
+  setWindowWidth(1920); // a wide window, where opening the guide leaves the sidebar alone
   goTo('');
   document.documentElement.removeAttribute('style');
   window.localStorage.clear(); // the arrival remembers that it was seen, and plays again from a clean start
@@ -517,5 +523,132 @@ describe('the role switcher', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Managing director/ }));
     // The managing director only sees welcome and home.
     expect(await screen.findByRole('heading', { level: 1, name: 'Your books' })).toBeTruthy();
+  });
+});
+
+describe('the collapsible sidebar', () => {
+  const saved = (changes: Partial<AppState> = {}) => savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1], ...changes });
+  const sidebar = () => document.querySelector('.ds-shell__sidebar') as HTMLElement;
+  const isCollapsed = () => sidebar().classList.contains('ds-shell__sidebar--collapsed');
+  const toggle = () => screen.getByRole('button', { name: /(Collapse|Expand) the menu/ });
+
+  it('collapses to an icon rail and expands again, with labelled icons, counts and the role avatar', async () => {
+    const storage = saved();
+    await renderApp({ storage });
+    await screen.findByRole('heading', { level: 1 });
+    expect(isCollapsed()).toBe(false);
+    expect(screen.getByText('Getting started')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse the menu' }));
+    expect(isCollapsed()).toBe(true);
+    // Every item is still a labelled button, with its count; labels and the progress card are gone.
+    const review = screen.getByRole('button', { name: /^To review/ });
+    expect(review.querySelector('.ds-nav-item__rail-badge')).toBeTruthy();
+    expect(screen.queryByText('Getting started')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /switch role/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Expand the menu' })).toBeTruthy();
+    await waitFor(() => expect(savedOf(storage).sidebarCollapsed).toBe(true));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand the menu' }));
+    expect(isCollapsed()).toBe(false);
+    expect(screen.getByText('Getting started')).toBeTruthy();
+  });
+
+  it('shows a tooltip with the label when an icon is focused, and navigates from the rail', async () => {
+    await renderApp({ storage: saved({ sidebarCollapsed: true }) });
+    await screen.findByRole('heading', { level: 1 });
+    const books = screen.getAllByRole('button').find((b) => b.getAttribute('aria-label') === 'Invoices')!;
+    fireEvent.focus(books);
+    expect(within(books.closest('.ds-tooltip') as HTMLElement).getByRole('tooltip').textContent).toBe('Invoices');
+    fireEvent.click(books);
+    expect(window.location.hash).toBe('#/books');
+  });
+
+  it('toggles with the keyboard shortcut, Cmd or Ctrl and backslash', async () => {
+    await renderApp({ storage: saved() });
+    await screen.findByRole('heading', { level: 1 });
+    fireEvent.keyDown(document, { key: '\\', metaKey: true });
+    expect(isCollapsed()).toBe(true);
+    fireEvent.keyDown(document, { key: '\\', ctrlKey: true });
+    expect(isCollapsed()).toBe(false);
+    fireEvent.keyDown(document, { key: '\\' });
+    expect(isCollapsed()).toBe(false);
+  });
+
+  it('collapses by itself when the guide is open at 1919px, and not at 1920px', async () => {
+    setWindowWidth(1919);
+    const narrow = await renderApp({ storage: saved({ guideOpen: true }) });
+    await screen.findByRole('complementary', { name: 'Guide' });
+    expect(isCollapsed()).toBe(true);
+    narrow.unmount();
+    cleanup();
+
+    setWindowWidth(1920);
+    await renderApp({ storage: saved({ guideOpen: true }) });
+    await screen.findByRole('complementary', { name: 'Guide' });
+    expect(isCollapsed()).toBe(false);
+  });
+
+  it('follows the guide: collapsed while it is open in a narrow window, as the customer had it when it closes', async () => {
+    setWindowWidth(1280);
+    await renderApp({ storage: saved() });
+    await screen.findByRole('heading', { level: 1 });
+    expect(isCollapsed()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
+    await screen.findByRole('complementary', { name: 'Guide' });
+    expect(isCollapsed()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Close the guide' }));
+    await waitFor(() => expect(isCollapsed()).toBe(false));
+    // And a window that grows to 1920px while the guide is open gives the sidebar back.
+    fireEvent.click(screen.getByRole('button', { name: 'Ask your guide' }));
+    await waitFor(() => expect(isCollapsed()).toBe(true));
+    setWindowWidth(1920);
+    await waitFor(() => expect(isCollapsed()).toBe(false));
+  });
+
+  it('lets the manual choice win: expanded while the guide is open stays expanded, and is remembered', async () => {
+    setWindowWidth(1280);
+    const storage = saved({ guideOpen: true });
+    const first = await renderApp({ storage });
+    await screen.findByRole('complementary', { name: 'Guide' });
+    expect(isCollapsed()).toBe(true);
+    fireEvent.click(toggle());
+    expect(isCollapsed()).toBe(false);
+    await waitFor(() => expect(savedOf(storage).sidebarGuideChoice).toBe(false));
+    // A reload keeps it.
+    first.unmount();
+    cleanup();
+    await renderApp({ storage });
+    await screen.findByRole('complementary', { name: 'Guide' });
+    expect(isCollapsed()).toBe(false);
+    // Closing the guide drops the choice made during the automatic collapse.
+    fireEvent.click(screen.getByRole('button', { name: 'Close the guide' }));
+    await waitFor(() => expect(savedOf(storage).sidebarGuideChoice).toBeNull());
+  });
+
+  it('keeps a collapse made by the customer across a reload', async () => {
+    const storage = saved();
+    const first = await renderApp({ storage });
+    await screen.findByRole('heading', { level: 1 });
+    fireEvent.click(toggle());
+    await waitFor(() => expect(savedOf(storage).sidebarCollapsed).toBe(true));
+    first.unmount();
+    cleanup();
+    await renderApp({ storage });
+    await screen.findByRole('heading', { level: 1 });
+    expect(isCollapsed()).toBe(true);
+  });
+
+  it('keeps the collapse button and every icon in the rail labelled and focusable', async () => {
+    await renderApp({ storage: saved({ sidebarCollapsed: true }) });
+    await screen.findByRole('heading', { level: 1 });
+    const buttons = within(sidebar()).getAllByRole('button');
+    for (const b of buttons) {
+      expect((b as HTMLButtonElement).tabIndex).toBeGreaterThanOrEqual(0);
+      expect((b.getAttribute('aria-label') ?? b.textContent ?? '').trim().length).toBeGreaterThan(0);
+    }
+    toggle().focus();
+    expect(document.activeElement).toBe(toggle());
   });
 });

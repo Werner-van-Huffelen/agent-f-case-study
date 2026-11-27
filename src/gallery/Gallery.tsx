@@ -821,6 +821,23 @@ export function Gallery() {
             </AppShell>
           </div>
         </Section>
+        <Section title="AppShell: sidebar collapsed to an icon rail">
+          <div className="ds-gallery__shell">
+            <AppShell
+              sidebarCollapsed
+              sidebarLandmark={false}
+              sidebar={<SidebarNavigation collapsed currentKey="decisions" items={SIDEBAR_ITEMS.map((item) => ({ ...item, compactBadge: item.badge }))} onCollapsedChange={() => {}} collapseLabel="Expand the menu" collapseShortcut={'\u2318\\'} footer={<Avatar size="sm" initials="DP" />} />}
+              sidebarLabel="Main"
+              headerLabel="Page bar"
+              skipLabel="Skip to the content"
+              breadcrumb={<Breadcrumb ariaLabel="Path" items={[{ key: 'h', label: 'Home', onClick: () => {} }, { key: 'd', label: 'Decisions' }]} />}
+              search={{ label: 'Search', shortcut: '\u2318K', onOpen: () => {} }}
+              actions={<Button size="sm" hierarchy="secondary">Hand over</Button>}
+            >
+              <p>Content area: the sidebar is 64px wide, each icon has a label on hover and focus</p>
+            </AppShell>
+          </div>
+        </Section>
         <Section title="AppShell: ask box floating on the content">
           <div className="ds-gallery__shell">
             <AppShell

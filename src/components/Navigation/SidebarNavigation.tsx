@@ -4,6 +4,8 @@ import { NavItemBase } from './NavItemBase';
 import { NavDropdown } from './NavDropdown';
 import { NavAccountCard } from './NavAccountCard';
 import { NavFeaturedCard } from './NavFeaturedCard';
+import { Tooltip } from '../Tooltip';
+import { Icon } from '../Icons';
 
 /** Splits the items into runs of the same section; items without one stay in runs of their own. */
 function sectionsOf(items: NavItem[]): { section?: string; items: NavItem[] }[] {
@@ -25,6 +27,10 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
   featuredCard,
   accountCard,
   footer,
+  collapsed = false,
+  onCollapsedChange,
+  collapseLabel,
+  collapseShortcut,
   searchPlaceholder,
   searchShortcut,
   onSearch,
@@ -41,6 +47,7 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
         'ds-sidebar',
         `ds-sidebar--${style}`,
         open ? 'ds-sidebar--open' : 'ds-sidebar--closed',
+        collapsed ? 'ds-sidebar--collapsed' : '',
         className,
       ]
         .filter(Boolean)
@@ -49,8 +56,25 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
     >
       {/* Header */}
       <div className="ds-sidebar__header">
-        {logo && <div className="ds-sidebar__logo">{logo}</div>}
-        {onSearch && (
+        {(logo || onCollapsedChange) && (
+          <div className="ds-sidebar__top">
+            {logo && <div className="ds-sidebar__logo">{logo}</div>}
+            {onCollapsedChange && collapseLabel && (
+              <Tooltip content={collapseShortcut ? `${collapseLabel} (${collapseShortcut})` : collapseLabel} placement={collapsed ? 'right' : 'bottom'}>
+                <button
+                  type="button"
+                  className="ds-sidebar__collapse"
+                  aria-label={collapseLabel}
+                  aria-keyshortcuts={collapseShortcut ? 'Meta+\\ Control+\\' : undefined}
+                  onClick={() => onCollapsedChange(!collapsed)}
+                >
+                  <Icon name={collapsed ? 'chevron-right-double' : 'chevron-left-double'} size={16} />
+                </button>
+              </Tooltip>
+            )}
+          </div>
+        )}
+        {onSearch && !collapsed && (
           <div className="ds-sidebar__search">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round">
               <circle cx="9.17" cy="9.17" r="5.83" />
@@ -71,7 +95,13 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
 
       {/* Primary nav */}
       <nav className="ds-sidebar__nav">
-        {sectionsOf(items).map((block, index) => {
+        {collapsed ? (
+          <div className="ds-sidebar__rail">
+            {items.map((item) => (
+              <NavItemBase key={item.key} item={item} collapsed current={isCurrent(item)} onClick={onItemClick} />
+            ))}
+          </div>
+        ) : sectionsOf(items).map((block, index) => {
           const rows = block.items.map((item) => (
             <React.Fragment key={item.key}>
               {item.divider && <hr className="ds-sidebar__divider" aria-hidden="true" />}
@@ -114,6 +144,7 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
             <NavItemBase
               key={item.key}
               item={item}
+              collapsed={collapsed}
               current={item.key === currentKey}
               onClick={onItemClick}
             />
@@ -122,10 +153,10 @@ const SidebarNavigation: React.FC<SidebarNavigationProps> = ({
       )}
 
       {/* Featured card */}
-      {featuredCard && <NavFeaturedCard {...featuredCard} />}
+      {featuredCard && !collapsed && <NavFeaturedCard {...featuredCard} />}
 
       {/* Account card */}
-      {accountCard && <NavAccountCard {...accountCard} />}
+      {accountCard && !collapsed && <NavAccountCard {...accountCard} />}
 
       {/* Footer, pinned to the bottom */}
       {footer && <div className="ds-sidebar__footer">{footer}</div>}

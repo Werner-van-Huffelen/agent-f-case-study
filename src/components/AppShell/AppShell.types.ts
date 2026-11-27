@@ -16,6 +16,8 @@ export interface AppShellProps {
   sidebarLabel: string;
   /** Set to false when the sidebar content brings its own navigation landmark (e.g. SidebarNavigation), to avoid nesting two. */
   sidebarLandmark?: boolean;
+  /** Narrows the sidebar to an icon-only rail (about 64px), with a smooth width change. The sidebar content decides how it looks collapsed (SidebarNavigation `collapsed`). */
+  sidebarCollapsed?: boolean;
   /**
    * Where the panel sits, per view: `side` (a column on the right, e.g. the guide or lineage),
    * `bottom` (below the content, full width, e.g. an ask box) or `floating` (on top of the content,
