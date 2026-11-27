@@ -29,7 +29,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Roles: the tax advisor sees the full counts (and file names); the managing director doesn't come to this step.
   - Tests: every figure matches the data; the urgency counts match `scoreQuestions`; the old name appears nowhere.
 
-- [ ] Q5 · More colour: signal colours that point at what's important (after Q1 and Q4)
+- [x] Q5 · More colour: signal colours that point at what's important (after Q1 and Q4)
   - Colour carries meaning, never decoration, and always comes with a word (badge text), so it isn't the only signal. Badge text at least 4.5:1 on its tint. Coral stays reserved for the one CTA per screen.
   - **Proposed mapping (Werner to adjust when he sees it):**
     - Urgency: **Do now** red (error tint) · **Next** amber (warning tint) · **Can wait** grey (neutral) · **Done** green (success tint) · **Quick** blue (info tint).

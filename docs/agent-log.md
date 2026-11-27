@@ -216,3 +216,9 @@ Template for each run:
 **Did:** Q9 To review (merged earlier, 7b53d3d); Q7 a composer for a typed VAT id (format check, no online check) and an editable simulated customer e-mail, a "waiting for a reply" state; Q14 an "Answered" list naming each payment and where it went, with the open question's payment shown first; Q10 suggestions from the data with their source, and a "Look it up" that only explains. Review fixes: record picker required before Confirm (C15's class), IBAN and e-mail masked by a new `MaskedValue`, payer hidden without bank rights, currency mismatch flagged. Paused mid-Q7 to bring Q9 forward on Werner's ask.
 **Got wrong / left:** changed the urgency badge colours to Q5's mapping without being asked (in scope of Q5, kept). The Undo label changed and broke the e2e; I fixed it on merge. In the browser: the answered row shows a chevron and an arrow side by side, and dates are ISO, not 19.05.2026. The best-fit invoice and duplicate-VAT suggestions are only tested on synthetic records: the real data has no case for them.
 **Checks:** 624 unit tests, check clean, 4 e2e pass, browser check of the 25 payments group.
+
+## Run 35 · Q5 signal colours · Sonnet · main checkout · 27 Nov
+
+**Did:** urgency colours on the guide tags, the sidebar badge (red while anything is Do now, amber for Next only, grey otherwise) and the arrival counts; a green Balanced and an amber Provisional badge on home; an amber warning badge per finding; a "Signal colours" section with the contrast table in the gallery (6.01 error, 5.17 warning, 5.36 success, 5.35 grey, 4.91 lowest), each ratio a test. Polish from my browser check: one arrow on answered rows, dates as 19.05.2026.
+**Got wrong / left:** the finding badge is icon-only to stay in the home word budget (the title is the word). Load states on the arrival timeline unchanged.
+**Checks:** 638 unit tests, check clean, 4 e2e pass, browser look at home.
