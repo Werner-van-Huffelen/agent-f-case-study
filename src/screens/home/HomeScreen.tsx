@@ -84,7 +84,7 @@ function FullHome() {
       : doNowOpen > 0
         ? {
             title: t(doNowOpen === 1 ? 'home.next.doNow.title.one' : 'home.next.doNow.title', { count: doNowOpen }),
-            line: t('home.next.doNow.line'),
+            line: '',
             label: t('home.action.questions'),
             view: 'decisions' as const,
           }
@@ -103,24 +103,6 @@ function FullHome() {
     <>
     <ScreenHeader title={t('sidebar.section.home')} titleId="ds-home-title" subtitle={t('shell.subtitle.home')} />
     <section className="ds-home" aria-labelledby="ds-home-title">
-      <section className="ds-home__next" aria-labelledby="ds-home-next">
-        <h2 id="ds-home-next" className="ds-home__heading">
-          {next.title}
-        </h2>
-        {permissions.canDecide && !handoverReady && (doNowOpen > 0 || nextOpen > 0) && (
-          <div className="ds-home__signal">
-            <Badge size="sm" color={doNowOpen > 0 ? 'error' : 'warning'}>
-              {t(doNowOpen > 0 ? 'urgency.label.doNow' : 'urgency.label.next')}
-            </Badge>
-          </div>
-        )}
-        <p className="ds-home__line">{next.line}</p>
-        <div className="ds-home__actions">
-          <Button hierarchy="cta" size="lg" onClick={carryOn}>
-            {next.label}
-          </Button>
-        </div>
-      </section>
 
       {!balanced && (
         <Alert variant="warning" title={t('home.balance.off.title')}>
@@ -186,6 +168,26 @@ function FullHome() {
           />
         </li>
       </ul>
+
+      {/* The next step sits under the figures: first what arrived, then what needs you (decision 136). */}
+      <section className="ds-home__next" aria-labelledby="ds-home-next">
+        <h2 id="ds-home-next" className="ds-home__heading">
+          {next.title}
+        </h2>
+        {permissions.canDecide && !handoverReady && (doNowOpen > 0 || nextOpen > 0) && (
+          <div className="ds-home__signal">
+            <Badge size="sm" color={doNowOpen > 0 ? 'error' : 'warning'}>
+              {t(doNowOpen > 0 ? 'urgency.label.doNow' : 'urgency.label.next')}
+            </Badge>
+          </div>
+        )}
+        {next.line && <p className="ds-home__line">{next.line}</p>}
+        <div className="ds-home__actions">
+          <Button hierarchy="cta" size="lg" onClick={carryOn}>
+            {next.label}
+          </Button>
+        </div>
+      </section>
 
       <Findings />
 

@@ -57,9 +57,8 @@ describe('the home screen: figures', () => {
     const doNow = groups.flatMap((g) => g.questions).filter((q) => q.label === 'doNow').length;
     expect(doNow).toBeGreaterThan(0);
     await renderHome('finance_lead');
-    const next = within(screen.getByRole('region', { name: `${doNow} questions need you first` }));
-    expect(next.getByText('They can change your VAT return.')).toBeTruthy();
-    fireEvent.click(next.getByRole('button', { name: 'Start on the questions' }));
+    const next = within(screen.getByRole('region', { name: `${doNow} issues need your attention right now, as they might affect your VAT return.` }));
+    fireEvent.click(next.getByRole('button', { name: 'Start review' }));
     await waitFor(() => expect(window.location.hash).toBe('#/decisions'));
   });
 
@@ -172,7 +171,7 @@ describe('the home screen: hand it over', () => {
   it('stays hidden while Do now questions are open', async () => {
     await renderHome('finance_lead');
     expect(within(screen.getByRole('main')).queryByRole('button', { name: 'Hand it over' })).toBeNull(); // the sidebar has its own link to it
-    expect(screen.getByRole('button', { name: 'Start on the questions' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start review' })).toBeTruthy();
   });
 
   it('appears once no Do now question is left, and leads to the hand-over', async () => {
