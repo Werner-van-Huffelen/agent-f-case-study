@@ -24,12 +24,14 @@ export interface PartnerTarget {
  * The rows behind a total of a filtered list: the screen, the typed filter it had on, and for the lists with
  * two figures (debit and credit, output and input VAT) which one. `id` names the selection, so the panel can tell two apart.
  */
-export type SelectionTarget = { kind: 'selection'; id: string; measure?: 'debit' | 'credit' | 'output' | 'input' } & (
+export type SelectionTarget = { kind: 'selection'; id: string; measure?: 'debit' | 'credit' | 'output' | 'input' | 'net' | 'vat' | 'gross' | 'excess' | 'difference' } & (
   | { screen: 'invoices'; filter: InvoiceFilter }
   | { screen: 'bank'; filter: BankFilter }
   | { screen: 'accounts'; filter: AccountFilter }
   | { screen: 'customers' | 'suppliers'; filter: PartnerFilter }
   | { screen: 'vat'; filter: VatFilter }
+  /** Exactly these records, named by id (a decision's own invoices or payments), with one figure of each: net, VAT, gross, what a payment paid too much, or the gap to the old system's gross. */
+  | { screen: 'records'; filter: { invoiceIds?: string[]; transactionIds?: string[] } }
 );
 
 /** What a lineage panel opens on: a record or a total of the books, a partner's open amount, or a filtered selection. */

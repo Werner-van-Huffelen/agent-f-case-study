@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { createComponentImplementation } from '@a2ui/react';
 import { Catalog } from '@a2ui/web_core';
@@ -27,6 +27,7 @@ import {
   ComposerApi,
   EffectCardApi,
   EvidenceListApi,
+  ExplanationApi,
   FoldApi,
   ContextQuestionsApi,
   QuestionCardApi,
@@ -377,6 +378,17 @@ export const Composer = createComponentImplementation(ComposerApi, ({ props }) =
 
 export const EvidenceList = createComponentImplementation(EvidenceListApi, ({ props }) => <Rows rows={props.rows} />);
 
+/** The agent's explanation: paragraphs of plain sentences, the amounts in them shown by `Amount`. No bullets and no boxes. */
+export const Explanation = createComponentImplementation(ExplanationApi, ({ props }) => (
+  <div className="ds-review__explanation">
+    {props.paragraphs.map((paragraph, index) => (
+      <p key={index} className="ds-review__text">
+        {paragraph.parts.map((part, at) => ('amount' in part ? <Money key={at} amount={part.amount} /> : <Fragment key={at}>{part.text}</Fragment>))}
+      </p>
+    ))}
+  </div>
+));
+
 export const EffectCard = createComponentImplementation(EffectCardApi, ({ props }) =>
   props.compact ? (
     <section aria-label={props.title}>
@@ -449,7 +461,7 @@ export const BatchOffer = createComponentImplementation(BatchOfferApi, ({ props 
 export const reviewCatalog = new Catalog(
   CATALOG_ID,
   '1.0',
-  [Stack, Text, Fold, Actions, Briefing, QuestionCard, Suggestions, ContextQuestions, Records, AnswerPreview, RecordPicker, Composer, EvidenceList, EffectCard, AnsweredItem, BatchOffer],
+  [Stack, Text, Fold, Actions, Briefing, QuestionCard, Suggestions, ContextQuestions, Records, AnswerPreview, RecordPicker, Composer, EvidenceList, Explanation, EffectCard, AnsweredItem, BatchOffer],
   [],
 );
 

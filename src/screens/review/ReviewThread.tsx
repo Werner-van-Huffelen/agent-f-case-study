@@ -80,7 +80,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [liveSurface, setLiveSurface] = useState<string | null>(null);
   const [focusOn, setFocusOn] = useState<{ surface: string | null; target: NonNullable<Reply['focus']>; n: number } | null>(null);
-  const [scrollOn, setScrollOn] = useState<{ surface: string; n: number } | null>(null);
+  const [scrollOn, setScrollOn] = useState<{ surface: string; n: number; block: 'start' | 'nearest' } | null>(null);
   const [spec, setSpec] = useState<ComposerSpec>({ placeholder: t('review.ask.placeholder'), typing: null });
   /** What is in the chatbox, so it can suggest matches while a value is awaited. */
   const [draft, setDraft] = useState('');
@@ -99,9 +99,11 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
     setSpec(reply.composer);
     if (reply.added.length > 0) setEntries((before) => [...before, ...reply.added.map((id) => ({ kind: 'surface' as const, id }))]);
     if (reply.live !== null) setLiveSurface(reply.live);
-    if (reply.focus !== null && then?.focus !== false) setFocusOn({ surface: reply.live, target: reply.focus, n: (counter.current += 1) });
+    // A question asked again: the agent says where the answer is, and the thread goes back to it.
+    if (reply.scrollTo !== null) setScrollOn({ surface: reply.scrollTo, n: (counter.current += 1), block: 'start' });
+    else if (reply.focus !== null && then?.focus !== false) setFocusOn({ surface: reply.live, target: reply.focus, n: (counter.current += 1) });
     // An answer to a question is a turn of its own: it comes into view where it was added.
-    else if (reply.live === null && reply.added.length > 0) setScrollOn({ surface: reply.added[reply.added.length - 1], n: (counter.current += 1) });
+    else if (reply.live === null && reply.added.length > 0) setScrollOn({ surface: reply.added[reply.added.length - 1], n: (counter.current += 1), block: 'nearest' });
     if (reply.address && reply.address.groupId !== written.current) {
       written.current = reply.address.groupId;
       latest.current.go('decisions', { groupId: reply.address.groupId, replace: true });
@@ -198,7 +200,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   }, [focusOn]);
 
   useEffect(() => {
-    if (scrollOn) turns.current.get(scrollOn.surface)?.scrollIntoView?.({ block: 'nearest' });
+    if (scrollOn) turns.current.get(scrollOn.surface)?.scrollIntoView?.({ block: scrollOn.block });
   }, [scrollOn]);
 
   const requests = useComposerFocusRequests();

@@ -224,10 +224,28 @@ describe('one question at a time', () => {
     const { storage } = renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('article', { name: titleOf(group) });
     typeAndSend('why');
-    await screen.findByText(copy(group.whyKey, titleParams(books, group)));
+    await screen.findByText(/out of 100/);
     expect(saved(storage).decisions).toEqual({});
     // The question is still there with its answers.
     expect((await answers()).getByRole('button', { name: /Germany/ })).toBeTruthy();
+  });
+
+  it('explains what the typed country changes, names it, and does not say it twice', async () => {
+    const group = byKind('missingCountry');
+    renderDecisions({ hash: groupHash(group.id) });
+    await screen.findByRole('article', { name: titleOf(group) });
+    await answer(/Another country/);
+    typeAndSend('Netherlands');
+    await screen.findByText(/^If you answer/);
+    const chip = () => within(screen.getByRole('list', { name: copy('review.ask.chips') })).getByRole('button', { name: copy('review.ask.changes') });
+    fireEvent.click(chip());
+    await screen.findByText(/intra-community supply/);
+    expect(document.body.textContent).toContain('Their VAT id starts with DE, which doesn\'t fit Netherlands.');
+    // The amounts in the sentences are amounts of the design system: they open their lineage.
+    expect(document.querySelectorAll('.ds-review__explanation .ds-amount').length).toBeGreaterThan(2);
+    fireEvent.click(chip());
+    await screen.findByText(copy('review.reply.again'));
+    expect(screen.getAllByText(/intra-community supply/)).toHaveLength(1);
   });
 
   it('answers the context questions under the chatbox, and they change with the task', async () => {

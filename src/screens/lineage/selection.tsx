@@ -18,6 +18,7 @@ const TITLES = {
   customers: 'books.lineage.selection.title.customers',
   suppliers: 'books.lineage.selection.title.suppliers',
   vat: 'books.lineage.selection.title.vat',
+  records: 'books.lineage.selection.title.records',
 } as const;
 const KIND_WORDS = { all: 'books.invoices.kind.all', sales: 'books.invoices.kind.sales', credit: 'books.invoices.kind.credit', supplier: 'books.invoices.kind.supplier' } as const;
 const INVOICE_STATUS_WORDS = { all: 'books.invoices.filter.all', open: 'books.invoices.filter.open', noPayment: 'books.invoices.filter.noPayment', paid: 'books.invoices.filter.paid' } as const;

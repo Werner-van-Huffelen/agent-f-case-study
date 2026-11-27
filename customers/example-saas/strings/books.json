@@ -197,6 +197,7 @@
     "books.lineage.partner.other": "{count} open invoices are in another currency and not in the total.",
     "books.lineage.partner.creditNotes": "Open credit notes",
     "books.lineage.partner.creditNotes.intro": "These are not in the total above.",
-    "books.lineage.partner.creditNote.label": "Open amount of credit note {id}"
+    "books.lineage.partner.creditNote.label": "Open amount of credit note {id}",
+    "books.lineage.selection.title.records": "Where this figure adds up from"
   }
 }

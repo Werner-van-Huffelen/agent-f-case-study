@@ -33,6 +33,14 @@ export interface AgentAction {
   context: Record<string, unknown>;
 }
 
+/** A piece of a sentence in an explanation: words, or an amount that the catalog shows with `Amount`. */
+export type ExplanationPart = { text: string } | { amount: { cents: number; currency: string; label: string; target?: { kind: string; id: string; [key: string]: unknown } } };
+
+/** One paragraph of an explanation: plain sentences, with amounts inside them. */
+export interface ExplanationParagraph {
+  parts: ExplanationPart[];
+}
+
 // ---- what the agent reads ---------------------------------------------------------------------------
 
 export interface AgentContext {
@@ -77,6 +85,8 @@ export interface Memory {
   offersSurface: string | null;
   /** What the thread is about now, so the chips under the chatbox fit the task. */
   phase: 'briefing' | 'ask' | 'offers' | 'end';
+  /** The last reply to a question about the task, and the surface it is on: asked again straight away, it isn't said twice. */
+  told: { key: string; surfaceId: string } | null;
 }
 
 export interface LiveQuestion {
@@ -115,6 +125,7 @@ export const emptyMemory = (focusGroupId: string | null = null): Memory => ({
   offers: [],
   offersSurface: null,
   phase: 'briefing',
+  told: null,
 });
 
 // ---- what the agent returns -------------------------------------------------------------------------
@@ -156,6 +167,8 @@ export interface Reply {
   composer: ComposerSpec;
   /** The surfaces this reply added, in order. */
   added: string[];
+  /** An earlier surface the thread scrolls back to: the reply that already said it. */
+  scrollTo: string | null;
   /** The group the address should name, so a reload starts there; null for the briefing. */
   address: { groupId: string | null } | null;
 }

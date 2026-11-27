@@ -310,6 +310,9 @@ const CONSEQUENCE_REASON: Record<string, string> = {
   roundingDifference: 'urgency.reason.safe',
 };
 
+/** The reason (a string key) for the consequence points of a kind of question. */
+export const consequenceReasonKey = (kind: string): string => CONSEQUENCE_REASON[kind] ?? 'urgency.reason.other';
+
 export const URGENCY_REASON_KEYS = [
   ...new Set([
     ...Object.values(CONSEQUENCE_REASON),

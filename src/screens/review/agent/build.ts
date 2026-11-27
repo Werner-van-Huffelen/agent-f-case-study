@@ -19,7 +19,7 @@ export interface AmountShape {
   cents: number;
   currency: string;
   label: string;
-  target?: { kind: string; id: string };
+  target?: { kind: string; id: string; [key: string]: unknown };
 }
 
 export interface EvidenceRow {

@@ -9,6 +9,7 @@ import { sortInvoices } from '../books/model';
 import { applyPartnerFilter, partnerRows } from '../customers/filter';
 import { vatInvoices } from '../vat/filter';
 import { formatDate } from './shared';
+import { currentVersion, transactionExcess } from '../../domain';
 
 /** One row behind a filtered total: what it is, what it adds, and where that opens. */
 export interface SelectionRow {
@@ -84,6 +85,32 @@ export function selectionRows(books: Books, target: SelectionTarget, context: Se
         inTotal: true,
         target: { kind: 'partner', id: row.id, dateFrom: target.filter.dateFrom, dateTo: target.filter.dateTo },
       }));
+      break;
+    }
+    case 'records': {
+      const measure = target.measure ?? 'gross';
+      const invoices = (target.filter.invoiceIds ?? []).flatMap((id) => books.invoiceById.get(id) ?? []);
+      const transactions = (target.filter.transactionIds ?? []).flatMap((id) => books.transactionById.get(id) ?? []);
+      rows = [
+        ...invoices.map((invoice): SelectionRow => {
+          const set = measure === 'net' ? invoice.booked.net : measure === 'vat' ? invoice.booked.vat : invoice.booked.gross;
+          const version = currentVersion(invoice);
+          const difference = version ? Math.abs(toCents(version.gross_in_export.amount) - toCents(invoice.original.gross.amount)) : 0;
+          return {
+            key: invoice.id,
+            label: invoice.id,
+            sub: invoice.partner_name,
+            money: measure === 'difference' ? { cents: difference, currency: invoice.original.gross.currency } : { cents: toCents(set.amount), currency: set.currency },
+            inTotal: (measure === 'difference' ? invoice.original.gross.currency : set.currency) === currency,
+            target: { kind: 'invoice', id: invoice.id },
+          };
+        }),
+        ...transactions.map((transaction): SelectionRow => {
+          const excess = transactionExcess(books, transaction.id);
+          const money = measure === 'excess' && excess ? excess : { cents: toCents(transaction.amount.amount), currency: transaction.amount.currency };
+          return { key: transaction.id, label: transaction.id, sub: transaction.booking_date, money, inTotal: money.currency === currency, target: { kind: 'transaction', id: transaction.id } };
+        }),
+      ];
       break;
     }
     case 'vat': {

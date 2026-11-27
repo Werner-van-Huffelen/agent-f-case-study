@@ -148,8 +148,8 @@ describe('typed questions', () => {
     const c = ctx();
     const first = open(c, emptyMemory(groups[0].id));
     const reply = typed(c, first.memory, say('review.ask.whyFirst'));
-    const rows = find(reply.messages, 'EvidenceList')[0].rows as { amount?: { cents: number } }[];
-    expect(rows.find((row) => row.amount)?.amount?.cents).toBe(groups[0].questions[0].moneyAtRisk!.cents);
+    const parts = find(reply.messages, 'Explanation').flatMap((x) => (x.paragraphs as { parts: { amount?: { cents: number } }[] }[]).flatMap((p) => p.parts));
+    expect(parts.find((part) => part.amount)?.amount?.cents).toBe(groups[0].questions[0].moneyAtRisk!.cents);
     // The question stays where it is, with its answers above the chatbox: the reply is a turn of its own.
     expect(reply.live).toBeNull();
     expect(reply.memory.live).toEqual(first.memory.live);
@@ -231,13 +231,14 @@ describe('a question that waits for another', () => {
   it('is named in "Why first?" while it is open, by title, and no longer once it is answered', () => {
     const c = ctx();
     const first = open(c, heldFirst());
-    const why = (context: AgentContext, memory: Memory) => (find(typed(context, memory, say('review.ask.whyFirst')).messages, 'EvidenceList')[0].rows as { text?: string }[]).map((row) => row.text ?? '');
+    const why = (context: AgentContext, memory: Memory) =>
+      find(typed(context, memory, say('review.ask.whyFirst')).messages, 'Explanation').flatMap((x) => (x.paragraphs as { parts: { text?: string }[] }[]).map((p) => p.parts.map((part) => part.text ?? '').join('')));
     const before = why(c, first.memory);
-    expect(before.some((text) => text.startsWith('Answer ') && !/D\d{4}/.test(text))).toBe(true);
+    expect(before.some((text) => text.includes('It waits for ') && !/D\d{4}/.test(text))).toBe(true);
     expect(before.every((text) => !/D\d{4}/.test(text))).toBe(true);
     expect(before.some((text) => text.includes(titleOf(group('possibleDuplicatePartner'))))).toBe(true);
     const after = ctx({ decisions: answered([...group('possibleDuplicatePartner').decisionIds, ...group('missingCountry').decisionIds]) });
-    expect(why(after, { ...first.memory }).some((text) => text.startsWith('Answer '))).toBe(false);
+    expect(why(after, { ...first.memory }).some((text) => text.includes('It waits for '))).toBe(false);
   });
 });
 
@@ -380,7 +381,8 @@ describe('what is typed in the chatbox', () => {
     const r = live(c);
     expect(answerFor(c, r.memory, 'why')).toBeNull();
     const reply = typed(c, r.memory, 'why');
-    expect(String(find(reply.messages, 'Text')[0].text)).toBe(say(missing().whyKey, titleParams(books, missing())));
+    expect(find(reply.messages, 'Explanation')).toHaveLength(1);
+    expect(JSON.stringify(find(reply.messages, 'Explanation')[0].paragraphs)).toContain('out of 100');
   });
 
   it('takes no answer from a role that cannot decide, or after sign-off', () => {

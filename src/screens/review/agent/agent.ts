@@ -2,17 +2,19 @@
 // app (decide, undo, ask the customer), `respond` composes the next turn from the app's state after
 // that, and `typed` answers a typed question from a fixed set. All of them are pure.
 import { candidateRecords, checkCountry, checkVatId, partnerOf } from '../../../domain';
-import { decidedClusters, titleParams } from '../../decisions/model';
+import { decidedClusters } from '../../decisions/model';
 import { briefingNumbers, isBlocked, leftForLater, offerEffect, offersFor, openOf, queue, settledIds, waitingIds } from './plan';
 import type { Unit } from './plan';
-import type { EvidenceRow } from './build';
-import { answeredItem, waitsFor, briefingComponent, briefingComponents, composerStep, decisionOf, effectOf, evidenceRows, groupOf, inputKind, optionLabel, previewStep, questionCard, stepFor, suggestionFor, titleOf } from './build';
+import { answeredItem, briefingComponent, briefingComponents, composerStep, decisionOf, effectOf, evidenceRows, groupOf, inputKind, optionLabel, previewStep, questionCard, stepFor, suggestionFor, titleOf } from './build';
 import { ANSWERS, CONTEXT, answersDock, chipsFor, completionsFor, composerOf, contextDock, unitOf, valueFor } from './dock';
 import { classify } from './intents';
 import type { Intent } from './intents';
 import { act, createSurface, newSurface, stack, textOf, updateComponents } from './messages';
+import { answerName, explainChanges, explainNoSuggestion, explainWhyAnswer, explainWhyFirst } from './explain';
+import type { Answer } from './explain';
 import { emptyMemory } from './types';
-import type { A2uiComponent, A2uiMessage, AgentAction, AgentContext, AppCommand, LiveQuestion, Memory, Offer, Reply } from './types';
+import type { A2uiComponent, A2uiMessage, AgentAction, AgentContext, AppCommand, ExplanationParagraph, LiveQuestion, Memory, Offer, Reply } from './types';
+import type { Suggestion } from '../../../domain';
 
 export { emptyMemory };
 export { answerFor, completionsFor } from './dock';
@@ -28,9 +30,10 @@ interface Draft {
   live: string | null;
   focus: Reply['focus'];
   address: Reply['address'];
+  scrollTo: string | null;
 }
 
-const start = (memory: Memory): Draft => ({ messages: [], memory, added: [], live: null, focus: null, address: null });
+const start = (memory: Memory): Draft => ({ messages: [], memory, added: [], live: null, focus: null, address: null, scrollTo: null });
 
 /** The reply: the turns, and the answers and the questions around the chatbox as they are now. */
 const done = (ctx: AgentContext, draft: Draft): Reply => ({
@@ -40,6 +43,7 @@ const done = (ctx: AgentContext, draft: Draft): Reply => ({
   focus: draft.focus,
   composer: composerOf(ctx, draft.memory),
   added: draft.added,
+  scrollTo: draft.scrollTo,
   address: draft.address,
 });
 
@@ -47,7 +51,8 @@ const done = (ctx: AgentContext, draft: Draft): Reply => ({
 function add(draft: Draft, components: A2uiComponent[], dataModel?: Record<string, unknown>): string {
   const turn = draft.memory.turn + 1;
   const id = surfaceName(turn);
-  draft.memory = { ...draft.memory, turn };
+  // Any turn of its own ends a run of the same question asked again: what was said before is no longer the last thing said.
+  draft.memory = { ...draft.memory, turn, told: null };
   draft.messages.push(...newSurface(id, components, dataModel));
   draft.added.push(id);
   return id;
@@ -507,17 +512,43 @@ function notAValue(ctx: AgentContext, draft: Draft, live: LiveQuestion, text: st
 
 const INTENT_SET: ReadonlySet<string> = new Set(['whyFirst', 'whySuggestion', 'changes', 'left', 'records', 'candidates', 'format', 'answered']);
 
+/** The answer a question about "what changes" is about: the one being previewed or typed, else the suggested one, else none. */
+function answerInPlay(memory: Memory, suggestion: Suggestion | null): Answer {
+  const live = memory.live;
+  if (live && live.option !== null) return { option: live.option, ...(live.value !== null ? { value: live.value } : {}) };
+  if (suggestion) return { option: suggestion.option, ...(suggestion.value !== undefined ? { value: suggestion.value } : {}) };
+  return { option: null };
+}
+
+/** The questions whose reply is the same when they are asked again: the second time, the agent points to the first. */
+const REPEATED: ReadonlySet<Intent> = new Set(['whyFirst', 'whySuggestion', 'changes', 'records', 'candidates', 'format', 'left', 'answered']);
+
+const explanation = (paragraphs: ExplanationParagraph[]): A2uiComponent => ({ id: 'explanation', component: 'Explanation', paragraphs });
+
 /** The agent's answer to a question, as its own turn. The question stays where it is: its answers are still above the chatbox. */
 function reply(ctx: AgentContext, draft: Draft, intent: Intent | null, recordIds?: string[]): void {
   const { say } = ctx;
   const unit = focusUnit(ctx, draft.memory);
   const offersOnTable = draft.memory.live === null && draft.memory.phase === 'offers' && draft.memory.offers.length > 0;
+  const suggestion = unit ? suggestionFor(ctx, unit) : null;
+  const answer = answerInPlay(draft.memory, suggestion);
   const components: A2uiComponent[] = [];
   const children: string[] = [];
   const put = (component: A2uiComponent) => {
     children.push(component.id);
     components.push(component);
   };
+
+  // The same question asked again straight away: it isn't said twice. The agent says where it is, and the thread scrolls to it.
+  const key = intent === null ? null : [intent, unit?.decisionIds.join(',') ?? '', intent === 'changes' ? `${answer.option}:${answer.value ?? ''}` : '', recordIds?.join(',') ?? ''].join('|');
+  const told = draft.memory.told;
+  if (intent !== null && REPEATED.has(intent) && key !== null && told !== null && told.key === key) {
+    add(draft, [stack('root', ['t']), textOf('t', say('review.reply.again'), 'body')]);
+    draft.memory = { ...draft.memory, told };
+    draft.scrollTo = told.surfaceId;
+    draft.live = null;
+    return;
+  }
 
   if (intent === null) {
     put(textOf('t', say('review.reply.fallback'), 'body'));
@@ -545,8 +576,13 @@ function reply(ctx: AgentContext, draft: Draft, intent: Intent | null, recordIds
     put(textOf('t', say('review.reply.candidates'), 'body'));
   } else if (offersOnTable && (intent === 'changes' || intent === 'whySuggestion')) {
     for (const offer of draft.memory.offers) {
+      const offerUnit = { groupId: offer.groupIds[0], decisionIds: offer.decisionIds };
       const first = decisionOf(ctx, offer.decisionIds[0]);
-      if (intent === 'changes') {
+      const chosen = suggestionFor(ctx, offerUnit);
+      const paragraphs = intent === 'changes' ? explainChanges(ctx, offerUnit, { option: offer.option }) : chosen ? explainWhyAnswer(ctx, offerUnit, chosen) : null;
+      if (paragraphs !== null && paragraphs.length > 0) {
+        put({ ...explanation(paragraphs), id: `e${offer.id}` });
+      } else if (intent === 'changes') {
         put(textOf(`t${offer.id}`, say('review.reply.changes', { option: optionLabel(ctx, first.id, offer.option) }), 'body'));
         put({ id: `e${offer.id}`, component: 'EffectCard', effect: offerEffect(ctx, offer), title: say('decisions.effect.title') });
       } else {
@@ -562,53 +598,31 @@ function reply(ctx: AgentContext, draft: Draft, intent: Intent | null, recordIds
     if (ids.length === 1) {
       put({ id: 'records', component: 'Records', decisionId: ids[0] });
     } else {
-      const suggestion = suggestionFor(ctx, { groupId: unit.groupId, decisionIds: ids });
-      const rows = suggestion ? evidenceRows(ctx, suggestion) : [];
+      const evidence = suggestionFor(ctx, { groupId: unit.groupId, decisionIds: ids });
+      const rows = evidence ? evidenceRows(ctx, evidence) : [];
       put(rows.length > 0 ? { id: 'list', component: 'EvidenceList', rows } : textOf('none', say('decisions.evidence.none'), 'muted'));
     }
   } else if (intent === 'whyFirst') {
-    const group = groupOf(ctx, unit.groupId);
-    const question = group.questions.find((q) => q.decisionId === unit.decisionIds[0])!;
-    put(textOf('t', say(group.whyKey, titleParamsOf(ctx, unit.groupId)), 'body'));
-    // What it waits on is worked out from what is open now, in words: once the other question is answered, the line is gone.
-    const waits = waitsFor(ctx, { groupId: unit.groupId, decisionIds: [unit.decisionIds[0]] });
-    const rows: EvidenceRow[] = [
-      ...(waits.length > 0 ? [{ label: say('review.why.reason'), text: say('urgency.reason.waitingOn', { ids: waits.map((g) => titleOf(ctx, g.id)).join(', ') }) }] : []),
-      ...question.reasons.filter((r) => r.key !== 'urgency.reason.moneyAtRisk' && r.key !== 'urgency.reason.waitingOn').map((r) => ({ label: say('review.why.reason'), text: say(r.key, r.params) })),
-    ];
-    if (question.moneyAtRisk && question.moneyAtRisk.cents > 0) {
-      rows.push({ label: say('review.briefing.atRisk'), amount: { cents: question.moneyAtRisk.cents, currency: question.moneyAtRisk.currency, label: say('review.briefing.atRisk') } });
-    } else if (question.moneyReasonKey) {
-      rows.push({ label: say('review.briefing.atRisk'), text: say(question.moneyReasonKey) });
-    }
-    put({ id: 'list', component: 'EvidenceList', rows });
+    put(explanation(explainWhyFirst(ctx, unit)));
   } else if (intent === 'whySuggestion') {
-    const suggestion = suggestionFor(ctx, unit);
-    if (!suggestion) {
-      put(textOf('t', say('guide.suggest.none'), 'body'));
-    } else {
-      put(textOf('t', say(suggestion.key, suggestion.params as Record<string, string | number>), 'body'));
-      // The source sentence already starts with its own label ("Source: …"), so it is a line of its own, not a labelled row.
-      put(textOf('source', say(suggestion.source.key, suggestion.source.params as Record<string, string | number>), 'muted'));
-      const evidence = evidenceRows(ctx, suggestion);
-      if (evidence.length > 0) put({ id: 'list', component: 'EvidenceList', rows: evidence });
-    }
+    const paragraphs = suggestion ? explainWhyAnswer(ctx, unit, suggestion) : explainNoSuggestion(ctx, unit);
+    put(paragraphs.length > 0 ? explanation(paragraphs) : textOf('t', say('guide.suggest.none'), 'body'));
   } else if (intent === 'changes') {
-    const suggestion = suggestionFor(ctx, unit);
-    const option = draft.memory.live?.option ?? suggestion?.option ?? null;
-    if (option === null) {
+    const paragraphs = explainChanges(ctx, unit, answer);
+    if (paragraphs !== null && paragraphs.length > 0) {
+      put(explanation(paragraphs));
+    } else if (answer.option === null) {
       put(textOf('t', say('review.reply.pick'), 'body'));
     } else {
-      put(textOf('t', say('review.reply.changes', { option: optionLabel(ctx, unit.decisionIds[0], option) }), 'body'));
-      put({ id: 'effect', component: 'EffectCard', effect: effectOf(ctx, unit.decisionIds, option, draft.memory.live?.option ? (draft.memory.live.value ?? undefined) : suggestion?.value), title: say('decisions.effect.title') });
+      put(textOf('t', say('review.reply.changes', { option: answerName(ctx, unit.decisionIds[0], answer) }), 'body'));
+      put({ id: 'effect', component: 'EffectCard', effect: effectOf(ctx, unit.decisionIds, answer.option, answer.value), title: say('decisions.effect.title') });
     }
   } else {
     put(textOf('t', say('review.reply.nothingToSkip'), 'body'));
   }
 
-  add(draft, [stack('root', children), ...components]);
+  const surfaceId = add(draft, [stack('root', children), ...components]);
+  if (intent !== null && REPEATED.has(intent) && key !== null) draft.memory = { ...draft.memory, told: { key, surfaceId } };
   // The reply is a turn of its own; the question and its answers stay where they are.
   draft.live = null;
 }
-
-const titleParamsOf = (ctx: AgentContext, groupId: string) => titleParams(ctx.books, groupOf(ctx, groupId));

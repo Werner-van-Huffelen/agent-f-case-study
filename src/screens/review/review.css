@@ -58,6 +58,7 @@
 .ds-review__fold-item { list-style: none; }
 
 /* Label and value rows: evidence, source rows. */
+.ds-review__explanation { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .ds-review__facts { display: flex; flex-direction: column; gap: 6px; margin: 0; width: 100%; }
 .ds-review__fact { display: grid; grid-template-columns: minmax(96px, 160px) minmax(0, 1fr); gap: 4px 12px; font-size: 14px; line-height: 20px; }
 .ds-review__fact-label { color: var(--ds-c-61615b); }

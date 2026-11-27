@@ -14,7 +14,7 @@ const AmountShape = z.object({
   cents: z.number().int(),
   currency: z.string(),
   label: z.string(),
-  target: z.object({ kind: z.string(), id: z.string() }).optional(),
+  target: z.object({ kind: z.string(), id: z.string() }).passthrough().optional(),
 });
 
 /** What an answer does in the books: the domain's own shape, built by the agent from the data. */
@@ -141,6 +141,12 @@ export const ComposerApi = {
   }),
 };
 
+/** An explanation: plain paragraphs, with amounts inside the sentences. Each amount is cents and a currency, and opens its lineage. */
+export const ExplanationApi = {
+  name: 'Explanation',
+  schema: z.object({ paragraphs: z.array(z.object({ parts: z.array(z.union([z.object({ text: z.string() }), z.object({ amount: AmountShape })])) })) }),
+};
+
 export const EvidenceListApi = { name: 'EvidenceList', schema: z.object({ rows: z.array(EvidenceRowShape) }) };
 
 export const EffectCardApi = { name: 'EffectCard', schema: z.object({ title: z.string(), effect: EffectShape, compact: z.boolean().optional() }) };
@@ -178,6 +184,7 @@ export const APIS = [
   RecordPickerApi,
   ComposerApi,
   EvidenceListApi,
+  ExplanationApi,
   EffectCardApi,
   AnsweredItemApi,
   BatchOfferApi,
