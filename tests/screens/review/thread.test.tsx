@@ -20,14 +20,21 @@ afterEach(() => {
 });
 
 const byKind = (kind: string) => groups.find((g) => g.kind === kind)!;
-const titleOf = (g: DecisionGroup) => copy(g.titleKey, titleParams(books, g));
+/** The group's title, as an offer and the lists show it. */
+const groupTitle = (g: DecisionGroup) => copy(g.titleKey, titleParams(books, g));
+/** The question as the card asks it. */
+const titleOf = (g: DecisionGroup) => copy(`review.question.${g.kind}`, titleParams(books, g));
 const button = (name: RegExp | string) => screen.findByRole('button', { name });
 const click = async (name: RegExp | string) => fireEvent.click(await button(name));
-/** Opens "Other answers" where the card has one (a suggestion is shown); otherwise the options are already there. */
-const choose = async (name: RegExp | string) => {
-  const more = screen.queryByRole('button', { name: copy('review.card.other') });
-  if (more && more.getAttribute('aria-expanded') !== 'true') fireEvent.click(more);
-  fireEvent.click(await button(name));
+/** The answers above the chatbox, and the questions under it. */
+const answers = async () => within(await screen.findByRole('group', { name: copy('review.dock.answers') }));
+const chatbox = () => screen.getByRole('textbox', { name: copy('review.ask.label') }) as HTMLTextAreaElement;
+const answer = async (name: RegExp | string) => fireEvent.click((await answers()).getByRole('button', { name }));
+const type = (text: string) => fireEvent.change(chatbox(), { target: { value: text } });
+const enter = () => fireEvent.keyDown(chatbox(), { key: 'Enter' });
+const typeAndSend = (text: string) => {
+  type(text);
+  enter();
 };
 const answeredAt = (ids: string[], option: string) => Object.fromEntries(ids.map((id) => [id, { option, by: 'finance_lead', at: '2026-11-25T09:30:00.000Z' }]));
 
@@ -56,7 +63,9 @@ describe('the opening: the briefing', () => {
     const log = await screen.findByRole('log', { name: copy('review.thread.label') });
     expect(log.getAttribute('aria-live')).toBe('polite');
     expect(screen.getByRole('textbox', { name: copy('review.ask.label') })).toBeTruthy();
-    for (const key of ['whyFirst', 'whySuggestion', 'changes', 'skip', 'left']) expect(screen.getByRole('button', { name: copy(`review.ask.${key}`) })).toBeTruthy();
+    // The briefing has its own questions under the chatbox.
+    const chips = within(await screen.findByRole('list', { name: copy('review.ask.chips') }));
+    expect(chips.getAllByRole('button').map((b) => b.textContent)).toEqual([copy('review.ask.left'), copy('review.ask.whyFirst')]);
   });
 
   it('opens a returning person with what is left, and the answers so far behind a toggle, with Undo', async () => {
@@ -80,12 +89,16 @@ describe('one-go offers', () => {
     expect(screen.queryByText(copy('review.offers.lead', { count: 1 }))).toBeNull();
   });
 
-  it('are made when the thread reaches a group where every question has the same suggested answer, with how many and where it comes from, and with no coral button', async () => {
+  it('are made when the thread reaches a group where every question has the same suggested answer, with how many and where it comes from; their choices sit above the chatbox, with no coral button', async () => {
     const group = byKind('overpayment');
     reach(group);
-    const offer = await screen.findByRole('article', { name: titleOf(group) });
+    const offer = await screen.findByRole('article', { name: groupTitle(group) });
     expect(offer.textContent).toContain(copy('review.offer.count', { count: group.count }));
     expect(offer.textContent).toContain(copy('review.offer.source', { count: group.count }));
+    expect(within(offer).queryAllByRole('button').filter((b) => /Answer all|One by one/.test(b.textContent ?? ''))).toHaveLength(0);
+    const dock = await answers();
+    expect(dock.getByRole('button', { name: copy('review.offer.accept', { count: group.count }) })).toBeTruthy();
+    expect(dock.getByRole('button', { name: copy('review.offer.apart') })).toBeTruthy();
     expect(document.querySelectorAll('.ds-btn--cta')).toHaveLength(0);
   });
 
@@ -104,11 +117,13 @@ describe('one-go offers', () => {
   it('batch the decisions when an offer is accepted, and show them as one readable row with Undo', async () => {
     const group = byKind('overpayment');
     const { storage } = reach(group);
-    const offer = (await screen.findByRole('article', { name: titleOf(group) })) as HTMLElement;
+    await screen.findByRole('article', { name: groupTitle(group) });
     const before = Object.keys(saved(storage).decisions).length;
-    fireEvent.click(within(offer).getByRole('button', { name: copy('review.offer.accept', { count: group.count }) }));
+    await answer(copy('review.offer.accept', { count: group.count }));
     await waitFor(() => expect(Object.keys(saved(storage).decisions)).toHaveLength(before + group.count));
     expect(Object.values(saved(storage).decisions).filter((d) => d.groupId === group.id).every((d) => d.option === 'keep_as_credit')).toBe(true);
+    // What the person chose is said on the right.
+    expect(document.querySelector('.ds-review__you')?.textContent).toContain(copy('review.offer.accept', { count: group.count }));
     // Undo takes the whole batch back.
     fireEvent.click(screen.getAllByRole('button', { name: /^Undo/ })[0]);
     await waitFor(() => expect(Object.keys(saved(storage).decisions)).toHaveLength(before));
@@ -117,44 +132,121 @@ describe('one-go offers', () => {
   it('walk a group one by one when asked', async () => {
     const group = byKind('roundingDifference');
     const { storage } = reach(group);
-    const offer = (await screen.findByRole('article', { name: titleOf(group) })) as HTMLElement;
+    await screen.findByRole('article', { name: groupTitle(group) });
     const before = Object.keys(saved(storage).decisions).length;
-    fireEvent.click(within(offer).getByRole('button', { name: copy('review.offer.apart') }));
-    await waitFor(() => expect(document.body.textContent).toContain(copy('review.offer.walk', { title: titleOf(group) })));
+    await answer(copy('review.offer.apart'));
+    await waitFor(() => expect(document.body.textContent).toContain(copy('review.offer.walk', { title: groupTitle(group) })));
     expect(Object.keys(saved(storage).decisions)).toHaveLength(before);
   });
 });
 
 describe('one question at a time', () => {
-  it('opens at the group a deep link names, with its question as a card: subject, suggestion with its source, effect and answer buttons', async () => {
+  it('opens at the group a deep link names, with its question as a card that holds only the context', async () => {
     const group = byKind('missingCountry');
     renderDecisions({ hash: groupHash(group.id) });
     const card = (await screen.findByRole('article', { name: titleOf(group) })) as HTMLElement;
     expect(screen.queryByText(copy('review.briefing.lead', { count: 168 }))).toBeNull();
     expect(card.textContent).toContain(copy('urgency.label.doNow'));
     expect(card.textContent).toContain(copy('shell.tier.tax'));
-    expect(card.textContent).toMatch(/starts with DE/);
-    expect(card.textContent).toMatch(/Source:/);
-    expect(within(card).getByRole('button', { name: /Germany/ })).toBeTruthy();
-    expect(document.querySelectorAll('.ds-btn--cta')).toHaveLength(1);
+    // The question is a plain question; the suggestion and its source sit in one block with what we found.
+    expect(within(card).getByRole('heading', { level: 3 }).textContent).toMatch(/^In which country is .+ based\?$/);
+    const sand = card.querySelector('.ds-review__sand')!;
+    expect(sand.textContent).toMatch(/starts with DE/);
+    expect(sand.textContent).toMatch(/Source:/);
+    expect(sand.textContent).toContain(copy('decisions.evidence.partner.country'));
+    // No answer controls on the card: only the secondary "Show the records".
+    expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual([copy('review.card.records')]);
+    for (const gone of ['review.ask.skip', 'decisions.effect.title', 'decisions.evidence.title']) expect(within(card).queryByText(copy(gone))).toBeNull();
+    expect(within(card).queryByRole('button', { name: /Germany/ })).toBeNull();
   });
 
-  it('answers with the suggestion, collapses the card to a readable row with Undo and asks the next question in urgency order', async () => {
+  it('puts the answers above the chatbox: the suggested one is the one coral button, the others are secondary, then Skip for now', async () => {
+    const group = byKind('missingCountry');
+    renderDecisions({ hash: groupHash(group.id) });
+    await screen.findByRole('article', { name: titleOf(group) });
+    const dock = await answers();
+    const buttons = dock.getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['Germany', 'Another country', copy('review.ask.skip')]);
+    expect(buttons.map((b) => b.className.match(/ds-btn--(cta|secondary)/)?.[1])).toEqual(['cta', 'secondary', 'secondary']);
+    expect(document.querySelectorAll('.ds-btn--cta')).toHaveLength(1);
+    // The questions about this step sit under the chatbox.
+    const chips = within(screen.getByRole('list', { name: copy('review.ask.chips') })).getAllByRole('button');
+    expect(chips.map((b) => b.textContent)).toEqual(['whyFirst', 'whySuggestion', 'changes', 'left', 'records'].map((key) => copy(`review.ask.${key}`)));
+    // The placeholder says what can be typed.
+    expect(chatbox().placeholder).toBe(copy('review.placeholder.country'));
+  });
+
+  it('answers with the suggestion, says it on the right, replies with what changed and the answered row with Undo, and asks the next question in urgency order', async () => {
     const group = byKind('missingCountry');
     const { storage } = renderDecisions({ hash: groupHash(group.id) });
-    await click(/Germany/);
+    await screen.findByRole('article', { name: titleOf(group) });
+    await answer(/Germany/);
     await waitFor(() => expect(saved(storage).decisions[group.decisionIds[0]]).toMatchObject({ option: 'DE', groupId: group.id, by: 'finance_lead' }));
+    expect(document.querySelector('.ds-review__you')?.textContent).toContain('Germany');
     // The next card is the next group in the order the domain gives.
     const next = groups[1];
     expect(await screen.findByRole('article', { name: titleOf(next) })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /^Undo/ })).toHaveLength(1);
+    expect(document.body.textContent).toContain(copy('review.answered.lead'));
     expect(document.querySelectorAll('.ds-btn--cta').length).toBeLessThanOrEqual(1);
+    // The focus moves to the new question's suggestion, or its first answer.
+    const dock = await answers();
+    await waitFor(() => expect(document.activeElement).toBe(dock.getAllByRole('button')[0]));
+  });
+
+  it('answers when the answer is typed: "Germany" is the same as the button', async () => {
+    const group = byKind('missingCountry');
+    const { storage } = renderDecisions({ hash: groupHash(group.id) });
+    await screen.findByRole('article', { name: titleOf(group) });
+    typeAndSend('Germany');
+    await waitFor(() => expect(saved(storage).decisions[group.decisionIds[0]]).toMatchObject({ option: 'DE', groupId: group.id }));
+    expect(document.querySelector('.ds-review__you')?.textContent).toContain('Germany');
+    expect(chatbox().value).toBe('');
+  });
+
+  it('treats anything else typed as a question to the agent: "why" asks, and stores nothing', async () => {
+    const group = byKind('missingCountry');
+    const { storage } = renderDecisions({ hash: groupHash(group.id) });
+    await screen.findByRole('article', { name: titleOf(group) });
+    typeAndSend('why');
+    await screen.findByText(copy(group.whyKey, titleParams(books, group)));
+    expect(saved(storage).decisions).toEqual({});
+    // The question is still there with its answers.
+    expect((await answers()).getByRole('button', { name: /Germany/ })).toBeTruthy();
+  });
+
+  it('answers the context questions under the chatbox, and they change with the task', async () => {
+    const group = byKind('missingCountry');
+    renderDecisions({ hash: groupHash(group.id) });
+    await screen.findByRole('article', { name: titleOf(group) });
+    const label = copy('review.ask.chips');
+    const chipNames = () => within(screen.getByRole('list', { name: label })).getAllByRole('button').map((b) => b.textContent);
+    const asking = chipNames();
+    fireEvent.click(screen.getByRole('button', { name: copy('review.ask.whySuggestion') }));
+    await waitFor(() => expect(screen.getAllByText(/starts with DE/)).toHaveLength(2));
+    expect(document.querySelector('.ds-review__you')?.textContent).toContain(copy('review.ask.whySuggestion'));
+    expect(chipNames()).toEqual(asking);
+    // The records open from the card's button and from the chip.
+    fireEvent.click(within(screen.getByRole('list', { name: label })).getByRole('button', { name: copy('review.ask.records') }));
+    await screen.findByText(copy('review.reply.records'));
+    fireEvent.click(within(document.querySelector('.ds-review__card') as HTMLElement).getByRole('button', { name: copy('review.card.records') }));
+    await waitFor(() => expect(screen.getAllByText(copy('review.reply.records'))).toHaveLength(2));
+    cleanup();
+    // A VAT id has its own set; so has the end.
+    const vat = byKind('malformedVatIdDomestic');
+    renderDecisions({ hash: groupHash(vat.id) });
+    await screen.findByRole('article', { name: titleOf(vat) });
+    expect(chipNames()).toContain(copy('review.ask.format'));
+    expect(chipNames()).not.toEqual(asking);
+    fireEvent.click(screen.getByRole('button', { name: copy('review.ask.format') }));
+    await screen.findByText(copy('review.reply.format'));
   });
 
   it('puts the address on the group being asked, so a reload continues there', async () => {
     const group = byKind('missingCountry');
     const { container } = renderDecisions({ hash: groupHash(group.id) });
-    await click(/Germany/);
+    await screen.findByRole('article', { name: titleOf(group) });
+    await answer(/Germany/);
     await screen.findByRole('article', { name: titleOf(groups[1]) });
     expect(where(container)).toBe(`decisions|${groups[1].id}|`);
     expect(window.location.hash).toBe(groupHash(groups[1].id));
@@ -163,7 +255,8 @@ describe('one question at a time', () => {
   it('takes an answer back with Undo and asks the question again', async () => {
     const group = byKind('missingCountry');
     const { storage } = renderDecisions({ hash: groupHash(group.id) });
-    await click(/Germany/);
+    await screen.findByRole('article', { name: titleOf(group) });
+    await answer(/Germany/);
     await screen.findByRole('article', { name: titleOf(groups[1]) });
     fireEvent.click(screen.getByRole('button', { name: /^Undo/ }));
     await waitFor(() => expect(saved(storage).decisions).toEqual({}));
@@ -171,42 +264,58 @@ describe('one question at a time', () => {
     expect(cards.length).toBeGreaterThan(0);
   });
 
-  it('asks for what an answer needs typed, and stores it with the answer', async () => {
+  it('activates the chatbox for an answer that needs a typed value, suggests countries as you type, and stores the country after a confirm', async () => {
     const group = byKind('missingCountry');
     const { storage } = renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('article', { name: titleOf(group) });
-    await choose(/Another country/);
-    const field = (await screen.findByLabelText(copy('guide.overlay.country.label'))) as HTMLInputElement;
-    const confirm = screen.getByRole('button', { name: copy('guide.overlay.confirm') }) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
-    fireEvent.change(field, { target: { value: 'nl' } });
-    await waitFor(() => expect(confirm.disabled).toBe(false));
+    await answer(/Another country/);
+    await waitFor(() => expect(document.activeElement).toBe(chatbox()));
+    expect(chatbox().placeholder).toBe(copy('review.typing.country'));
+    type('nether');
+    const list = await screen.findByRole('listbox', { name: copy('review.suggest.label') });
+    expect(within(list).getAllByRole('option')[0].textContent).toContain('Netherlands');
+    // Esc leaves the suggestions and keeps the focus in the chatbox.
+    fireEvent.keyDown(chatbox(), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(document.activeElement).toBe(chatbox());
+    type('neth');
+    fireEvent.click(within(await screen.findByRole('listbox')).getAllByRole('option')[0]);
+    // Choosing it shows what changes, and waits for the confirm.
+    await screen.findByText(copy('review.preview.leadValue', { value: 'Netherlands' }));
     expect(saved(storage).decisions).toEqual({});
-    fireEvent.click(confirm);
+    fireEvent.click(await button(copy('review.preview.confirm', { count: 1 })));
     await waitFor(() => expect(saved(storage).decisions[group.decisionIds[0]]).toMatchObject({ option: 'other', value: 'NL' }));
   });
 
   it('leaves a question for later, goes on, and brings it back at the end', async () => {
     const group = byKind('missingCountry');
     renderDecisions({ hash: groupHash(group.id), state: { decisions: answeredAt(groups.flatMap((g) => g.decisionIds).filter((id) => id !== group.decisionIds[0]), 'x') } });
-    await click(copy('review.card.skip'));
+    await screen.findByRole('article', { name: titleOf(group) });
+    await answer(copy('review.ask.skip'));
     await screen.findByText(copy('review.end.later', { count: 1 }));
+    expect(screen.getByRole('button', { name: copy('review.end.handover') })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: copy('review.end.resume') }));
     expect(await screen.findAllByRole('article', { name: titleOf(group) })).toBeTruthy();
   });
 });
 
 describe('what needs more than a click', () => {
-  it('cannot confirm a record before one is picked, and stores the pick with the answer', async () => {
+  it('asks for a record in the chatbox, suggests the candidates, cannot confirm without one, and stores the pick with the answer', async () => {
     const group = byKind('unexplainedRefund');
     const { storage } = renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('article', { name: titleOf(group) });
-    await choose('Choose a credit note');
-    const confirm = (await screen.findByRole('button', { name: copy('review.picker.confirm') })) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
-    fireEvent.click(screen.getAllByRole('button', { name: new RegExp(`^${copy('decisions.pick.choose')}`) })[0]);
-    await waitFor(() => expect((screen.getByRole('button', { name: new RegExp(`^${copy('review.picker.confirm')}`) }) as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${copy('review.picker.confirm')}`) }));
+    await answer('Choose a credit note');
+    await waitFor(() => expect(document.activeElement).toBe(chatbox()));
+    expect(chatbox().placeholder).toBe(copy('review.typing.credit_note'));
+    // The best fits are listed before anything is typed; what is typed that is none of them is not an answer.
+    const options = within(await screen.findByRole('listbox')).getAllByRole('option');
+    expect(options.length).toBeGreaterThan(0);
+    typeAndSend('not-a-credit-note');
+    await screen.findByText(copy('review.reply.notRecord', { text: 'not-a-credit-note' }));
+    expect(saved(storage).decisions).toEqual({});
+    fireEvent.click(within(await screen.findByRole('listbox')).getAllByRole('option')[0]);
+    await screen.findByText(/^If you answer “/);
+    fireEvent.click(await button(copy('review.preview.confirm', { count: 1 })));
     await waitFor(() => expect(saved(storage).decisions[group.decisionIds[0]]).toMatchObject({ option: 'pick_credit_note', value: expect.stringMatching(/./) }));
   });
 });
@@ -216,7 +325,7 @@ describe('another answer shows its effect first', () => {
     const group = byKind('unexplainedRefund');
     const { storage } = renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('article', { name: titleOf(group) });
-    await choose('Book as other expense');
+    await answer('Book as other expense');
     await screen.findByText(copy('review.preview.lead', { option: 'Book as other expense', count: 1 }));
     expect(saved(storage).decisions).toEqual({});
     fireEvent.click(screen.getByRole('button', { name: copy('review.preview.confirm', { count: 1 }) }));

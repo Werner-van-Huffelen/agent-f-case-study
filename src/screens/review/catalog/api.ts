@@ -66,6 +66,7 @@ export const QuestionCardApi = {
   schema: z.object({
     urgency: z.object({ key: z.string(), label: z.string(), tone: z.enum(['error', 'warning', 'gray']) }),
     category: z.string(),
+    /** The question, asked as a plain question. */
     title: z.string(),
     position: z.string().optional(),
     /** The question the card is about, for the subject line (a payment, an invoice, a partner). */
@@ -75,18 +76,32 @@ export const QuestionCardApi = {
     note: z.string().optional(),
     /** What the question still waits for: the title of each group, each a link back to it. */
     waits: z.object({ label: z.string(), links: z.array(z.object({ label: z.string(), onPress: Action })) }).optional(),
-    suggestion: z.object({ sentence: z.string(), source: z.string(), rows: z.array(EvidenceRowShape) }).nullable(),
+    /** What the books say about the partner or record, for the sand block. */
+    details: z.array(EvidenceRowShape),
+    suggestion: z.object({ sentence: z.string(), source: z.string() }).nullable(),
     noSuggestion: z.string().nullable(),
-    effect: EffectShape.nullable(),
-    options: z.array(z.object({ id: z.string(), label: z.string(), suggested: z.boolean(), onPick: Action })),
-    selected: z.string().nullable(),
-    moreLabel: z.string(),
-    labels: z.object({ skip: z.string(), why: z.string(), whyAnswer: z.string(), effect: z.string(), rows: z.string() }),
-    onSkip: Action,
-    onWhy: Action,
-    onWhyAnswer: Action,
+    recordsLabel: z.string(),
+    onRecords: Action,
   }),
 };
+
+/** The answers above the chatbox: the suggested one first and primary, the others secondary. */
+export const SuggestionsApi = {
+  name: 'Suggestions',
+  schema: z.object({
+    label: z.string(),
+    buttons: z.array(z.object({ label: z.string(), hierarchy: z.enum(['cta', 'secondary']), onPress: Action, focus: z.boolean().optional() })),
+  }),
+};
+
+/** The questions under the chatbox: they change with the task. */
+export const ContextQuestionsApi = {
+  name: 'ContextQuestions',
+  schema: z.object({ label: z.string(), questions: z.array(z.object({ label: z.string(), onPress: Action })) }),
+};
+
+/** The records a question rests on: what we found, each with its source row. */
+export const RecordsApi = { name: 'Records', schema: z.object({ decisionId: z.string() }) };
 
 export const AnswerPreviewApi = {
   name: 'AnswerPreview',
@@ -128,7 +143,7 @@ export const ComposerApi = {
 
 export const EvidenceListApi = { name: 'EvidenceList', schema: z.object({ rows: z.array(EvidenceRowShape) }) };
 
-export const EffectCardApi = { name: 'EffectCard', schema: z.object({ title: z.string(), effect: EffectShape }) };
+export const EffectCardApi = { name: 'EffectCard', schema: z.object({ title: z.string(), effect: EffectShape, compact: z.boolean().optional() }) };
 
 export const AnsweredItemApi = {
   name: 'AnsweredItem',
@@ -146,10 +161,6 @@ export const BatchOfferApi = {
     why: z.string().optional(),
     effect: EffectShape,
     lead: z.boolean(),
-    acceptLabel: z.string(),
-    apartLabel: z.string(),
-    onAccept: Action,
-    onApart: Action,
   }),
 };
 
@@ -160,6 +171,9 @@ export const APIS = [
   ActionsApi,
   BriefingApi,
   QuestionCardApi,
+  SuggestionsApi,
+  ContextQuestionsApi,
+  RecordsApi,
   AnswerPreviewApi,
   RecordPickerApi,
   ComposerApi,

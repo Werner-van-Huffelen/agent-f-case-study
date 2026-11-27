@@ -4,15 +4,16 @@ import type { ReactCatalogComponent } from '@a2ui/react';
 import { MessageProcessor } from '@a2ui/web_core';
 import type { ActionPayload } from '@a2ui/web_core';
 import { AskBox } from '../../components';
-import type { AskBoxSuggestion } from '../../components';
+import type { AskBoxOption } from '../../components';
 import { useAppData } from '../../app/AppData';
 import { useApp, useNow, usePermissions } from '../../app/AppState';
 import { useNavigator } from '../../app/Navigation';
 import { nextStep, viewOfStep } from '../../app/views';
 import { useProfile, useT, wordsLocale } from '../../profile';
-import { commandsOf, emptyMemory, open, respond, typed } from './agent/agent';
-import { INTENTS } from './agent/intents';
-import type { A2uiMessage, AgentAction, AgentContext, AppCommand, Memory, Reply } from './agent/types';
+import { answerFor, commandsOf, completionsFor, emptyMemory, open, respond, typed } from './agent/agent';
+import { ANSWERS, CONTEXT } from './agent/dock';
+import type { A2uiMessage, AgentAction, AgentContext, AppCommand, ComposerSpec, Memory, Reply } from './agent/types';
+import { Figure } from '../decisions/Figure';
 import { ThreadContext } from './catalog/context';
 import { reviewCatalog } from './catalog/components';
 import { useComposerFocusRequests } from './focus';
@@ -78,7 +79,11 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   const [tick, setTick] = useState(0);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [liveSurface, setLiveSurface] = useState<string | null>(null);
-  const [focusOn, setFocusOn] = useState<{ surface: string; n: number } | null>(null);
+  const [focusOn, setFocusOn] = useState<{ surface: string | null; target: NonNullable<Reply['focus']>; n: number } | null>(null);
+  const [scrollOn, setScrollOn] = useState<{ surface: string; n: number } | null>(null);
+  const [spec, setSpec] = useState<ComposerSpec>({ placeholder: t('review.ask.placeholder'), typing: null });
+  /** What is in the chatbox, so it can suggest matches while a value is awaited. */
+  const [draft, setDraft] = useState('');
   const counter = useRef(0);
 
   const onActionRef = useRef<(payload: ActionPayload) => void>(() => undefined);
@@ -91,11 +96,12 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   const apply = useCallback((reply: Reply, then?: { focus: boolean }) => {
     if (reply.messages.length > 0) processor.current!.processMessages(reply.messages as A2uiMessage[] as never);
     memory.current = reply.memory;
+    setSpec(reply.composer);
     if (reply.added.length > 0) setEntries((before) => [...before, ...reply.added.map((id) => ({ kind: 'surface' as const, id }))]);
-    if (reply.live !== null) {
-      setLiveSurface(reply.live);
-      if (then?.focus !== false) setFocusOn({ surface: reply.live, n: (counter.current += 1) });
-    }
+    if (reply.live !== null) setLiveSurface(reply.live);
+    if (reply.focus !== null && then?.focus !== false) setFocusOn({ surface: reply.live, target: reply.focus, n: (counter.current += 1) });
+    // An answer to a question is a turn of its own: it comes into view where it was added.
+    else if (reply.live === null && reply.added.length > 0) setScrollOn({ surface: reply.added[reply.added.length - 1], n: (counter.current += 1) });
     if (reply.address && reply.address.groupId !== written.current) {
       written.current = reply.address.groupId;
       latest.current.go('decisions', { groupId: reply.address.groupId, replace: true });
@@ -115,14 +121,22 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
     if (opened.current && groupId !== written.current) onRestart(groupId);
   }, [groupId, onRestart]);
 
-  /** An action from a button: the agent says what it means for the app, the app does it, then the agent answers. */
-  onActionRef.current = (payload) => {
-    const action: AgentAction = { name: payload.name, surfaceId: payload.surfaceId, sourceComponentId: payload.sourceComponentId, context: payload.context };
+  /** What the person said, as a message on the right. */
+  const say = useCallback((text: string) => setEntries((before) => [...before, { kind: 'you', id: `you${(counter.current += 1)}`, text }]), []);
+
+  /** An action, from a button or from what was typed: the agent says what it means for the app, the app does it, then the agent answers. */
+  const perform = (action: AgentAction) => {
     const { ctx: now, actions: store, go: navigate } = latest.current;
     const commands = commandsOf(now, memory.current, action);
     for (const command of commands) carryOut(command, store, () => navigate(handoverView, {}));
     pending.current = action;
     setTick((n) => n + 1);
+  };
+
+  /** A button: the answer it stands for is said in the thread first. */
+  onActionRef.current = (payload) => {
+    if (typeof payload.context?.said === 'string') say(payload.context.said);
+    perform({ name: payload.name, surfaceId: payload.surfaceId, sourceComponentId: payload.sourceComponentId, context: payload.context });
   };
 
   // After the render that has the new state in it, the agent's next turn.
@@ -133,27 +147,49 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
     apply(respond(latest.current.ctx, memory.current, action));
   }, [tick, apply]);
 
+  /** What was typed: an answer or a value that fits answers the question; anything else is a question to the agent. */
   const send = (text: string) => {
-    setEntries((before) => [...before, { kind: 'you', id: `you${(counter.current += 1)}`, text }]);
-    apply(typed(latest.current.ctx, memory.current, text), { focus: false });
+    say(text);
+    const action = answerFor(latest.current.ctx, memory.current, text);
+    if (action) perform(action);
+    else apply(typed(latest.current.ctx, memory.current, text), { focus: false });
   };
-  const chips: AskBoxSuggestion[] = INTENTS.map((key) => ({ key, label: t(`review.ask.${key}`) }));
 
-  // Focus: the first control of the turn that was just asked; and "Ask your guide" in the header goes to the composer.
+  // The matches for what is typed, while the chatbox waits for a value.
+  const matches = useMemo(() => completionsFor(ctx, memory.current, draft), [ctx, draft, spec]);
+  const options: AskBoxOption[] = matches.options.map((match) => ({
+    key: match.value,
+    label: match.label,
+    detail: match.detail,
+    extra: match.amount ? <Figure cents={match.amount.cents} currency={match.amount.currency} label={match.amount.label} /> : undefined,
+  }));
+  const pick = (key: string) => {
+    const match = matches.options.find((m) => m.value === key);
+    if (match) send(match.label);
+  };
+
+  // Focus: the suggested answer above the chatbox for a new question, the chatbox when a value is asked for, else the turn's own main control.
   const turns = useRef(new Map<string, HTMLElement>());
+  const composer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!focusOn) return;
     let tries = 0;
     const find = () => {
-      const turn = turns.current.get(focusOn.surface);
-      // The turn's main control: the one marked for it (the suggested answer, the confirm button), a field to type in, the first answer; never the amount's lineage button.
-      const control =
-        turn?.querySelector<HTMLElement>('[data-autofocus]:not([disabled])') ??
-        turn?.querySelector<HTMLElement>('.ds-review__step input:not([disabled]), .ds-review__step textarea:not([disabled]), .ds-review__options button:not([disabled])') ??
-        turn?.querySelector<HTMLElement>('button:not([disabled]), input, textarea, select, [href]');
-      if (turn && control) {
-        control.focus({ preventScroll: true });
-        turn.scrollIntoView?.({ block: 'start' });
+      const turn = focusOn.surface === null ? undefined : turns.current.get(focusOn.surface);
+      let control: HTMLElement | null | undefined;
+      if (focusOn.target === 'composer') control = composer.current?.querySelector<HTMLElement>('textarea');
+      else if (focusOn.target === 'dock') control = composer.current?.querySelector<HTMLElement>('.ds-review__suggestions [data-autofocus]') ?? composer.current?.querySelector<HTMLElement>('.ds-review__suggestions button:not([disabled])');
+      else {
+        // The turn's main control: the one marked for it (the confirm button), a field to type in, the first button; never the amount's lineage button.
+        control =
+          turn?.querySelector<HTMLElement>('[data-autofocus]:not([disabled])') ??
+          turn?.querySelector<HTMLElement>('.ds-review__step input:not([disabled]), .ds-review__step textarea:not([disabled])') ??
+          turn?.querySelector<HTMLElement>('button:not([disabled]), input, textarea, select, [href]');
+      }
+      const ready = control && (focusOn.target !== 'turn' || turn) && (focusOn.surface === null || turn);
+      if (ready) {
+        control!.focus({ preventScroll: true });
+        turn?.scrollIntoView?.({ block: 'start' });
       } else if (tries++ < 10) {
         window.requestAnimationFrame(find);
       }
@@ -161,7 +197,10 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
     find();
   }, [focusOn]);
 
-  const composer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scrollOn) turns.current.get(scrollOn.surface)?.scrollIntoView?.({ block: 'nearest' });
+  }, [scrollOn]);
+
   const requests = useComposerFocusRequests();
   const seen = useRef(requests);
   useEffect(() => {
@@ -196,20 +235,24 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
             ),
           )}
         </div>
-      </ThreadContext.Provider>
       {editable && (
         <div className="ds-review__composer" ref={composer}>
+          <SurfaceOf processor={processor.current!} id={ANSWERS} />
           <AskBox
             label={t('review.ask.label')}
-            placeholder={t('review.ask.placeholder')}
+            placeholder={spec.placeholder}
             sendLabel={t('review.ask.send')}
             onSend={send}
-            suggestions={chips}
-            suggestionsLabel={t('review.ask.chips')}
-            suggestionMode="send"
+            onChange={setDraft}
+            autoSuggest={options}
+            autoSuggestLabel={t('review.suggest.label')}
+            onPick={pick}
+            hint={matches.hint}
           />
+          <SurfaceOf processor={processor.current!} id={CONTEXT} />
         </div>
       )}
+      </ThreadContext.Provider>
     </div>
   );
 }

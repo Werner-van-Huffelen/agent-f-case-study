@@ -75,19 +75,26 @@ export interface Memory {
   offers: Offer[];
   /** The surface the offers are on. */
   offersSurface: string | null;
+  /** What the thread is about now, so the chips under the chatbox fit the task. */
+  phase: 'briefing' | 'ask' | 'offers' | 'end';
 }
 
 export interface LiveQuestion {
+  /** The surface with the controls that are live: the question's card, or the step after an answer was picked. */
   surfaceId: string;
+  /** The question's card, which stays in the thread. */
+  card: string;
   groupId: string;
   decisionIds: string[];
   /** Whether the card answers a whole group at once. */
   batch: boolean;
   /** Where it stands in a group walked one by one. */
   position: { n: number; total: number } | null;
-  stage: 'card' | 'preview' | 'picker' | 'composer';
+  stage: 'card' | 'preview' | 'typing' | 'composer';
   /** The option picked on the way to a confirm. */
   option: string | null;
+  /** The value typed for it (a country code, a VAT id, a record), once it was given. */
+  value: string | null;
 }
 
 /** A one-go answer: every open question of these groups has the same suggested answer from the data. */
@@ -107,6 +114,7 @@ export const emptyMemory = (focusGroupId: string | null = null): Memory => ({
   live: null,
   offers: [],
   offersSurface: null,
+  phase: 'briefing',
 });
 
 // ---- what the agent returns -------------------------------------------------------------------------
@@ -120,11 +128,32 @@ export type AppCommand =
   /** The last question is answered: on to the hand-over. */
   | { type: 'handover' };
 
+/** What a value typed in the chatbox can be: the answer to the question at hand. */
+export type TypingKind = 'country' | 'vatId' | 'invoice' | 'credit_note';
+
+/** What the chatbox says and does for the question at hand. */
+export interface ComposerSpec {
+  placeholder: string;
+  /** The value the chatbox waits for (it suggests as you type), or null when it takes an answer or a question. */
+  typing: TypingKind | null;
+}
+
+/** One suggestion under the chatbox. An amount is shown by the thread's `Amount`, never written out. */
+export interface Completion {
+  value: string;
+  label: string;
+  detail?: string;
+  amount?: { cents: number; currency: string; label: string };
+}
+
 export interface Reply {
   messages: A2uiMessage[];
   memory: Memory;
   /** The surface that is the thread's focus now (where the next action is); null when nothing is asked. */
   live: string | null;
+  /** Where the cursor goes: the turn's own control, the suggested answer above the chatbox, or the chatbox. */
+  focus: 'turn' | 'dock' | 'composer' | null;
+  composer: ComposerSpec;
   /** The surfaces this reply added, in order. */
   added: string[];
   /** The group the address should name, so a reload starts there; null for the briefing. */

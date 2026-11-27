@@ -1,15 +1,16 @@
 // The agent's parts: how a question, an offer, an answer or a briefing becomes A2UI components. Every
 // sentence is a string key through `ctx.say`; every figure is cents and a currency for the catalog's `Amount`.
 import { toCents } from '../../../data/money';
-import { decisionEffect, optionInput, partnerOf, recordKindFor, suggestAnswer, vatIdFlagReason, mailInvoices, replyBy } from '../../../domain';
+import { decisionEffect, optionInput, partnerOf, recordKindFor, referencedInvoices, referencedPartners, suggestAnswer, vatIdFlagReason, mailInvoices, replyBy } from '../../../domain';
 import type { Suggestion } from '../../../domain';
 import type { Decision } from '../../../data/types';
 import { LABEL_COLOR, combineEffects, titleParams } from '../../decisions/model';
 import { riskNoteKey } from '../../decisions/focus';
+import { formatDate } from '../../lineage/shared';
 import { act, bound, stack, textOf } from './messages';
 import { answeredClusters, blockersOf, briefingNumbers, settledIds } from './plan';
 import type { Unit } from './plan';
-import type { A2uiComponent, AgentContext } from './types';
+import type { A2uiComponent, AgentContext, TypingKind } from './types';
 
 // ---- shapes the catalog reads -----------------------------------------------------------------------------------------
 
@@ -38,7 +39,13 @@ export const titleOf = (ctx: AgentContext, groupId: string): string => {
   return ctx.say(group.titleKey, titleParams(ctx.books, group));
 };
 
-const countryName = (ctx: AgentContext, code: string | null): string => {
+/** The question as a plain question, for the card's title: its words are the profile's, the names come from the data. */
+export const questionOf = (ctx: AgentContext, groupId: string, count = 1): string => {
+  const group = groupOf(ctx, groupId);
+  return ctx.say(`review.question.${group.kind}`, { ...titleParams(ctx.books, group), count });
+};
+
+export const countryName = (ctx: AgentContext, code: string | null): string => {
   if (!code) return '';
   try {
     return new Intl.DisplayNames([ctx.wordsLocale ?? ctx.locale], { type: 'region' }).of(code) ?? code;
@@ -135,7 +142,80 @@ export function waitsFor(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisi
   return ctx.groups.filter((g) => found.includes(g));
 }
 
-export function questionCard(ctx: AgentContext, unit: Unit, selected: string | null): A2uiComponent {
+/** What the partner or record a question is about looks like in the books, as label and text rows. Nothing masked is in them. */
+export function detailRows(ctx: AgentContext, decisionId: string): EvidenceRow[] {
+  const { say, books } = ctx;
+  const decision = decisionOf(ctx, decisionId);
+  const unknown = say('decisions.unknown');
+  const partners = referencedPartners(books, decision).map((id) => books.partnerById.get(id)!);
+  const rows: EvidenceRow[] = [];
+  for (const partner of partners) {
+    const country = partner.country ? countryName(ctx, partner.country) : unknown;
+    if (partners.length > 1) {
+      rows.push({ label: partner.name, text: [country, partner.vat_id || unknown, partner.city].filter(Boolean).join(' · ') });
+    } else {
+      rows.push({ label: say('decisions.evidence.partner.country'), text: country });
+      rows.push({ label: say('decisions.evidence.partner.vatId'), text: partner.vat_id || unknown });
+      if (partner.city) rows.push({ label: say('decisions.evidence.partner.city'), text: partner.city });
+    }
+  }
+  const invoice = referencedInvoices(books, decision)[0];
+  if (invoice && partners.length === 0) {
+    rows.push({ label: say('decisions.evidence.date'), text: formatDate(invoice.date, ctx.locale) ?? unknown });
+    rows.push({ label: say('decisions.evidence.description'), text: invoice.description ?? unknown });
+  }
+  return rows;
+}
+
+/** One button of the suggestions above the chatbox. */
+export interface AnswerButton {
+  /** The engine's option. */
+  id: string;
+  label: string;
+  /** Other words that name the same answer when it is typed. */
+  aliases: string[];
+  suggested: boolean;
+  /** What the suggestion carries (a record, an id), when it carries one. */
+  value?: string;
+}
+
+/** The answers of a unit: the suggested one first, then the others. "Contact <partner>" stands for asking the customer. */
+export function answerButtons(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 'decisionIds'>): AnswerButton[] {
+  const { say } = ctx;
+  const suggestion = suggestionFor(ctx, unit);
+  const offered = offeredOptions(ctx, unit);
+  const suggested = suggestion !== null && offered.some((o) => o.id === suggestion.option) ? suggestion : null;
+  const partnerId = partnerOf(ctx.books, decisionOf(ctx, unit.decisionIds[0]));
+  const partner = partnerId ? ctx.books.partnerById.get(partnerId)?.name : undefined;
+  const named = (id: string, label: string) => (id === 'ask_customer' && partner ? say('review.answer.contact', { partner }) : label);
+  return [
+    ...(suggested
+      ? [
+          {
+            id: suggested.option,
+            label: suggested.value === undefined ? optionLabel(ctx, unit.decisionIds[0], suggested.option) : say('guide.option.useSuggestion'),
+            aliases: [],
+            suggested: true,
+            ...(suggested.value !== undefined ? { value: suggested.value } : {}),
+          },
+        ]
+      : []),
+    ...offered
+      .filter((o) => !(suggested && suggested.value === undefined && o.id === suggested.option))
+      .map((o) => ({ id: o.id, label: named(o.id, o.label), aliases: named(o.id, o.label) === o.label ? [] : [o.label], suggested: false })),
+  ];
+}
+
+/** The kind of value an option of the question needs typed, or null when a click is enough. */
+export function inputKind(ctx: AgentContext, decisionId: string, option: string): TypingKind | null {
+  const type = decisionOf(ctx, decisionId).type;
+  const input = optionInput(type, option);
+  if (input?.kind === 'country' || input?.kind === 'vatId') return input.kind;
+  return recordKindFor(type, option);
+}
+
+/** The card of a question: what it is, what we found and the suggestion with its source. The answers are above the chatbox. */
+export function questionCard(ctx: AgentContext, unit: Unit): A2uiComponent {
   const { say } = ctx;
   const group = groupOf(ctx, unit.groupId);
   const suggestion = suggestionFor(ctx, unit);
@@ -143,118 +223,80 @@ export function questionCard(ctx: AgentContext, unit: Unit, selected: string | n
   const question = group.questions.find((q) => q.decisionId === unit.decisionIds[0])!;
   const offered = offeredOptions(ctx, unit);
   const waits = waitsFor(ctx, unit);
-
   const suggestedOption = suggestion !== null && offered.some((o) => o.id === suggestion.option) ? suggestion : null;
-  const options = [
-    ...(suggestedOption
-      ? [
-          {
-            id: suggestedOption.option,
-            label: suggestedOption.value === undefined ? optionLabel(ctx, unit.decisionIds[0], suggestedOption.option) : say('guide.option.useSuggestion'),
-            suggested: true,
-            onPick: act('answer', { option: suggestedOption.option, ...(suggestedOption.value !== undefined ? { value: suggestedOption.value } : {}) }),
-          },
-        ]
-      : []),
-    ...offered
-      .filter((o) => !(suggestedOption && suggestedOption.value === undefined && o.id === suggestedOption.option))
-      .map((o) => ({ id: o.id, label: o.label, suggested: false, onPick: act('choose', { option: o.id }) })),
-  ];
-  const effect = suggestedOption ? effectOf(ctx, unit.decisionIds, suggestedOption.option, suggestedOption.value) : null;
+  const details = single ? detailRows(ctx, unit.decisionIds[0]) : [];
 
   return {
     id: 'card',
     component: 'QuestionCard',
     urgency: { key: question.label, label: say(`urgency.label.${question.label}`), tone: LABEL_COLOR[question.label] },
     category: say(`shell.tier.${group.tier}`),
-    title: titleOf(ctx, unit.groupId),
+    title: questionOf(ctx, unit.groupId, unit.decisionIds.length),
     ...(unit.position ? { position: say('review.card.position', { n: unit.position.n, total: unit.position.total }) } : {}),
     ...(single ? { decisionId: unit.decisionIds[0] } : { batchNote: say('review.card.batch', { count: unit.decisionIds.length }) }),
     ...(single && flagNote(ctx, unit.decisionIds[0]) ? { note: flagNote(ctx, unit.decisionIds[0]) } : {}),
     ...(waits.length > 0 ? { waits: { label: say('review.card.waits'), links: waits.map((g) => ({ label: titleOf(ctx, g.id), onPress: act('goTo', { groupId: g.id }) })) } } : {}),
+    details,
     suggestion: suggestedOption
-      ? { sentence: say(suggestedOption.key, suggestedOption.params as Record<string, string | number>), source: say(suggestedOption.source.key, suggestedOption.source.params as Record<string, string | number>), rows: evidenceRows(ctx, suggestedOption) }
+      ? { sentence: say(suggestedOption.key, suggestedOption.params as Record<string, string | number>), source: say(suggestedOption.source.key, suggestedOption.source.params as Record<string, string | number>) }
       : null,
     noSuggestion: suggestedOption ? null : say('guide.suggest.none'),
-    effect,
-    options,
-    selected,
-    moreLabel: say('review.card.other'),
-    labels: { skip: say('review.card.skip'), why: say('review.card.why'), whyAnswer: say('review.card.whyAnswer'), effect: say('decisions.effect.title'), rows: say('review.card.rows') },
-    onSkip: act('skip'),
-    onWhy: act('why'),
-    onWhyAnswer: act('whyAnswer'),
+    recordsLabel: say('review.card.records'),
+    onRecords: act('records', { decisionIds: unit.decisionIds }),
   };
 }
 
 // ---- the steps after an option was chosen ---------------------------------------------------------------------------
 
-export function previewStep(ctx: AgentContext, unit: Unit, option: string): A2uiComponent {
+export function previewStep(ctx: AgentContext, unit: Unit, option: string, given?: { value: string; display: string }): A2uiComponent {
   return {
     id: 'step',
     component: 'AnswerPreview',
-    lead: ctx.say('review.preview.lead', { option: optionLabel(ctx, unit.decisionIds[0], option), count: unit.decisionIds.length }),
-    effect: effectOf(ctx, unit.decisionIds, option),
+    lead: given ? ctx.say('review.preview.leadValue', { value: given.display }) : ctx.say('review.preview.lead', { option: optionLabel(ctx, unit.decisionIds[0], option), count: unit.decisionIds.length }),
+    effect: effectOf(ctx, unit.decisionIds, option, given?.value),
     confirmLabel: ctx.say('review.preview.confirm', { count: unit.decisionIds.length }),
     backLabel: ctx.say('review.preview.back'),
-    onConfirm: act('confirm', { option }),
+    onConfirm: act('confirm', { option, ...(given ? { value: given.value } : {}) }),
     onBack: act('back'),
   };
 }
 
-export function pickerStep(ctx: AgentContext, unit: Unit, option: string, record: 'invoice' | 'credit_note'): A2uiComponent {
-  return {
-    id: 'step',
-    component: 'RecordPicker',
-    decisionId: unit.decisionIds[0],
-    option,
-    title: ctx.say(`decisions.pick.title.${record}`),
-    picked: bound('/pick'),
-    confirmLabel: ctx.say('review.picker.confirm'),
-    backLabel: ctx.say('review.preview.back'),
-    onConfirm: act('confirm', { option, value: bound('/pick') }),
-    onBack: act('back'),
-  };
-}
-
-export function composerStep(ctx: AgentContext, unit: Unit, option: string, input: 'vatId' | 'country' | 'email'): { component: A2uiComponent; data: Record<string, unknown> } {
+/** The e-mail to the customer, as the simulated composer in the thread (nothing is sent). */
+export function composerStep(ctx: AgentContext, unit: Unit, option: string): { component: A2uiComponent; data: Record<string, unknown> } {
   const { say, books } = ctx;
   const decision = decisionOf(ctx, unit.decisionIds[0]);
   const partnerId = partnerOf(books, decision);
   const partner = partnerId ? books.partnerById.get(partnerId) : undefined;
   const partnerName = partner?.name ?? '';
-  const email = input === 'email';
   const invoiceIds = (partnerId ? (books.invoicesByPartner.get(partnerId) ?? []) : []).map((i) => i.id);
   const listed = mailInvoices(invoiceIds);
-  const data: Record<string, unknown> = email
-    ? {
-        value: '',
-        to: ctx.canSeeContactDetails ? (partner?.email ?? '') : '',
-        subject: say('guide.mail.malformedVatId.subject', { company: ctx.company }),
-        body: say('guide.mail.malformedVatId.body', {
-          company: ctx.company,
-          partner: partnerName,
-          vatId: partner?.vat_id || say('books.unknown'),
-          invoices: listed.more > 0 ? say('guide.mail.moreInvoices', { listed: listed.listed.join(', '), more: listed.more }) : listed.listed.join(', '),
-          replyBy: new Intl.DateTimeFormat(ctx.wordsLocale ?? ctx.locale, { dateStyle: 'long' }).format(replyBy(ctx.now)),
-        }),
-      }
-    : { value: '', to: '', subject: '', body: '' };
+  const data: Record<string, unknown> = {
+    value: '',
+    to: ctx.canSeeContactDetails ? (partner?.email ?? '') : '',
+    subject: say('guide.mail.malformedVatId.subject', { company: ctx.company }),
+    body: say('guide.mail.malformedVatId.body', {
+      company: ctx.company,
+      partner: partnerName,
+      vatId: partner?.vat_id || say('books.unknown'),
+      invoices: listed.more > 0 ? say('guide.mail.moreInvoices', { listed: listed.listed.join(', '), more: listed.more }) : listed.listed.join(', '),
+      replyBy: new Intl.DateTimeFormat(ctx.wordsLocale ?? ctx.locale, { dateStyle: 'long' }).format(replyBy(ctx.now)),
+    }),
+  };
   return {
     data,
     component: {
       id: 'step',
       component: 'Composer',
-      kind: input,
+      kind: 'email',
       decisionId: unit.decisionIds[0],
       option,
-      prompt: say(`guide.overlay.${email ? 'email' : input}.prompt`, { partner: partnerName }),
+      prompt: say('guide.overlay.email.prompt', { partner: partnerName }),
       effect: effectOf(ctx, unit.decisionIds, option),
       value: bound('/value'),
       to: bound('/to'),
       subject: bound('/subject'),
       body: bound('/body'),
-      confirmLabel: say(email ? 'guide.overlay.mail.send' : 'guide.overlay.confirm'),
+      confirmLabel: say('guide.overlay.mail.send'),
       backLabel: say('review.preview.back'),
       onConfirm: act('confirm', { option, value: bound('/value'), to: bound('/to'), subject: bound('/subject'), body: bound('/body') }),
       onBack: act('back'),

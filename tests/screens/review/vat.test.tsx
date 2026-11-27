@@ -22,7 +22,13 @@ afterEach(() => {
 
 const domestic = () => groups.find((g) => g.kind === 'malformedVatIdDomestic')!;
 const partnerOf = (group: DecisionGroup) => books.partnerById.get(books.decisionById.get(group.decisionIds[0])!.references[0].partner!)!;
-const titleOf = (g: DecisionGroup) => copy(g.titleKey, titleParams(books, g));
+const titleOf = (g: DecisionGroup) => copy(`review.question.${g.kind}`, titleParams(books, g));
+const answers = async () => within(await screen.findByRole('group', { name: copy('review.dock.answers') }));
+const chatbox = () => screen.getByRole('textbox', { name: copy('review.ask.label') }) as HTMLTextAreaElement;
+const typeAndSend = (text: string) => {
+  fireEvent.change(chatbox(), { target: { value: text } });
+  fireEvent.keyDown(chatbox(), { key: 'Enter' });
+};
 
 describe('answering with something typed (Q7)', () => {
   it('explains the flag from the data on the card, and says why a domestic partner can wait', async () => {
@@ -34,22 +40,23 @@ describe('answering with something typed (Q7)', () => {
     expect(document.body.textContent).toContain(`${partner.vat_id} has ${digits} digits.`);
   });
 
-  it('cannot be confirmed without a valid VAT id, explains an invalid one, and stores the valid one with the decision', async () => {
+  it('asks for a VAT id in the chatbox, explains an invalid one, and stores the valid one with the decision after a confirm', async () => {
     const group = domestic();
     const id = group.decisionIds[0];
     const { storage } = renderDecisions({ hash: groupHash(group.id) });
-    fireEvent.click(await screen.findByRole('button', { name: /enter/i }));
-    const field = (await screen.findByLabelText(copy('guide.overlay.vatId.label'))) as HTMLInputElement;
-    const confirm = screen.getByRole('button', { name: copy('guide.overlay.confirm') }) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
-    fireEvent.change(field, { target: { value: 'DE12345' } });
-    await waitFor(() => expect(screen.getAllByText(/DE12345 has 5 digits/).length).toBeGreaterThan(0));
-    expect(confirm.disabled).toBe(true);
-    fireEvent.click(confirm);
+    fireEvent.click((await (await answers()).findByRole('button', { name: /enter/i })));
+    await waitFor(() => expect(document.activeElement).toBe(chatbox()));
+    expect(chatbox().placeholder).toBe(copy('review.typing.vatId'));
+    // While it is typed, the format check says what is wrong, and an id that fails is not an answer.
+    fireEvent.change(chatbox(), { target: { value: 'DE12345' } });
+    await waitFor(() => expect(document.querySelector('.ds-askbox__hint')?.textContent).toMatch(/DE12345 has 5 digits/));
+    fireEvent.keyDown(chatbox(), { key: 'Enter' });
+    await waitFor(() => expect(screen.getAllByText(/DE12345 has 5 digits/).length).toBeGreaterThan(1));
     expect(saved(storage).decisions).toEqual({});
-    fireEvent.change(field, { target: { value: 'de 123 456 789' } });
-    await waitFor(() => expect(confirm.disabled).toBe(false));
-    fireEvent.click(confirm);
+    typeAndSend('de 123 456 789');
+    await screen.findByText(/^If you answer “DE123456789”/);
+    expect(saved(storage).decisions).toEqual({});
+    fireEvent.click(await screen.findByRole('button', { name: copy('review.preview.confirm', { count: 1 }) }));
     await waitFor(() => expect(saved(storage).decisions[id]).toMatchObject({ option: 'enter', value: 'DE123456789', groupId: group.id }));
   });
 
@@ -60,7 +67,7 @@ describe('answering with something typed (Q7)', () => {
     const partner = partnerOf(group);
     const id = group.decisionIds[0];
     const { storage } = renderDecisions({ hash: groupHash(group.id) });
-    fireEvent.click(await screen.findByRole('button', { name: /ask the customer/i }));
+    fireEvent.click(await (await answers()).findByRole('button', { name: copy('review.answer.contact', { partner: partner.name }) }));
     const subject = (await screen.findByLabelText(copy('guide.overlay.mail.subject'))) as HTMLInputElement;
     const to = screen.getByLabelText(copy('guide.overlay.mail.to')) as HTMLInputElement;
     await waitFor(() => expect(to.value).toBe(partner.email));
@@ -78,7 +85,8 @@ describe('answering with something typed (Q7)', () => {
     const partner = partnerOf(group);
     renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('article', { name: titleOf(group) });
-    fireEvent.click(screen.getByRole('button', { name: copy('decisions.evidence.title') }));
+    fireEvent.click(within(document.querySelector('.ds-review__card') as HTMLElement).getByRole('button', { name: copy('review.card.records') }));
+    await screen.findByText(copy('review.reply.records'));
     expect(document.body.textContent).not.toContain(partner.iban);
     expect(document.body.textContent).not.toContain(partner.email);
     for (const toggle of screen.getAllByRole('button', { name: new RegExp(`^${copy('decisions.mask.show')} `) })) fireEvent.click(toggle);

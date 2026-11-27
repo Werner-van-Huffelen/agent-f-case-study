@@ -6,13 +6,16 @@ import { decidedClusters, titleParams } from '../../decisions/model';
 import { briefingNumbers, isBlocked, leftForLater, offerEffect, offersFor, openOf, queue, settledIds, waitingIds } from './plan';
 import type { Unit } from './plan';
 import type { EvidenceRow } from './build';
-import { answeredItem, waitsFor, briefingComponent, briefingComponents, composerStep, decisionOf, effectOf, evidenceRows, groupOf, optionLabel, pickerStep, previewStep, questionCard, stepFor, suggestionFor, titleOf } from './build';
+import { answeredItem, waitsFor, briefingComponent, briefingComponents, composerStep, decisionOf, effectOf, evidenceRows, groupOf, inputKind, optionLabel, previewStep, questionCard, stepFor, suggestionFor, titleOf } from './build';
+import { ANSWERS, CONTEXT, answersDock, chipsFor, completionsFor, composerOf, contextDock, unitOf, valueFor } from './dock';
 import { classify } from './intents';
-import { act, newSurface, stack, textOf, updateComponents, updateDataModel } from './messages';
+import type { Intent } from './intents';
+import { act, createSurface, newSurface, stack, textOf, updateComponents } from './messages';
 import { emptyMemory } from './types';
-import type { A2uiComponent, A2uiMessage, AgentAction, AgentContext, AppCommand, Memory, Offer, Reply } from './types';
+import type { A2uiComponent, A2uiMessage, AgentAction, AgentContext, AppCommand, LiveQuestion, Memory, Offer, Reply } from './types';
 
 export { emptyMemory };
+export { answerFor, completionsFor } from './dock';
 
 // ---- plumbing ---------------------------------------------------------------------------------------------------
 
@@ -23,11 +26,22 @@ interface Draft {
   memory: Memory;
   added: string[];
   live: string | null;
+  focus: Reply['focus'];
   address: Reply['address'];
 }
 
-const start = (memory: Memory): Draft => ({ messages: [], memory, added: [], live: null, address: null });
-const done = (draft: Draft): Reply => ({ messages: draft.messages, memory: draft.memory, live: draft.live, added: draft.added, address: draft.address });
+const start = (memory: Memory): Draft => ({ messages: [], memory, added: [], live: null, focus: null, address: null });
+
+/** The reply: the turns, and the answers and the questions around the chatbox as they are now. */
+const done = (ctx: AgentContext, draft: Draft): Reply => ({
+  messages: [...draft.messages, updateComponents(ANSWERS, answersDock(ctx, draft.memory)), updateComponents(CONTEXT, contextDock(ctx, draft.memory))],
+  memory: draft.memory,
+  live: draft.live,
+  focus: draft.focus,
+  composer: composerOf(ctx, draft.memory),
+  added: draft.added,
+  address: draft.address,
+});
 
 /** Adds a surface with the next id; returns the id. */
 function add(draft: Draft, components: A2uiComponent[], dataModel?: Record<string, unknown>): string {
@@ -46,28 +60,32 @@ const lead = (ctx: AgentContext, key: string, params?: Record<string, string | n
 /** The thread starts: with the briefing, or, asked to start at a group, with that group's question. */
 export function open(ctx: AgentContext, memory: Memory = emptyMemory()): Reply {
   const draft = start(memory);
+  // The answers above the chatbox and the questions under it are two surfaces of their own, rewritten every turn.
+  draft.messages.push(createSurface(ANSWERS), createSurface(CONTEXT));
   if (ctx.signedOff || !ctx.canDecide) {
     readOnlyTurn(ctx, draft);
-    return done(draft);
+    return done(ctx, draft);
   }
   const settled = settledIds(ctx);
   const anyOpen = ctx.groups.some((g) => openOf(g, settled).length > 0);
   if (!anyOpen) {
     endTurn(ctx, draft, true);
-    return done(draft);
+    return done(ctx, draft);
   }
   const focus = memory.focusGroupId === null ? undefined : ctx.groups.find((g) => g.id === memory.focusGroupId);
   if (focus && openOf(focus, settled).length > 0) {
     askNext(ctx, draft, 'review.lead.first');
-    return done(draft);
+    return done(ctx, draft);
   }
   briefingTurn(ctx, draft);
-  return done(draft);
+  return done(ctx, draft);
 }
 
 function briefingTurn(ctx: AgentContext, draft: Draft): void {
   const returning = Object.keys(ctx.decisions).length > 0;
   draft.live = add(draft, briefingComponents(ctx, returning));
+  draft.focus = 'turn';
+  draft.memory = { ...draft.memory, phase: 'briefing' };
   draft.address = { groupId: null };
 }
 
@@ -83,6 +101,8 @@ function readOnlyTurn(ctx: AgentContext, draft: Draft): void {
     ...clusters.map((c, i) => answeredItem(`a${i}`, c.ids)),
   ];
   draft.live = add(draft, components);
+  draft.focus = 'turn';
+  draft.memory = { ...draft.memory, phase: 'end' };
   draft.address = { groupId: null };
 }
 
@@ -115,7 +135,8 @@ function endTurn(ctx: AgentContext, draft: Draft, fresh = false): void {
       : []),
   ];
   draft.live = add(draft, components);
-  draft.memory = { ...draft.memory, live: null };
+  draft.focus = 'turn';
+  draft.memory = { ...draft.memory, live: null, phase: 'end' };
   draft.address = { groupId: null };
 }
 
@@ -135,13 +156,18 @@ function askNext(ctx: AgentContext, draft: Draft, leadKey: string): void {
   pose(ctx, draft, unit, leadKey);
 }
 
-/** One question as a card: a short line from the agent, then the card. */
+/** One question as a card: a short line from the agent, then the card. The answers are above the chatbox. */
 function pose(ctx: AgentContext, draft: Draft, unit: Unit, leadKey: string): void {
   const surfaceId = surfaceName(draft.memory.turn + 1);
-  add(draft, [stack('root', ['lead', 'card']), lead(ctx, leadKey), questionCard(ctx, unit, null)]);
+  add(draft, [stack('root', ['lead', 'card']), lead(ctx, leadKey), questionCard(ctx, unit)]);
   draft.live = surfaceId;
+  draft.focus = 'dock';
   draft.address = { groupId: unit.groupId };
-  draft.memory = { ...draft.memory, live: { surfaceId, groupId: unit.groupId, decisionIds: unit.decisionIds, batch: unit.batch, position: unit.position, stage: 'card', option: null } };
+  draft.memory = {
+    ...draft.memory,
+    phase: 'ask',
+    live: { surfaceId, card: surfaceId, groupId: unit.groupId, decisionIds: unit.decisionIds, batch: unit.batch, position: unit.position, stage: 'card', option: null, value: null },
+  };
 }
 
 function offersTurn(ctx: AgentContext, draft: Draft, offers: Offer[]): void {
@@ -161,17 +187,14 @@ function offersTurn(ctx: AgentContext, draft: Draft, offers: Offer[]): void {
         ...(first.why_suggested ? { why: ctx.say('review.offer.why', { why: first.why_suggested }) } : {}),
         effect: offerEffect(ctx, offer),
         lead: index === 0,
-        acceptLabel: ctx.say('review.offer.accept', { count: offer.decisionIds.length }),
-        apartLabel: ctx.say('review.offer.apart'),
-        onAccept: act('offerAccept', { offerId: offer.id }),
-        onApart: act('offerApart', { offerId: offer.id }),
       };
     }),
   ];
   const surfaceId = add(draft, components);
   draft.live = surfaceId;
+  draft.focus = 'dock';
   draft.address = { groupId: null };
-  draft.memory = { ...draft.memory, offers, offersSurface: surfaceId, live: null };
+  draft.memory = { ...draft.memory, offers, offersSurface: surfaceId, live: null, phase: 'offers' };
 }
 
 // ---- what an action means for the app -----------------------------------------------------------------------------
@@ -187,7 +210,7 @@ export function commandsOf(ctx: AgentContext, memory: Memory, action: AgentActio
   switch (action.name) {
     case 'answer':
     case 'confirm': {
-      if (!live || live.surfaceId !== action.surfaceId) return [];
+      if (!live) return [];
       const option = stringOf(action.context.option);
       if (!option) return [];
       const first = decisionOf(ctx, live.decisionIds[0]);
@@ -244,7 +267,6 @@ export function commandsOf(ctx: AgentContext, memory: Memory, action: AgentActio
 export function respond(ctx: AgentContext, memory: Memory, action: AgentAction): Reply {
   const draft = start(memory);
   const live = memory.live;
-  const onLive = live !== null && live.surfaceId === action.surfaceId;
   switch (action.name) {
     case 'start': {
       askNext(ctx, draft, 'review.lead.first');
@@ -257,45 +279,57 @@ export function respond(ctx: AgentContext, memory: Memory, action: AgentAction):
     }
     case 'answer':
     case 'confirm': {
-      if (!onLive) break;
+      if (!live) break;
       const ids = live.decisionIds;
       // Nothing was stored (a role that can't decide, a value that didn't pass): the question stays as it is.
       if (!ids.every((id) => id in ctx.decisions || id in ctx.waiting)) {
         draft.live = live.surfaceId;
         break;
       }
-      draft.messages.push(updateComponents(live.surfaceId, [stack('root', ['result']), answeredItem('result', ids)]));
+      answered(ctx, draft, live);
       draft.memory = { ...draft.memory, live: null };
       askNext(ctx, draft, 'review.lead.next');
       break;
     }
     case 'choose': {
-      if (!onLive) break;
+      if (!live) break;
       choose(ctx, draft, live, stringOf(action.context.option) ?? '');
       break;
     }
+    case 'give': {
+      if (!live) break;
+      give(ctx, draft, live, stringOf(action.context.option) ?? '', stringOf(action.context.value) ?? '');
+      break;
+    }
     case 'back': {
-      if (!onLive) break;
-      const unit = unitOf(live);
-      draft.messages.push(updateComponents(live.surfaceId, [stack('root', ['lead', 'card']), lead(ctx, 'review.lead.again'), questionCard(ctx, unit, null)]));
-      draft.memory = { ...draft.memory, live: { ...live, stage: 'card', option: null } };
-      draft.live = live.surfaceId;
+      if (!live || live.stage === 'card') break;
+      const base = closeStep(ctx, draft, live, 'review.lead.again');
+      draft.memory = { ...draft.memory, live: base };
+      draft.live = base.card;
+      draft.focus = 'dock';
       break;
     }
     case 'skip': {
-      if (!onLive) break;
+      if (!live) break;
       skip(ctx, draft, live);
       break;
     }
-    case 'why':
-    case 'whyAnswer': {
-      reply(ctx, draft, action.name === 'why' ? 'whyFirst' : 'whySuggestion');
+    case 'ask': {
+      const intent = stringOf(action.context.intent) as Intent | undefined;
+      if (intent === undefined || !INTENT_SET.has(intent)) break;
+      reply(ctx, draft, intent);
+      break;
+    }
+    case 'records': {
+      reply(ctx, draft, 'records', idsOf(action.context.decisionIds));
       break;
     }
     case 'undo':
     case 'withdraw': {
       const reposeLead = action.name === 'undo' ? 'review.lead.undone' : 'review.lead.withdrawn';
-      draft.messages.push(updateComponents(action.surfaceId, [textOf(action.sourceComponentId ?? 'result', ctx.say(action.name === 'undo' ? 'review.undone' : 'review.withdrawn'), 'muted')]));
+      const text = textOf(action.sourceComponentId ?? 'result', ctx.say(action.name === 'undo' ? 'review.undone' : 'review.withdrawn'), 'muted');
+      // The row of an answer given in the thread has its reply above it: they go together.
+      draft.messages.push(updateComponents(action.surfaceId, action.sourceComponentId === 'result' ? [stack('root', ['result']), text] : [text]));
       // The question on the table is put aside first: it is asked again where it belongs, so it never shows twice.
       if (live) setAside(ctx, draft, live);
       // The question is open again: it is asked next, where it belongs in the order.
@@ -320,38 +354,89 @@ export function respond(ctx: AgentContext, memory: Memory, action: AgentAction):
     default:
       break;
   }
-  return done(draft);
+  return done(ctx, draft);
 }
 
-const unitOf = (live: NonNullable<Memory['live']>): Unit => ({ groupId: live.groupId, decisionIds: live.decisionIds, batch: live.batch, position: live.position });
+/** Puts a reply in the thread: in the step it answers, or, when the question's card is the last thing said, as a turn of its own. */
+function place(draft: Draft, live: LiveQuestion, components: A2uiComponent[], dataModel?: Record<string, unknown>): string {
+  if (live.stage === 'card') return add(draft, components, dataModel);
+  draft.messages.push(updateComponents(live.surfaceId, components));
+  return live.surfaceId;
+}
 
-function choose(ctx: AgentContext, draft: Draft, live: NonNullable<Memory['live']>, option: string): void {
+/** The agent's reply to an answer: what changed, in a line, with the answered row and its Undo. */
+function answered(ctx: AgentContext, draft: Draft, live: LiveQuestion): void {
+  const record = ctx.decisions[live.decisionIds[0]];
+  const effect = record ? effectOf(ctx, live.decisionIds, record.option, record.value) : null;
+  place(draft, live, [
+    stack('root', ['lead', ...(effect ? ['what'] : []), 'result']),
+    textOf('lead', ctx.say(record ? 'review.answered.lead' : 'review.answered.sent'), 'body'),
+    ...(effect ? [{ id: 'what', component: 'EffectCard', title: ctx.say('decisions.effect.titleDone'), compact: true, effect }] : []),
+    answeredItem('result', live.decisionIds),
+  ]);
+}
+
+/** A step that was open (a preview, a field to type in, the e-mail) is closed; the question is back at its card. */
+function closeStep(ctx: AgentContext, draft: Draft, live: LiveQuestion, key = 'review.step.dropped'): LiveQuestion {
+  if (live.stage === 'card') return live;
+  draft.messages.push(updateComponents(live.surfaceId, [stack('root', ['result']), textOf('result', ctx.say(key), 'muted')]));
+  return { ...live, surfaceId: live.card, stage: 'card', option: null, value: null };
+}
+
+/** The answer asks for more: an e-mail to write, a value to type, or only a look at the effect, then Confirm. */
+function choose(ctx: AgentContext, draft: Draft, before: LiveQuestion, option: string): void {
+  const live = closeStep(ctx, draft, before);
   const unit = unitOf(live);
   const step = stepFor(ctx, unit, option);
-  const card = questionCard(ctx, unit, option);
-  if (step.kind === 'composer') {
-    const { component, data } = composerStep(ctx, unit, option, step.input);
-    draft.messages.push(updateComponents(live.surfaceId, [stack('root', ['lead', 'card', 'step']), lead(ctx, 'review.lead.choose'), card, component]), updateDataModel(live.surfaceId, data));
-    draft.memory = { ...draft.memory, live: { ...live, stage: 'composer', option } };
-  } else if (step.kind === 'picker') {
-    draft.messages.push(updateComponents(live.surfaceId, [stack('root', ['lead', 'card', 'step']), lead(ctx, 'review.lead.choose'), card, pickerStep(ctx, unit, option, step.record)]), updateDataModel(live.surfaceId, { pick: '' }));
-    draft.memory = { ...draft.memory, live: { ...live, stage: 'picker', option } };
-  } else {
-    draft.messages.push(updateComponents(live.surfaceId, [stack('root', ['lead', 'card', 'step']), lead(ctx, 'review.lead.choose'), card, previewStep(ctx, unit, option)]));
-    draft.memory = { ...draft.memory, live: { ...live, stage: 'preview', option } };
+  if (step.kind === 'composer' && step.input === 'email') {
+    const { component, data } = composerStep(ctx, unit, option);
+    const surfaceId = add(draft, [stack('root', ['lead', 'step']), lead(ctx, 'review.lead.choose'), component], data);
+    draft.memory = { ...draft.memory, live: { ...live, surfaceId, stage: 'composer', option, value: null } };
+    draft.live = surfaceId;
+    draft.focus = 'turn';
+    return;
   }
-  draft.live = live.surfaceId;
+  const kind = step.kind === 'preview' ? null : inputKind(ctx, unit.decisionIds[0], option);
+  if (kind !== null) {
+    // The chatbox takes it from here: it is asked for the value, and suggests as it is typed.
+    const decision = decisionOf(ctx, unit.decisionIds[0]);
+    const partnerId = partnerOf(ctx.books, decision);
+    const partner = partnerId ? (ctx.books.partnerById.get(partnerId)?.name ?? '') : '';
+    const prompt = kind === 'country' || kind === 'vatId' ? ctx.say(`guide.overlay.${kind}.prompt`, { partner }) : ctx.say(`decisions.pick.title.${kind}`);
+    const surfaceId = add(draft, [stack('root', ['lead']), textOf('lead', prompt, 'body')]);
+    draft.memory = { ...draft.memory, live: { ...live, surfaceId, stage: 'typing', option, value: null } };
+    draft.live = surfaceId;
+    draft.focus = 'composer';
+    return;
+  }
+  const surfaceId = add(draft, [stack('root', ['lead', 'step']), lead(ctx, 'review.lead.choose'), previewStep(ctx, unit, option)]);
+  draft.memory = { ...draft.memory, live: { ...live, surfaceId, stage: 'preview', option, value: null } };
+  draft.live = surfaceId;
+  draft.focus = 'turn';
+}
+
+/** A value was given for an answer (a country, a VAT id, a record): its effect first, then Confirm. */
+function give(ctx: AgentContext, draft: Draft, before: LiveQuestion, option: string, value: string): void {
+  const given = option === '' ? null : valueFor(ctx, before, option, value);
+  if (given === null) return;
+  const live = closeStep(ctx, draft, before);
+  const surfaceId = add(draft, [stack('root', ['lead', 'step']), lead(ctx, 'review.lead.choose'), previewStep(ctx, unitOf(live), option, given)]);
+  draft.memory = { ...draft.memory, live: { ...live, surfaceId, stage: 'preview', option, value: given.value } };
+  draft.live = surfaceId;
+  draft.focus = 'turn';
 }
 
 /** The question that was on the table is replaced by a muted line, so it isn't left in the thread as a card nobody can answer. */
-function setAside(ctx: AgentContext, draft: Draft, live: NonNullable<Memory['live']>): void {
-  draft.messages.push(updateComponents(live.surfaceId, [stack('root', ['result']), textOf('result', ctx.say('review.setAside', { title: titleOf(ctx, live.groupId) }), 'muted')]));
+function setAside(ctx: AgentContext, draft: Draft, live: LiveQuestion): void {
+  const text = [stack('root', ['result']), textOf('result', ctx.say('review.setAside', { title: titleOf(ctx, live.groupId) }), 'muted')];
+  draft.messages.push(updateComponents(live.surfaceId, text));
+  if (live.stage !== 'card') draft.messages.push(updateComponents(live.card, text));
   draft.memory = { ...draft.memory, live: null };
 }
 
-function skip(ctx: AgentContext, draft: Draft, live: NonNullable<Memory['live']>): void {
+function skip(ctx: AgentContext, draft: Draft, live: LiveQuestion): void {
   draft.memory = { ...draft.memory, skipped: [...draft.memory.skipped, ...live.decisionIds], live: null };
-  draft.messages.push(updateComponents(live.surfaceId, [stack('root', ['result']), textOf('result', ctx.say('review.skipped', { title: titleOf(ctx, live.groupId) }), 'muted')]));
+  place(draft, live, [stack('root', ['result']), textOf('result', ctx.say('review.skipped', { title: titleOf(ctx, live.groupId) }), 'muted')]);
   askNext(ctx, draft, 'review.lead.next');
 }
 
@@ -379,6 +464,7 @@ function resolveOffers(ctx: AgentContext, draft: Draft, action: AgentAction): vo
     askNext(ctx, draft, 'review.lead.next');
   } else {
     draft.live = surface;
+    draft.focus = 'dock';
   }
 }
 
@@ -392,27 +478,39 @@ function focusUnit(ctx: AgentContext, memory: Memory): Unit | undefined {
 
 /**
  * Answers a typed question from the data. Only a fixed set is understood; anything else gets a line that
- * says what can be asked. Skipping is the same as the button.
+ * says what can be asked. Skipping is the same as the button. (A text that answers is `answerFor`'s, before this.)
  */
 export function typed(ctx: AgentContext, memory: Memory, text: string): Reply {
   const draft = start(memory);
   const intent = classify(ctx, text);
+  const live = memory.live;
   if (intent === null) {
-    reply(ctx, draft, null);
+    if (live?.stage === 'typing' && live.option !== null) notAValue(ctx, draft, live, text);
+    else reply(ctx, draft, null);
   } else if (intent === 'skip') {
-    const live = memory.live;
     if (live) skip(ctx, draft, live);
     else reply(ctx, draft, 'skip');
   } else {
     reply(ctx, draft, intent);
   }
-  return done(draft);
+  return done(ctx, draft);
 }
 
-/** The agent's answer to a question, as its own turn, followed by the question again when one is waiting. */
-function reply(ctx: AgentContext, draft: Draft, intent: 'whyFirst' | 'whySuggestion' | 'changes' | 'skip' | 'left' | null): void {
+/** Something was typed for a value that doesn't fit it: the agent says so, and what would. */
+function notAValue(ctx: AgentContext, draft: Draft, live: LiveQuestion, text: string): void {
+  const kind = inputKind(ctx, live.decisionIds[0], live.option ?? '');
+  const hint = kind === 'vatId' ? completionsFor(ctx, draft.memory, text).hint : null;
+  const line = hint ?? ctx.say(kind === 'country' ? 'review.reply.notCountry' : 'review.reply.notRecord', { text: text.trim() });
+  add(draft, [stack('root', ['t']), textOf('t', line, 'body')]);
+}
+
+const INTENT_SET: ReadonlySet<string> = new Set(['whyFirst', 'whySuggestion', 'changes', 'left', 'records', 'candidates', 'format', 'answered']);
+
+/** The agent's answer to a question, as its own turn. The question stays where it is: its answers are still above the chatbox. */
+function reply(ctx: AgentContext, draft: Draft, intent: Intent | null, recordIds?: string[]): void {
   const { say } = ctx;
   const unit = focusUnit(ctx, draft.memory);
+  const offersOnTable = draft.memory.live === null && draft.memory.phase === 'offers' && draft.memory.offers.length > 0;
   const components: A2uiComponent[] = [];
   const children: string[] = [];
   const put = (component: A2uiComponent) => {
@@ -422,7 +520,7 @@ function reply(ctx: AgentContext, draft: Draft, intent: 'whyFirst' | 'whySuggest
 
   if (intent === null) {
     put(textOf('t', say('review.reply.fallback'), 'body'));
-    put({ id: 'list', component: 'EvidenceList', rows: ['whyFirst', 'whySuggestion', 'changes', 'skip', 'left'].map((key) => ({ label: say(`review.ask.${key}`) })) });
+    put({ id: 'list', component: 'EvidenceList', rows: chipsFor(ctx, draft.memory).map((key) => ({ label: say(`review.ask.${key}`) })) });
   } else if (intent === 'left') {
     put(textOf('t', say('review.reply.left'), 'body'));
     const numbers = briefingNumbers(ctx);
@@ -430,8 +528,43 @@ function reply(ctx: AgentContext, draft: Draft, intent: 'whyFirst' | 'whySuggest
     put(briefingComponent(ctx, false));
     if (later > 0) put(textOf('later', say('review.reply.later', { count: later }), 'muted'));
     if (numbers.questions === 0) put(textOf('none', say('review.reply.nothingLeft'), 'muted'));
+  } else if (intent === 'answered') {
+    const clusters = ctx.groups.flatMap((g) => decidedClusters(g, ctx.decisions));
+    if (clusters.length === 0) {
+      put(textOf('t', say('review.reply.nothingAnswered'), 'body'));
+    } else {
+      const total = clusters.reduce((sum, c) => sum + c.ids.length, 0);
+      put(textOf('t', say('review.reply.answered'), 'body'));
+      put({ id: 'answered', component: 'Fold', label: say('review.answered.fold', { count: total }), children: clusters.map((_, i) => `a${i}`), open: true });
+      clusters.forEach((c, i) => components.push(answeredItem(`a${i}`, c.ids)));
+    }
+  } else if (intent === 'format') {
+    put(textOf('t', say('review.reply.format'), 'body'));
+  } else if (intent === 'candidates') {
+    put(textOf('t', say('review.reply.candidates'), 'body'));
+  } else if (offersOnTable && (intent === 'changes' || intent === 'whySuggestion')) {
+    for (const offer of draft.memory.offers) {
+      const first = decisionOf(ctx, offer.decisionIds[0]);
+      if (intent === 'changes') {
+        put(textOf(`t${offer.id}`, say('review.reply.changes', { option: optionLabel(ctx, first.id, offer.option) }), 'body'));
+        put({ id: `e${offer.id}`, component: 'EffectCard', effect: offerEffect(ctx, offer), title: say('decisions.effect.title') });
+      } else {
+        put(textOf(`t${offer.id}`, say('review.offer.source', { count: offer.decisionIds.length }), 'body'));
+        if (first.why_suggested) put(textOf(`w${offer.id}`, say('review.offer.why', { why: first.why_suggested }), 'muted'));
+      }
+    }
   } else if (!unit) {
     put(textOf('t', say('review.reply.nothing'), 'body'));
+  } else if (intent === 'records') {
+    const ids = recordIds !== undefined && recordIds.length > 0 ? recordIds : unit.decisionIds;
+    put(textOf('t', say('review.reply.records'), 'body'));
+    if (ids.length === 1) {
+      put({ id: 'records', component: 'Records', decisionId: ids[0] });
+    } else {
+      const suggestion = suggestionFor(ctx, { groupId: unit.groupId, decisionIds: ids });
+      const rows = suggestion ? evidenceRows(ctx, suggestion) : [];
+      put(rows.length > 0 ? { id: 'list', component: 'EvidenceList', rows } : textOf('none', say('decisions.evidence.none'), 'muted'));
+    }
   } else if (intent === 'whyFirst') {
     const group = groupOf(ctx, unit.groupId);
     const question = group.questions.find((q) => q.decisionId === unit.decisionIds[0])!;
@@ -466,17 +599,15 @@ function reply(ctx: AgentContext, draft: Draft, intent: 'whyFirst' | 'whySuggest
       put(textOf('t', say('review.reply.pick'), 'body'));
     } else {
       put(textOf('t', say('review.reply.changes', { option: optionLabel(ctx, unit.decisionIds[0], option) }), 'body'));
-      put({ id: 'effect', component: 'EffectCard', effect: effectOf(ctx, unit.decisionIds, option, draft.memory.live?.option ? undefined : suggestion?.value), title: say('decisions.effect.title') });
+      put({ id: 'effect', component: 'EffectCard', effect: effectOf(ctx, unit.decisionIds, option, draft.memory.live?.option ? (draft.memory.live.value ?? undefined) : suggestion?.value), title: say('decisions.effect.title') });
     }
   } else {
     put(textOf('t', say('review.reply.nothingToSkip'), 'body'));
   }
 
   add(draft, [stack('root', children), ...components]);
-  // The question that was on the table is asked again below the answer, so the next step is at the bottom.
-  const live = draft.memory.live;
-  if (live) pose(ctx, draft, unitOf(live), 'review.lead.again');
-  else draft.live = null;
+  // The reply is a turn of its own; the question and its answers stay where they are.
+  draft.live = null;
 }
 
 const titleParamsOf = (ctx: AgentContext, groupId: string) => titleParams(ctx.books, groupOf(ctx, groupId));

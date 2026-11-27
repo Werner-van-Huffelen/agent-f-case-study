@@ -69,3 +69,43 @@
   outline: none;
   box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary);
 }
+
+/* The matches open upward from the field, because the box sits at the bottom of the screen. */
+.ds-askbox__options {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  max-height: 264px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--ds-neutral-200);
+  border-radius: 12px;
+  background-color: var(--ds-surface);
+}
+
+.ds-askbox__option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.ds-askbox__option:hover,
+.ds-askbox__option--active { background-color: var(--ds-neutral-50); }
+
+.ds-askbox__option--active { box-shadow: inset 0 0 0 2px var(--ds-primary); }
+
+.ds-askbox__option-detail { color: var(--ds-c-61615b); }
+
+.ds-askbox__hint { margin: 0; font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }

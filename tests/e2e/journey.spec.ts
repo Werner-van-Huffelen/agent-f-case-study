@@ -28,11 +28,13 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await page.getByRole('button', { name: /^Start with / }).click();
   await expect(page.getByRole('log')).toBeVisible();
 
-  // The first question has a suggestion from the data: use it.
+  // The first question has a suggestion from the data. The card holds the context, the answers sit above the chatbox: use the suggested one.
   const card = page.getByRole('article').last();
   await expect(card).toContainText('Source:');
+  await expect(card.getByRole('button', { name: /Germany/ })).toHaveCount(0);
   const group = await card.getByRole('heading', { level: 3 }).innerText();
-  await card.getByRole('button', { name: /Germany/ }).click();
+  const answers = page.getByRole('group', { name: 'Your answer' });
+  await answers.getByRole('button', { name: /Germany/ }).click();
   await expect(page.getByRole('button', { name: /^Undo/ })).toBeVisible();
   await expect(page.getByRole('article').last().getByRole('heading', { level: 3 })).not.toHaveText(group);
   await expect(page).toHaveURL(/#\/decisions\//);
@@ -75,12 +77,13 @@ test('finance lead: takes an answer back with undo', async ({ page }) => {
   await page.getByRole('button', { name: /^Start with / }).click();
   const card = page.getByRole('article').last();
   const group = await card.getByRole('heading', { level: 3 }).innerText();
-  await card.getByRole('button', { name: /Germany/ }).click();
+  await page.getByRole('group', { name: 'Your answer' }).getByRole('button', { name: /Germany/ }).click();
 
-  // Undo takes the answer back and the agent asks the question again.
+  // Undo takes the answer back and the agent asks the question again, with its answers above the chatbox.
   await page.getByRole('button', { name: /^Undo/ }).click();
   await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
-  await expect(page.getByRole('article', { name: group }).last().getByRole('button', { name: /Germany/ })).toBeVisible();
+  await expect(page.getByRole('article', { name: group }).last()).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Your answer' }).getByRole('button', { name: /Germany/ })).toBeVisible();
 });
 
 test('finance lead: the review starts with the most urgent question, not with an offer', async ({ page }) => {
@@ -89,7 +92,7 @@ test('finance lead: the review starts with the most urgent question, not with an
   await page.getByRole('button', { name: /^Start with the \d+ that need you$/ }).click();
   await page.getByRole('button', { name: /^To review/ }).click();
   await page.getByRole('button', { name: /^Start with / }).click();
-  await expect(page.getByRole('article').last().getByRole('button', { name: /Germany/ })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Your answer' }).getByRole('button', { name: /Germany/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Answer all \d+$/ })).toHaveCount(0);
 });
 

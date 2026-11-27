@@ -21,7 +21,7 @@ beforeAll(async () => {
 
 const ctx = (extra: Partial<AgentContext> = {}): AgentContext => ({
   books, groups, rules: resolvePriorityRules(profile), decisions: {}, waiting: {}, canDecide: true, signedOff: false,
-  canSeeContactDetails: true, company: 'Test GmbH', locale: 'de-DE', now: new Date('2026-11-26T10:00:00Z'), say, ...extra,
+  canSeeContactDetails: true, company: 'Test GmbH', locale: 'de-DE', wordsLocale: 'en', now: new Date('2026-11-26T10:00:00Z'), say, ...extra,
 });
 const answered = (ids: string[], option = 'x') => Object.fromEntries(ids.map((id) => [id, { option, by: 'finance_lead', at: '2026-11-25T09:00:00.000Z' }]));
 const action = (name: string, surfaceId: string, context: Record<string, unknown> = {}): AgentAction => ({ name, surfaceId, sourceComponentId: 'x', context });
@@ -39,7 +39,7 @@ describe('the agent speaks A2UI v1.0', () => {
     let memory = first.memory;
     const started = respond(c, memory, action('start', first.live!));
     p.processMessages(started.messages as never);
-    expect(started.messages.map((m) => Object.keys(m)[1])).toEqual(['createSurface', 'updateComponents']);
+    expect(started.messages.map((m) => Object.keys(m)[1])).toEqual(['createSurface', 'updateComponents', 'updateComponents', 'updateComponents']);
     memory = started.memory;
     // A question with a typed value, a picker and a preview are all valid messages too.
     for (const kind of ['missingCountry', 'unexplainedRefund', 'malformedVatIdDomestic']) {
@@ -150,8 +150,9 @@ describe('typed questions', () => {
     const reply = typed(c, first.memory, say('review.ask.whyFirst'));
     const rows = find(reply.messages, 'EvidenceList')[0].rows as { amount?: { cents: number } }[];
     expect(rows.find((row) => row.amount)?.amount?.cents).toBe(groups[0].questions[0].moneyAtRisk!.cents);
-    // The question is asked again below the answer.
-    expect(reply.live).not.toBe(first.live);
+    // The question stays where it is, with its answers above the chatbox: the reply is a turn of its own.
+    expect(reply.live).toBeNull();
+    expect(reply.memory.live).toEqual(first.memory.live);
   });
 
   it('shows the source rows of a suggestion with amounts that open their lineage', () => {
@@ -170,7 +171,7 @@ describe('typed questions', () => {
     const c = ctx();
     const reply = typed(c, open(c).memory, 'what is the weather');
     expect(String(find(reply.messages, 'Text')[0].text)).toBe(say('review.reply.fallback'));
-    expect((find(reply.messages, 'EvidenceList')[0].rows as unknown[]).length).toBe(5);
+    expect((find(reply.messages, 'EvidenceList')[0].rows as unknown[]).map((row) => (row as { label: string }).label)).toEqual([say('review.ask.left'), say('review.ask.whyFirst')]);
   });
 
   it('skips the question on the table', () => {
@@ -222,7 +223,7 @@ describe('a question that waits for another', () => {
     const c = ctx();
     const first = open(c, memory);
     const next = respond(c, first.memory, action('goTo', first.live!, { groupId: duplicate.id }));
-    expect(find(next.messages, 'QuestionCard')[0].title).toBe(titleOf(duplicate));
+    expect(find(next.messages, 'QuestionCard')[0].title).toBe(say('review.question.possibleDuplicatePartner'));
     expect(String(find(next.messages, 'Text').find((x) => x.id === 'result')!.text)).toBe(say('review.setAside', { title: titleOf(group('roundingDifference')) }));
     expect(next.address).toEqual({ groupId: duplicate.id });
   });
@@ -268,3 +269,200 @@ describe('an answer from a suggestion is held to the same checks as a confirm', 
   });
 });
 
+
+// ---- Q20: the card holds the context, the answers sit above the chatbox ----------------------------------------------------
+
+import { titleParams } from '../../../src/screens/decisions/model';
+import { answerFor, completionsFor } from '../../../src/screens/review/agent/agent';
+import { chipsFor, composerOf } from '../../../src/screens/review/agent/dock';
+
+/** The components a reply put on a surface, last message last. */
+const on = (messages: A2uiMessage[], surface: string): A2uiComponent[] => components(messages.filter((m) => 'updateComponents' in m && m.updateComponents.surfaceId === surface));
+type Button = { label: string; hierarchy: string; onPress: { event: { name: string; context?: Record<string, unknown> } }; focus?: boolean };
+const buttonsOn = (messages: A2uiMessage[]): Button[] => (on(messages, 'answers').find((x) => x.component === 'Suggestions')?.buttons as Button[] | undefined) ?? [];
+const chipsOn = (messages: A2uiMessage[]): string[] => ((on(messages, 'context').find((x) => x.component === 'ContextQuestions')?.questions as { label: string }[] | undefined) ?? []).map((q) => q.label);
+const partnerNameOf = (group: DecisionGroup) => String(titleParams(books, group).partner);
+
+describe('the question card holds the context only', () => {
+  it('asks the question as a plain question, with the partner as a parameter, and keeps no answer controls', () => {
+    const group = groupOfKind('missingCountry');
+    const card = find(open(ctx(), emptyMemory(group.id)).messages, 'QuestionCard')[0];
+    expect(card.title).toBe(say('review.question.missingCountry', { partner: partnerNameOf(group) }));
+    expect(String(card.title)).toMatch(/^In which country is .+ based\?$/);
+    for (const gone of ['options', 'selected', 'effect', 'moreLabel', 'labels', 'onSkip', 'onWhy', 'onWhyAnswer']) expect(card).not.toHaveProperty(gone);
+    expect(card.onRecords).toEqual({ event: { name: 'records', context: { decisionIds: group.decisionIds } } });
+  });
+
+  it('puts what we found and the suggestion with its source in one block', () => {
+    const group = groupOfKind('missingCountry');
+    const card = find(open(ctx(), emptyMemory(group.id)).messages, 'QuestionCard')[0];
+    const details = card.details as { label: string; text?: string }[];
+    expect(details.map((row) => row.label)).toEqual(expect.arrayContaining([say('decisions.evidence.partner.country'), say('decisions.evidence.partner.vatId')]));
+    expect(card.suggestion).toEqual({ sentence: expect.stringMatching(/starts with DE/), source: expect.stringMatching(/^Source:/) });
+  });
+
+  it('has a question title for every kind of group, in both profiles', () => {
+    for (const customer of ['nordlicht', 'example-saas']) {
+      const t = createTranslator(loadProfile(customer), { dev: false }).t;
+      for (const g of groups) expect(t(`review.question.${g.kind}`, titleParams(books, g)), `${customer} ${g.kind}`).not.toMatch(/review\.question/);
+    }
+  });
+});
+
+describe('the answers above the chatbox', () => {
+  it('are the options of the question, the suggested one first and coral, then Skip for now', () => {
+    const group = groupOfKind('missingCountry');
+    const r = open(ctx(), emptyMemory(group.id));
+    const buttons = buttonsOn(r.messages);
+    expect(buttons.map((b) => b.label)).toEqual(['Germany', 'Another country', say('review.ask.skip')]);
+    expect(buttons.map((b) => b.hierarchy)).toEqual(['cta', 'secondary', 'secondary']);
+    expect(buttons.filter((b) => b.focus).map((b) => b.label)).toEqual(['Germany']);
+    expect(buttons.map((b) => b.onPress.event.name)).toEqual(['answer', 'choose', 'skip']);
+    expect(r.focus).toBe('dock');
+  });
+
+  it('say "Contact <partner>" where the question can be put to the customer', () => {
+    const group = groupOfKind('malformedVatIdDomestic');
+    const buttons = buttonsOn(open(ctx(), emptyMemory(group.id)).messages);
+    expect(buttons.map((b) => b.label)).toContain(say('review.answer.contact', { partner: partnerNameOf(group) }));
+    expect(buttons.filter((b) => b.hierarchy === 'cta').length).toBeLessThanOrEqual(1);
+  });
+
+  it('hold the two choices of a one-go offer, and no coral button', () => {
+    const settled = answered(groups.filter((g) => g.rank < groupOfKind('overpayment').rank).flatMap((g) => g.decisionIds));
+    const r = open(ctx({ decisions: settled }), emptyMemory(groupOfKind('overpayment').id));
+    const buttons = buttonsOn(r.messages);
+    expect(buttons.map((b) => b.label)).toEqual([say('review.offer.accept', { count: groupOfKind('overpayment').count }), say('review.offer.apart')]);
+    expect(buttons.some((b) => b.hierarchy === 'cta')).toBe(false);
+  });
+
+  it('are empty for a role that cannot decide', () => {
+    const r = open(ctx({ canDecide: false }));
+    expect(buttonsOn(r.messages)).toEqual([]);
+    expect(chipsOn(r.messages)).toEqual([]);
+  });
+
+  it('give the question after an answer its own reply: what changed, and the answered row with Undo', () => {
+    const group = groupOfKind('missingCountry');
+    const c0 = ctx();
+    const first = open(c0, emptyMemory(group.id));
+    const stored = ctx({ decisions: answered(group.decisionIds, 'DE') });
+    const next = respond(stored, first.memory, action('answer', 'answers', { option: 'DE', said: 'Germany' }));
+    expect(find(next.messages, 'EffectCard')[0].compact).toBe(true);
+    expect(find(next.messages, 'AnsweredItem')[0].decisionIds).toEqual(group.decisionIds);
+    expect(find(next.messages, 'QuestionCard')).toHaveLength(1); // the next question
+    expect(next.focus).toBe('dock');
+  });
+});
+
+describe('what is typed in the chatbox', () => {
+  const missing = () => groupOfKind('missingCountry');
+  const live = (c = ctx()) => open(c, emptyMemory(missing().id));
+
+  it('answers when it names an answer, like the button does', () => {
+    const c = ctx();
+    const r = live(c);
+    expect(answerFor(c, r.memory, 'Germany')).toMatchObject({ name: 'answer', context: { option: 'DE' } });
+    expect(answerFor(c, r.memory, '  germany ')).toMatchObject({ name: 'answer', context: { option: 'DE' } });
+    expect(answerFor(c, r.memory, 'another country')).toMatchObject({ name: 'choose', context: { option: 'other' } });
+  });
+
+  it('gives a country that is not an option as a value, and asks for nothing it cannot check', () => {
+    const c = ctx();
+    const r = live(c);
+    expect(answerFor(c, r.memory, 'Netherlands')).toMatchObject({ name: 'give', context: { option: 'other', value: 'NL' } });
+    expect(answerFor(c, r.memory, 'nl')).toMatchObject({ name: 'give', context: { option: 'other', value: 'NL' } });
+    expect(answerFor(c, r.memory, 'Narnia')).toBeNull();
+  });
+
+  it('is a question for the agent when it is neither', () => {
+    const c = ctx();
+    const r = live(c);
+    expect(answerFor(c, r.memory, 'why')).toBeNull();
+    const reply = typed(c, r.memory, 'why');
+    expect(String(find(reply.messages, 'Text')[0].text)).toBe(say(missing().whyKey, titleParams(books, missing())));
+  });
+
+  it('takes no answer from a role that cannot decide, or after sign-off', () => {
+    const r = live();
+    expect(answerFor(ctx({ canDecide: false }), r.memory, 'Germany')).toBeNull();
+    expect(answerFor(ctx({ signedOff: true }), r.memory, 'Germany')).toBeNull();
+  });
+
+  it('activates the chatbox for "Another country": the placeholder asks for the country and it suggests countries as you type', () => {
+    const c = ctx();
+    const r = live(c);
+    expect(composerOf(c, r.memory)).toEqual({ placeholder: say('review.placeholder.country'), typing: null });
+    const chosen = respond(c, r.memory, action('choose', 'answers', { option: 'other' }));
+    expect(chosen.focus).toBe('composer');
+    expect(chosen.composer).toEqual({ placeholder: say('review.typing.country'), typing: 'country' });
+    expect(completionsFor(c, chosen.memory, 'nether').options.map((o) => o.label)[0]).toBe('Netherlands');
+    expect(completionsFor(c, chosen.memory, 'ger').options.map((o) => o.label)).toContain('Germany');
+    expect(completionsFor(c, chosen.memory, '').options).toEqual([]);
+    // Choosing one shows its effect first, with Confirm; the answer is stored with the value.
+    const given = respond(c, chosen.memory, action('give', 'answers', { option: 'other', value: 'NL' }));
+    expect(find(given.messages, 'AnswerPreview')).toHaveLength(1);
+    const confirm = action('confirm', 'turn', { option: 'other', value: 'NL' });
+    expect(commandsOf(c, given.memory, confirm)).toEqual([expect.objectContaining({ type: 'decide', option: 'other', value: 'NL' })]);
+  });
+
+  it('suggests the candidates for a credit note, and takes one of their numbers', () => {
+    const group = groupOfKind('unexplainedRefund');
+    const c = ctx();
+    const r = open(c, emptyMemory(group.id));
+    const chosen = respond(c, r.memory, action('choose', 'answers', { option: 'pick_credit_note' }));
+    expect(chosen.composer.typing).toBe('credit_note');
+    const options = completionsFor(c, chosen.memory, '').options;
+    expect(options.length).toBeGreaterThan(0);
+    expect(options[0].amount).toMatchObject({ currency: expect.stringMatching(/^[A-Z]{3}$/) });
+    expect(answerFor(c, chosen.memory, options[0].label)).toMatchObject({ name: 'give', context: { option: 'pick_credit_note', value: options[0].value } });
+    expect(answerFor(c, chosen.memory, 'not-a-record')).toBeNull();
+  });
+
+  it('checks a VAT id against the format, and says what is wrong with it', () => {
+    const group = groupOfKind('malformedVatIdDomestic');
+    const c = ctx();
+    const chosen = respond(c, open(c, emptyMemory(group.id)).memory, action('choose', 'answers', { option: 'enter' }));
+    expect(chosen.composer.typing).toBe('vatId');
+    expect(completionsFor(c, chosen.memory, 'DE12345').hint).toMatch(/DE12345 has 5 digits/);
+    expect(completionsFor(c, chosen.memory, 'de 123 456 789').options.map((o) => o.value)).toEqual(['DE123456789']);
+    expect(answerFor(c, chosen.memory, 'de 123 456 789')).toMatchObject({ name: 'give', context: { option: 'enter', value: 'DE123456789' } });
+  });
+});
+
+describe('the questions under the chatbox', () => {
+  it('change with the task: briefing, a question, a VAT id, a payment to match, a one-go offer and the end', () => {
+    const c = ctx();
+    const sets = new Map<string, string[]>();
+    sets.set('briefing', chipsOn(open(c).messages));
+    sets.set('question', chipsOn(open(c, emptyMemory(groupOfKind('missingCountry').id)).messages));
+    sets.set('vatId', chipsOn(open(c, emptyMemory(groupOfKind('malformedVatIdDomestic').id)).messages));
+    const refund = open(c, emptyMemory(groupOfKind('unexplainedRefund').id));
+    sets.set('pick', chipsOn(respond(c, refund.memory, action('choose', 'answers', { option: 'pick_credit_note' })).messages));
+    const settled = answered(groups.filter((g) => g.rank < groupOfKind('overpayment').rank).flatMap((g) => g.decisionIds));
+    sets.set('offer', chipsOn(open(c).messages.length > 0 ? open(ctx({ decisions: settled }), emptyMemory(groupOfKind('overpayment').id)).messages : []));
+    sets.set('end', chipsOn(open(ctx({ decisions: answered(groups.flatMap((g) => g.decisionIds)) })).messages));
+    const unique = new Set([...sets.values()].map((labels) => labels.join('|')));
+    expect(unique.size).toBe(sets.size);
+    expect(sets.get('question')).toEqual([say('review.ask.whyFirst'), say('review.ask.whySuggestion'), say('review.ask.changes'), say('review.ask.left'), say('review.ask.records')]);
+    expect(sets.get('vatId')).toContain(say('review.ask.format'));
+    expect(sets.get('pick')).toContain(say('review.ask.candidates'));
+    expect(sets.get('end')).toContain(say('review.ask.answered'));
+  });
+
+  it('are actions of their own: asking one shows its answer as a turn and leaves the question where it is', () => {
+    const c = ctx();
+    const r = open(c, emptyMemory(groupOfKind('missingCountry').id));
+    const asked = respond(c, r.memory, action('ask', 'context', { intent: 'whySuggestion', said: 'Why this answer?' }));
+    expect(asked.added).toHaveLength(1);
+    expect(asked.memory.live).toEqual(r.memory.live);
+    expect(chipsFor(c, asked.memory)).toEqual(chipsFor(c, r.memory));
+  });
+
+  it('show the records of a question: the evidence blocks, with their source rows', () => {
+    const group = groupOfKind('missingCountry');
+    const c = ctx();
+    const asked = respond(c, open(c, emptyMemory(group.id)).memory, action('records', 'turn1', { decisionIds: group.decisionIds }));
+    expect(find(asked.messages, 'Records')[0].decisionId).toBe(group.decisionIds[0]);
+  });
+});

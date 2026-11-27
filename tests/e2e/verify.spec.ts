@@ -225,12 +225,8 @@ test.describe('finance lead', () => {
       if (reachedStart) await page.keyboard.press('Enter');
       await expect(page.getByRole('log')).toBeVisible({ timeout: 8000 });
 
-      // The first question's answer is the first option that is not a helper (show the records, why, other answers).
-      const lastArticle = page.getByRole('article').last();
-      const answer = lastArticle
-        .getByRole('button')
-        .filter({ hasNotText: /Show the records|What changes|What we found|Why|Other answers|Leave it for later/ })
-        .first();
+      // The first question's answer is the suggested one in the group above the chatbox.
+      const answer = page.getByRole('group', { name: 'Your answer' }).getByRole('button').first();
       const reachedAnswer = await tabUntil(page, answer);
       record(role.name, 'To review', 'first answer reachable by Tab', reachedAnswer);
       await page.keyboard.press('Enter');
@@ -242,14 +238,12 @@ test.describe('finance lead', () => {
       record(role.name, 'To review', 'answered row appears after Enter', answeredRow);
 
       await page.waitForTimeout(400);
-      // Focus goes to the suggested answer or the first answer, not to the amount's lineage button that comes first on the card.
+      // Focus goes to the suggested answer above the chatbox for the new question.
       const movedFocus = await page.evaluate(() => {
-        const articles = document.querySelectorAll('article');
-        const last = articles[articles.length - 1];
         const active = document.activeElement as HTMLElement | null;
-        return !!last && !!active && last.contains(active) && (active.matches('[data-autofocus]') || active.closest('.ds-review__options') !== null);
+        return !!active && active.matches('[data-autofocus]') && active.closest('.ds-review__suggestions') !== null;
       });
-      record(role.name, 'To review', 'focus moves to the suggested answer of the next card', movedFocus);
+      record(role.name, 'To review', 'focus moves to the suggested answer of the next question', movedFocus);
     } catch (error) {
       record(role.name, 'To review', 'keyboard review flow could be run', false, (error as Error).message.split('\n')[0]);
     }

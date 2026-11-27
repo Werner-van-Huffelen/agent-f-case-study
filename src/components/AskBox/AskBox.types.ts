@@ -1,6 +1,17 @@
+import type { ReactNode } from 'react';
+
 export interface AskBoxSuggestion {
   key: string;
   label: string;
+}
+
+export interface AskBoxOption {
+  key: string;
+  label: string;
+  /** A second, muted part of the option. */
+  detail?: string;
+  /** Anything else the option shows, such as an amount. */
+  extra?: ReactNode;
 }
 
 export interface AskBoxProps {
@@ -16,6 +27,16 @@ export interface AskBoxProps {
   suggestionsLabel?: string;
   /** What a chip does: put its text in the field, or send it straight away. */
   suggestionMode?: 'fill' | 'send';
+  /** Called with the text as it changes (and with "" once it was sent), so the screen can offer matches. */
+  onChange?: (text: string) => void;
+  /** Matches for what is typed, shown as a list under the field's label while it is open. Esc closes it. */
+  autoSuggest?: AskBoxOption[];
+  /** Accessible name of the list of matches. */
+  autoSuggestLabel?: string;
+  /** Called when a match is chosen, with the keyboard or the pointer. */
+  onPick?: (key: string) => void;
+  /** A line under the field that explains why nothing matches. */
+  hint?: string | null;
   /** Start with this text in the field. */
   defaultValue?: string;
   className?: string;

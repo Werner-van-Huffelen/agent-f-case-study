@@ -28,12 +28,15 @@ import {
   EffectCardApi,
   EvidenceListApi,
   FoldApi,
+  ContextQuestionsApi,
   QuestionCardApi,
   RecordPickerApi,
+  RecordsApi,
   StackApi,
+  SuggestionsApi,
   TextApi,
 } from './api';
-import { useIsLive } from './context';
+import { useEditable, useIsLive } from './context';
 
 type Shown = { cents: number; currency: string; label: string; target?: { kind: string; id: string } };
 
@@ -165,18 +168,8 @@ export const Briefing = createComponentImplementation(BriefingApi, ({ props }) =
 // ---- a question -----------------------------------------------------------------------------------------------------------
 
 export const QuestionCard = createComponentImplementation(QuestionCardApi, ({ props }) => {
-  const t = useT();
   const live = useIsLive();
-  const open = live && props.selected === null;
-  const [lead, ...others] = props.options;
-  const suggested = lead?.suggested ? lead : null;
-  const rest = suggested ? others : props.options;
-  // The turn's main control takes the focus: the suggested answer, or else the first answer.
-  const choose = (option: (typeof props.options)[number], index = 1) => (
-    <Button key={option.id} hierarchy="secondary" size={BUTTON_SIZE} data-autofocus={index === 0 ? '' : undefined} onClick={press(option.onPick)}>
-      {option.label}
-    </Button>
-  );
+  const editable = useEditable();
   return (
     <article className="ds-review__card" aria-label={props.title}>
       <header className="ds-review__card-head">
@@ -212,66 +205,60 @@ export const QuestionCard = createComponentImplementation(QuestionCardApi, ({ pr
           ))}
         </p>
       )}
-
-      {live && (
-        <>
-          {props.suggestion ? (
-            <div className="ds-review__suggestion">
-              <p className="ds-review__text ds-review__text--strong">{props.suggestion.sentence}</p>
-              <p className="ds-review__muted">{props.suggestion.source}</p>
-              {props.suggestion.rows.length > 0 && (
-                <Disclosure label={props.labels.rows}>
-                  <Rows rows={props.suggestion.rows} />
-                </Disclosure>
-              )}
-            </div>
-          ) : (
-            <p className="ds-review__text">{props.noSuggestion}</p>
-          )}
-          {props.effect && <EffectBlock effect={props.effect} />}
-          {props.decisionId !== undefined && (
-            <Disclosure label={t('decisions.evidence.title')}>
-              <EvidenceBlocks decisionId={props.decisionId} />
-            </Disclosure>
-          )}
-        </>
-      )}
-
-      {props.selected !== null && live && <p className="ds-review__muted">{props.options.find((o) => o.id === props.selected)?.label}</p>}
-
-      {open && (
-        <div className="ds-review__options">
-          <div className="ds-review__actions">
-            {suggested && (
-              <Button hierarchy="cta" size={BUTTON_SIZE} data-autofocus="" onClick={press(suggested.onPick)}>
-                {suggested.label}
-              </Button>
-            )}
-            {!suggested && rest.map((option, index) => choose(option, index))}
-            <Button hierarchy="link-color" size="sm" onClick={press(props.onSkip)}>
-              {props.labels.skip}
-            </Button>
-          </div>
-          {suggested && rest.length > 0 && (
-            <Disclosure label={props.moreLabel}>
-              <div className="ds-review__actions">{rest.map((option) => choose(option))}</div>
-            </Disclosure>
-          )}
-          <div className="ds-review__actions">
-            <Button hierarchy="link-color" size="sm" onClick={press(props.onWhy)}>
-              {props.labels.why}
-            </Button>
-            {props.suggestion && (
-              <Button hierarchy="link-color" size="sm" onClick={press(props.onWhyAnswer)}>
-                {props.labels.whyAnswer}
-              </Button>
-            )}
-          </div>
-        </div>
+      <div className="ds-review__sand">
+        {props.details.length > 0 && <Rows rows={props.details} />}
+        {props.suggestion ? (
+          <>
+            <p className="ds-review__text ds-review__text--strong">{props.suggestion.sentence}</p>
+            <p className="ds-review__muted">{props.suggestion.source}</p>
+          </>
+        ) : (
+          <p className="ds-review__text">{props.noSuggestion}</p>
+        )}
+      </div>
+      {editable && (
+        <Button hierarchy="secondary" size={BUTTON_SIZE} onClick={press(props.onRecords)}>
+          {props.recordsLabel}
+        </Button>
       )}
     </article>
   );
 });
+
+/** The answers above the chatbox. The suggested one is the screen's coral button and takes the focus when a question arrives. */
+export const Suggestions = createComponentImplementation(SuggestionsApi, ({ props }) => {
+  const editable = useEditable();
+  if (!editable || props.buttons.length === 0) return null;
+  return (
+    <div className="ds-review__suggestions" role="group" aria-label={props.label}>
+      {props.buttons.map((button, index) => (
+        <Button key={`${index}:${button.label}`} hierarchy={button.hierarchy} size={BUTTON_SIZE} data-autofocus={button.focus ? '' : undefined} onClick={press(button.onPress)}>
+          {button.label}
+        </Button>
+      ))}
+    </div>
+  );
+});
+
+/** The questions under the chatbox. */
+export const ContextQuestions = createComponentImplementation(ContextQuestionsApi, ({ props }) => {
+  const editable = useEditable();
+  if (!editable || props.questions.length === 0) return null;
+  return (
+    <ul className="ds-askbox__chips" aria-label={props.label}>
+      {props.questions.map((question) => (
+        <li key={question.label}>
+          <button type="button" className="ds-askbox__chip" onClick={press(question.onPress)}>
+            {question.label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+});
+
+/** What we found for a question: the partner, payment or invoice it points at, each with its source row. */
+export const Records = createComponentImplementation(RecordsApi, ({ props }) => <EvidenceBlocks decisionId={props.decisionId} />);
 
 /** The effect of an answer that was picked among the others, with the way to confirm it or go back. */
 export const AnswerPreview = createComponentImplementation(AnswerPreviewApi, ({ props }) => {
@@ -389,11 +376,17 @@ export const Composer = createComponentImplementation(ComposerApi, ({ props }) =
 
 export const EvidenceList = createComponentImplementation(EvidenceListApi, ({ props }) => <Rows rows={props.rows} />);
 
-export const EffectCard = createComponentImplementation(EffectCardApi, ({ props }) => (
-  <section className="ds-review__step" aria-label={props.title}>
-    <Effect effect={props.effect} hideTitle={false} />
-  </section>
-));
+export const EffectCard = createComponentImplementation(EffectCardApi, ({ props }) =>
+  props.compact ? (
+    <section aria-label={props.title}>
+      <EffectBlock effect={props.effect} />
+    </section>
+  ) : (
+    <section className="ds-review__step" aria-label={props.title}>
+      <Effect effect={props.effect} hideTitle={false} />
+    </section>
+  ),
+);
 
 /** An answer given, as Q14's readable row with Undo; or a question the customer was asked, waiting for the reply. */
 export const AnsweredItem = createComponentImplementation(AnsweredItemApi, ({ props }) => {
@@ -439,36 +432,23 @@ export const AnsweredItem = createComponentImplementation(AnsweredItemApi, ({ pr
 });
 
 /** A one-go answer: how many questions share it, where it comes from, what it changes, and the choice to take it or go one by one. */
-export const BatchOffer = createComponentImplementation(BatchOfferApi, ({ props }) => {
-  const live = useIsLive();
-  return (
-    <article className="ds-review__card" aria-label={props.titles.join(', ')}>
-      <h3 className="ds-review__card-title">{props.titles.join(', ')}</h3>
-      <p className="ds-review__text">
-        {props.countLine} <strong>{props.answer}</strong>
-      </p>
-      <p className="ds-review__muted">{props.source}</p>
-      {props.why && <p className="ds-review__muted">{props.why}</p>}
-      <EffectBlock effect={props.effect} />
-      {live && (
-        <div className="ds-review__actions">
-          <Button hierarchy="secondary" onClick={press(props.onAccept)}>
-            {props.acceptLabel}
-          </Button>
-          <Button hierarchy="link-color" onClick={press(props.onApart)}>
-            {props.apartLabel}
-          </Button>
-        </div>
-      )}
-    </article>
-  );
-});
+export const BatchOffer = createComponentImplementation(BatchOfferApi, ({ props }) => (
+  <article className="ds-review__card" aria-label={props.titles.join(', ')}>
+    <h3 className="ds-review__card-title">{props.titles.join(', ')}</h3>
+    <p className="ds-review__text">
+      {props.countLine} <strong>{props.answer}</strong>
+    </p>
+    <p className="ds-review__muted">{props.source}</p>
+    {props.why && <p className="ds-review__muted">{props.why}</p>}
+    <EffectBlock effect={props.effect} />
+  </article>
+));
 
 /** The review's catalog: every component the agent may use, with the protocol version it was written for. */
 export const reviewCatalog = new Catalog(
   CATALOG_ID,
   '1.0',
-  [Stack, Text, Fold, Actions, Briefing, QuestionCard, AnswerPreview, RecordPicker, Composer, EvidenceList, EffectCard, AnsweredItem, BatchOffer],
+  [Stack, Text, Fold, Actions, Briefing, QuestionCard, Suggestions, ContextQuestions, Records, AnswerPreview, RecordPicker, Composer, EvidenceList, EffectCard, AnsweredItem, BatchOffer],
   [],
 );
 

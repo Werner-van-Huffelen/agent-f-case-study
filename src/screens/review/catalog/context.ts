@@ -16,3 +16,8 @@ export function useIsLive(): boolean {
   const surface = useA2uiSurface();
   return editable && surface !== undefined && surface.id === liveSurface;
 }
+
+/** Whether the person may answer at all: the answers and questions around the chatbox only show then. */
+export function useEditable(): boolean {
+  return useContext(ThreadContext).editable;
+}

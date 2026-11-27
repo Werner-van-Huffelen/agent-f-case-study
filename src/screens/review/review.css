@@ -23,8 +23,8 @@
 .ds-review__text--strong { font-weight: 500; }
 .ds-review__text--muted,
 .ds-review__muted { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
-.ds-review__you { align-self: flex-end; max-width: 80%; padding: 8px 12px; border-radius: 12px; background-color: var(--ds-neutral-100); font-size: 14px; line-height: 20px; }
-.ds-review__you-label { font-weight: 600; }
+.ds-review__you { position: relative; align-self: flex-end; max-width: 80%; padding: 8px 12px; border-radius: 12px; background-color: var(--ds-neutral-100); font-size: 14px; line-height: 20px; }
+.ds-review__you-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The briefing. */
 .ds-review__briefing { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-neutral-50); }
@@ -42,7 +42,8 @@
 .ds-review__card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ds-review__card-title { font-size: 16px; line-height: 24px; font-weight: 600; }
 .ds-review__subject { display: flex; margin: 0; }
-.ds-review__suggestion { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; width: 100%; padding: 12px 16px; border-radius: 8px; background-color: var(--ds-neutral-50); }
+/* The one sand block of a question: what we found about the partner, then the suggestion and its source. */
+.ds-review__sand { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 8px; background-color: var(--ds-neutral-50); }
 .ds-review__effect { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; width: 100%; }
 .ds-review__options { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; }
 .ds-review__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -61,6 +62,11 @@
 .ds-review__fact { display: grid; grid-template-columns: minmax(96px, 160px) minmax(0, 1fr); gap: 4px 12px; font-size: 14px; line-height: 20px; }
 .ds-review__fact-label { color: var(--ds-c-61615b); }
 .ds-review__fact-value { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; overflow-wrap: anywhere; }
+
+/* The answers sit right above the chatbox, for the question at hand; the questions about the task under it. */
+.ds-review__suggestions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ds-review__composer { display: flex; flex-direction: column; gap: 12px; }
+.ds-review__composer .ds-askbox__chips { margin: 0; padding: 0; }
 
 /* The composer stays at the bottom of the card while the thread scrolls. */
 .ds-review__composer, .ds-review__composer .ds-askbox, .ds-review__composer .ds-askbox__field { min-width: 0; max-width: 100%; box-sizing: border-box; }

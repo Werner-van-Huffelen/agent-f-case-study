@@ -13,26 +13,65 @@ const AskBox = ({
   suggestions = [],
   suggestionsLabel,
   suggestionMode = 'fill',
+  onChange,
+  autoSuggest = [],
+  autoSuggestLabel,
+  onPick,
+  hint = null,
   defaultValue = '',
   className = '',
 }: AskBoxProps) => {
   const fieldId = useId();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const listId = useId();
   const [value, setValue] = useState(defaultValue);
+  // The list of matches is open while the person types in the field; Esc closes it until the next keystroke.
+  const [listOpen, setListOpen] = useState(true);
+  const [active, setActive] = useState(-1);
   const empty = value.trim() === '';
+  const showList = listOpen && autoSuggest.length > 0;
+
+  const change = (text: string) => {
+    setValue(text);
+    setListOpen(true);
+    setActive(-1);
+    onChange?.(text);
+  };
 
   const send = (text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
     onSend(trimmed);
-    setValue('');
+    change('');
+  };
+
+  const pick = (key: string) => {
+    onPick?.(key);
+    change('');
+    fieldRef.current?.focus();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (showList && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      setActive((now) => (now + step + autoSuggest.length) % autoSuggest.length);
+      return;
+    }
+    // Esc leaves the list of matches and nothing else: the field and what was typed stay.
+    if (event.key === 'Escape' && showList) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.nativeEvent.stopImmediatePropagation();
+      setListOpen(false);
+      setActive(-1);
+      return;
+    }
     // isComposing: Enter confirms an IME candidate, it must not send.
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      send(value);
+      if (showList && active >= 0) pick(autoSuggest[active].key);
+      else send(value);
     }
   };
 
@@ -40,7 +79,7 @@ const AskBox = ({
     if (suggestionMode === 'send') {
       send(text);
     } else {
-      setValue(text);
+      change(text);
       fieldRef.current?.focus();
     }
   };
@@ -58,9 +97,34 @@ const AskBox = ({
           rows={2}
           value={value}
           placeholder={placeholder}
-          onChange={(e) => setValue(e.target.value)}
+          // The matches are announced as the field's own list; the field stays a text box.
+          aria-autocomplete={onPick ? 'list' : undefined}
+          aria-controls={showList ? listId : undefined}
+          aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
+          onChange={(e) => change(e.target.value)}
+          onFocus={() => setListOpen(true)}
           onKeyDown={onKeyDown}
         />
+        {showList && (
+          <ul id={listId} className="ds-askbox__options" role="listbox" aria-label={autoSuggestLabel}>
+            {autoSuggest.map((option, index) => (
+              <li
+                key={option.key}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={index === active}
+                className={index === active ? 'ds-askbox__option ds-askbox__option--active' : 'ds-askbox__option'}
+                // The field keeps the focus while an option is chosen with the pointer.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pick(option.key)}
+              >
+                <span>{option.label}</span>
+                {option.detail && <span className="ds-askbox__option-detail">{option.detail}</span>}
+                {option.extra}
+              </li>
+            ))}
+          </ul>
+        )}
         <Button
           hierarchy="primary"
           size="sm"
@@ -72,6 +136,11 @@ const AskBox = ({
           className="ds-askbox__send"
         />
       </div>
+      {hint && autoSuggest.length === 0 && (
+        <p className="ds-askbox__hint" role="status">
+          {hint}
+        </p>
+      )}
       {suggestions.length > 0 && (
         <ul className="ds-askbox__chips" aria-label={suggestionsLabel}>
           {suggestions.map((s) => (
