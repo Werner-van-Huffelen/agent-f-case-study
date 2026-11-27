@@ -147,7 +147,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Ask in the command palette (⌘K) and in the review thread's composer (Q15).
   - **Chat overlay on every screen (#118):** a floating chat you can hide (the choice persists); on the Books screens a sentence sets that screen's filters, shown as chips you can edit, through Q16's typed filter objects. It is the guide's form outside the review. Part 1 (parser and tests, `src/domain/views/`) runs now; part 2 (the overlay) after Q15 and Q16 merge.
   - Owns `src/domain/views/`, `src/screens/views/`.
-- [ ] Q18 · Wave 3 gate (after Q16 and Q17)
+- [x] Q18 · Wave 3 gate (after Q16 and Q17)
   - Opus reviewer on the diff since 8875773 (Q15, Q16, Q17).
   - Verifier (Haiku) in the browser: every screen with the keyboard, under reduced motion, in each role.
   - Export the wave's transcripts to `docs/agents/transcripts/`.
