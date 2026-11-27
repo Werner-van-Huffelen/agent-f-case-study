@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Badge, Button, Disclosure, Table, TableFooter } from '../../components';
+import { Badge, Button, Disclosure, MaskedValue, Table, TableFooter } from '../../components';
 import type { TableColumn } from '../../components';
 import { useAppData } from '../../app/AppData';
 import { useApp, usePermissions } from '../../app/AppState';
-import { referencedInvoices, referencedPartners, referencedTransactions } from '../../domain';
+import { maskDetail, referencedInvoices, referencedPartners, referencedTransactions } from '../../domain';
+import type { MaskKind } from '../../domain';
 import type { DecisionGroup } from '../../domain';
 import { toCents } from '../../data/money';
 import type { Invoice, Partner, BankTransaction } from '../../data/types';
 import { useProfile, useT } from '../../profile';
 import { Figure, UnknownFigure } from './Figure';
 import { invoiceTarget, transactionTarget } from './model';
+import { useNavigator } from '../../app/Navigation';
 import { useDecisionText } from './text';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -20,6 +22,12 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
       <dd className="ds-decisions__fact-value">{children}</dd>
     </div>
   );
+}
+
+/** A bank or contact detail: hidden until the finance lead asks for it (F12). */
+export function Masked({ kind, value, name }: { kind: MaskKind; value: string; name: string }) {
+  const t = useT();
+  return <MaskedValue value={value} masked={maskDetail(kind, value)} showLabel={t('decisions.mask.show')} hideLabel={t('decisions.mask.hide')} name={name} />;
 }
 
 function PartnerBlock({ partner }: { partner: Partner }) {
@@ -34,9 +42,9 @@ function PartnerBlock({ partner }: { partner: Partner }) {
         <Row label={t('decisions.evidence.partner.country')}>{partner.country ?? unknown}</Row>
         <Row label={t('decisions.evidence.partner.vatId')}>{partner.vat_id || unknown}</Row>
         {partner.city && <Row label={t('decisions.evidence.partner.city')}>{partner.city}</Row>}
-        {canSeeBankDetails && <Row label={t('decisions.evidence.partner.iban')}>{partner.iban || unknown}</Row>}
-        {canSeeContactDetails && <Row label={t('decisions.evidence.partner.email')}>{partner.email || unknown}</Row>}
-        {canSeeContactDetails && <Row label={t('decisions.evidence.partner.contact')}>{partner.contact_person || unknown}</Row>}
+        {canSeeBankDetails && <Row label={t('decisions.evidence.partner.iban')}>{partner.iban ? <Masked kind="iban" value={partner.iban} name={t('decisions.evidence.partner.iban')} /> : unknown}</Row>}
+        {canSeeContactDetails && <Row label={t('decisions.evidence.partner.email')}>{partner.email ? <Masked kind="email" value={partner.email} name={t('decisions.evidence.partner.email')} /> : unknown}</Row>}
+        {canSeeContactDetails && <Row label={t('decisions.evidence.partner.contact')}>{partner.contact_person ? <Masked kind="contact" value={partner.contact_person} name={t('decisions.evidence.partner.contact')} /> : unknown}</Row>}
         <Row label={t('decisions.evidence.source')}>{t('decisions.evidence.sourceRow', { file: partner.source.file, row: partner.source.row, load: partner.source.load })}</Row>
       </dl>
     </section>
@@ -86,12 +94,12 @@ function TransactionBlock({ transaction, decisionId }: { transaction: BankTransa
       <h3 className="ds-decisions__record-title">{label}</h3>
       <dl className="ds-decisions__facts">
         <Row label={t('decisions.evidence.date')}>{transaction.booking_date}</Row>
-        <Row label={t('decisions.evidence.counterparty')}>{transaction.counterparty_name}</Row>
-        <Row label={t('decisions.evidence.reference')}>{transaction.reference}</Row>
+        {canSeeBankDetails && <Row label={t('decisions.evidence.counterparty')}>{transaction.counterparty_name}</Row>}
+        {canSeeBankDetails && <Row label={t('decisions.evidence.reference')}>{transaction.reference}</Row>}
         <Row label={t('decisions.evidence.amount')}>
           <Figure cents={toCents(transaction.amount.amount)} currency={transaction.amount.currency} label={label} target={transactionTarget(transaction.id)} dependsOn={depends} />
         </Row>
-        {canSeeBankDetails && <Row label={t('decisions.evidence.partner.iban')}>{transaction.counterparty_iban}</Row>}
+        {canSeeBankDetails && <Row label={t('decisions.evidence.partner.iban')}>{transaction.counterparty_iban ? <Masked kind="iban" value={transaction.counterparty_iban} name={t('decisions.evidence.partner.iban')} /> : <span className="ds-decisions__muted">{t('decisions.unknown')}</span>}</Row>}
         <Row label={t('decisions.evidence.matched')}>
           {transaction.match && transaction.match.invoices.length > 0 ? transaction.match.invoices.join(', ') : <span className="ds-decisions__muted">{t('decisions.evidence.matched.none')}</span>}
         </Row>
@@ -139,24 +147,29 @@ interface AppliesProps {
   editable: boolean;
   onApart: (decisionId: string) => void;
   onChange: (decisionId: string) => void;
+  /** The question being answered now, marked in the list of a group answered one by one. */
+  now?: string;
 }
 
 /** "Applies to N invoices": every question of the group with what it is about, its amount and its answer. */
-export function AppliesTable({ group, editable, onApart, onChange }: AppliesProps) {
+export function AppliesTable({ group, editable, onApart, onChange, now }: AppliesProps) {
   const t = useT();
   const { locale } = useProfile();
-  const { books } = useAppData();
+  const { books, findings } = useAppData();
   const { state } = useApp();
+  const { openPanel } = useNavigator();
   const text = useDecisionText();
+  const mislabelled = findings.find((finding) => finding.kind === 'currencyMislabelled');
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
   const [page, setPage] = useState(1);
 
   const first = books.decisionById.get(group.decisionIds[0]);
   const byAccount = first !== undefined && first.options.every((option) => books.accountById.has(option.id));
   const noun = referencedTransactions(books, first!).length > 0 ? 'payments' : referencedInvoices(books, first!).length > 0 ? 'invoices' : 'records';
-  const heading = t(`decisions.applies.${noun}${group.count === 1 ? '.one' : ''}`, { count: group.count });
-
-  const ordered = group.questions.map((question) => question.decisionId);
+  // A group answered one by one lists what is still open, with the current one marked; the answers are in the list above.
+  const oneByOne = !group.canApplyToAll && group.count > 1;
+  const ordered = group.questions.map((question) => question.decisionId).filter((id) => !oneByOne || !(id in state.decisions));
+  const heading = oneByOne ? t(`decisions.open.${noun}`, { count: ordered.length }) : t(`decisions.applies.${noun}${group.count === 1 ? '.one' : ''}`, { count: group.count });
   const lastPage = Math.max(1, Math.ceil(ordered.length / pageSize));
   const current = Math.min(page, lastPage);
   const from = (current - 1) * pageSize;
@@ -180,6 +193,9 @@ export function AppliesTable({ group, editable, onApart, onChange }: AppliesProp
     const aside = (noun === 'payments' ? transaction?.counterparty_name : invoice?.partner_name) ?? '';
     const date = noun === 'payments' ? transaction?.booking_date : invoice?.date;
     const money = decision.amount_affected;
+    // The engine labels some amounts in the base currency although the invoices are in another one (F5).
+    const wrongLabel = mislabelled?.decisionIds.includes(id) ?? false;
+    const realCurrency = wrongLabel ? (referencedInvoices(books, decision)[0]?.original.gross.currency ?? null) : null;
     const target = noun === 'payments' && transaction ? transactionTarget(transaction.id) : invoice ? invoiceTarget(invoice.id) : undefined;
     const answer = state.decisions[id];
     return {
@@ -190,7 +206,21 @@ export function AppliesTable({ group, editable, onApart, onChange }: AppliesProp
           <span className="ds-decisions__muted">{[aside, date].filter(Boolean).join(' · ')}</span>
         </span>
       ),
-      amount: money ? (
+      amount: money && wrongLabel && mislabelled ? (
+        <span className="ds-decisions__cell">
+          <Figure
+            cents={toCents(money.amount)}
+            currency={realCurrency ?? money.currency}
+            label={name}
+            target={target}
+            provisionalLabel={t('decisions.amount.mislabelled', { labelled: money.currency, actual: realCurrency ?? '' })}
+            align="end"
+          />
+          <Button hierarchy="link-color" size="sm" onClick={() => openPanel({ type: 'lineage', target: { kind: 'finding', id: mislabelled.id } })}>
+            {t('decisions.amount.mislabelled.link')}
+          </Button>
+        </span>
+      ) : money ? (
         <Figure cents={toCents(money.amount)} currency={money.currency} label={name} target={target} dependsOn={[id]} align="end" />
       ) : (
         <UnknownFigure currency={books.baseCurrency} locale={locale} reason={t('decisions.amount.unknown')} />
@@ -203,7 +233,13 @@ export function AppliesTable({ group, editable, onApart, onChange }: AppliesProp
           </span>
         </span>
       ),
-      answer: (
+      answer: oneByOne ? (
+        id === now ? (
+          <Badge size="sm" color="blue-light">
+            {t('decisions.table.now')}
+          </Badge>
+        ) : null
+      ) : (
         <span className="ds-decisions__answer">
           {answer ? (
             <span className="ds-decisions__cell">
@@ -231,7 +267,7 @@ export function AppliesTable({ group, editable, onApart, onChange }: AppliesProp
   });
 
   return (
-    <Disclosure label={t(`decisions.applies.show.${noun}`, { count: group.count })}>
+    <Disclosure label={oneByOne ? heading : t(`decisions.applies.show.${noun}`, { count: group.count })}>
       <section className="ds-decisions__section" aria-label={heading}>
         <h2 className="ds-decisions__heading">{heading}</h2>
         <Table columns={columns} rows={rows} size="sm" />

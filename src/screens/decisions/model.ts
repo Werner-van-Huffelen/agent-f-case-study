@@ -169,6 +169,8 @@ export interface Cluster {
   option: string;
   by: string;
   at: string;
+  /** What was typed or picked with the answer (a VAT id, the invoice a payment settles). */
+  value?: string;
   ids: string[];
 }
 
@@ -178,10 +180,10 @@ export function decidedClusters(group: DecisionGroup, decisions: Decided): Clust
   for (const id of group.decisionIds) {
     const record = decisions[id];
     if (!record) continue;
-    const key = `${record.option}\u0000${record.by}\u0000${record.at}`;
+    const key = `${record.option}\u0000${record.by}\u0000${record.at}\u0000${record.value ?? ''}`;
     const cluster = clusters.get(key);
     if (cluster) cluster.ids.push(id);
-    else clusters.set(key, { option: record.option, by: record.by, at: record.at, ids: [id] });
+    else clusters.set(key, { option: record.option, by: record.by, at: record.at, ...(record.value !== undefined ? { value: record.value } : {}), ids: [id] });
   }
   return [...clusters.values()];
 }

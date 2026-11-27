@@ -193,6 +193,8 @@
     "lineage.finding.records.none": "None of the records are in your books any more.",
     "lineage.finding.records.missing": "{count} of the records are not in your books.",
     "lineage.finding.record.invoice": "Invoice {id}",
-    "lineage.finding.record.transaction": "Payment {id}"
+    "lineage.finding.record.transaction": "Payment {id}",
+    "lineage.mask.show": "Show",
+    "lineage.mask.hide": "Hide"
   }
 }

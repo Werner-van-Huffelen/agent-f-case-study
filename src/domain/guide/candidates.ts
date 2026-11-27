@@ -1,0 +1,69 @@
+// The records an answer can point at (F4, Q10): for a payment that matches no invoice, the open invoices
+// it could settle; for a refund no credit note explains, the credit notes it could belong to. Computed
+// from the books only, ranked by how well they fit, each with the record ids that are its evidence.
+import { toCents } from '../../data/money';
+import { referencedTransactions } from '../books';
+import type { Books } from '../books';
+
+export type CandidateFit = 'exactAmount' | 'samePartner' | 'sameAmountOtherPartner' | 'possible';
+
+export interface Candidate {
+  recordId: string;
+  fit: CandidateFit;
+  exactAmount: boolean;
+  samePartner: boolean;
+  /** Days between the payment and the record's date; null when a date is missing. */
+  dayGap: number | null;
+  /** The records the fit rests on: the payment and the candidate. */
+  evidence: { kind: 'invoice' | 'transaction'; id: string }[];
+}
+
+/** The kind of record an option needs picked, or null when it needs none. */
+export function recordKindFor(decisionType: string, optionId: string): 'invoice' | 'credit_note' | null {
+  if (decisionType === 'unmatched_receipt' && optionId === 'assign_invoice') return 'invoice';
+  if (decisionType === 'unexplained_refund' && optionId === 'pick_credit_note') return 'credit_note';
+  return null;
+}
+
+const DAY = 86_400_000;
+
+/** The open records a payment could settle, best fit first (at most `limit`). */
+export function candidateRecords(books: Books, decisionId: string, optionId: string, limit = 8): Candidate[] {
+  const decision = books.decisionById.get(decisionId);
+  if (!decision) return [];
+  const kind = recordKindFor(decision.type, optionId);
+  const transaction = referencedTransactions(books, decision)[0];
+  if (kind === null || !transaction) return [];
+
+  const signed = toCents(transaction.amount.amount);
+  const amount = Math.abs(signed);
+  const moneyIn = signed > 0;
+  const counterparty = transaction.counterparty_name.trim().toLocaleLowerCase();
+
+  const found = books.invoices
+    .filter((i) => {
+      const settlesWithMoneyIn = (i.direction === 'receivable') === (i.type === 'invoice');
+      return i.type === kind && settlesWithMoneyIn === moneyIn && i.payment.open.currency === transaction.currency && toCents(i.payment.open.amount) > 0;
+    })
+    .map((i): Candidate => {
+      const exactAmount = toCents(i.payment.open.amount) === amount;
+      const samePartner = i.partner_name.trim().toLocaleLowerCase() === counterparty;
+      const gap = Date.parse(transaction.booking_date) - Date.parse(i.date);
+      return {
+        recordId: i.id,
+        fit: exactAmount && samePartner ? 'exactAmount' : samePartner ? 'samePartner' : exactAmount ? 'sameAmountOtherPartner' : 'possible',
+        exactAmount,
+        samePartner,
+        dayGap: Number.isNaN(gap) ? null : Math.abs(gap) / DAY,
+        evidence: [
+          { kind: 'transaction', id: transaction.id },
+          { kind: 'invoice', id: i.id },
+        ],
+      };
+    });
+
+  const rank = (c: Candidate) => (c.exactAmount ? 2 : 0) + (c.samePartner ? 1 : 0);
+  return found
+    .sort((a, b) => rank(b) - rank(a) || (a.dayGap ?? Infinity) - (b.dayGap ?? Infinity) || (a.recordId < b.recordId ? -1 : 1))
+    .slice(0, limit);
+}

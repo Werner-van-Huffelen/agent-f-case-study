@@ -16,6 +16,14 @@ const answer = (id: string, partial: Partial<GuideTurn> & Pick<GuideTurn, 'lead'
   options: partial.options ?? [],
 });
 
+/** What "look it up online" says: the lookup is designed, but it needs a connected service and the customer's OK, so it doesn't run here. */
+export function lookupTurn(): GuideTurn {
+  return answer('answer:lookup', {
+    lead: text('guide.lookup.lead'),
+    lines: [text('guide.lookup.needs'), text('guide.lookup.notRun')],
+  });
+}
+
 /** The group a "why?" is about: the one named, else the one the guide is on, else the first open one. */
 function groupForWhy(input: GuideInput, groupId?: string): DecisionGroup | undefined {
   if (groupId !== undefined) return input.groups.find((g) => g.id === groupId);

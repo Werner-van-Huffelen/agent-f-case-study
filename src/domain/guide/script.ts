@@ -4,6 +4,10 @@
 // are actions. Free text never decides anything; see answers.ts for "why?" and "what changed?".
 import type { Books, CentsAmount } from '../books';
 import { decisionEffect } from '../effect';
+import { optionInput } from './input';
+import { suggestAnswer } from './suggest';
+import type { EvidenceRef } from './suggest';
+import { recordKindFor } from './candidates';
 import type { OptionEffect, TotalChange } from '../effect';
 import type { DecisionGroup } from '../grouping';
 import type {
@@ -97,8 +101,18 @@ export function guideOptions(input: GuideInput, group: DecisionGroup): { id: str
   const first = input.books.decisionById.get(open[0]);
   if (!first) return [];
   return first.options
+    .filter((option) => optionInput(first.type, option.id) === null)
     .filter((option) => open.every((id) => decisionEffect(input.books, id, option.id).status !== 'needsChoice'))
     .map((option) => ({ id: option.id, label: option.label }));
+}
+
+/** The options of a group that need a value or a message: the guide opens the composer for them. */
+export function composeOptions(input: GuideInput, group: DecisionGroup): { id: string; label: string }[] {
+  if (!input.canDecide) return [];
+  const open = openIdsOf(group, input);
+  const first = open.length > 0 ? input.books.decisionById.get(open[0]) : undefined;
+  if (!first || open.length > 1) return [];
+  return first.options.filter((option) => optionInput(first.type, option.id) !== null).map((option) => ({ id: option.id, label: option.label }));
 }
 
 // ---- effects ------------------------------------------------------------------------------------
@@ -120,8 +134,8 @@ function totalTarget(change: TotalChange): GuideLineageTarget | null {
 }
 
 /** What an answer does, in words: one line per distinct effect, with how many questions it is true for. */
-export function effectLines(books: Books, decisionIds: string[], option: string): { lines: GuideLine[]; effects: OptionEffect[] } {
-  const effects = decisionIds.filter((id) => books.decisionById.has(id)).map((id) => decisionEffect(books, id, option));
+export function effectLines(books: Books, decisionIds: string[], option: string, recordId?: string): { lines: GuideLine[]; effects: OptionEffect[] } {
+  const effects = decisionIds.filter((id) => books.decisionById.has(id)).map((id) => decisionEffect(books, id, option, recordId !== undefined ? { recordId } : {}));
   const distinct = new Map<string, { effect: OptionEffect; count: number }>();
   for (const effect of effects) {
     const key = `${effect.summaryKey}\u0000${JSON.stringify(effect.params)}`;
@@ -215,24 +229,54 @@ function happenedTurn(input: GuideInput): GuideTurn {
 function groupTurn(input: GuideInput, group: DecisionGroup): GuideTurn {
   const open = openIdsOf(group, input);
   const choices = guideOptions(input, group);
+  const compose = composeOptions(input, group);
   const decidable = choices.length > 0;
-  const suggestedKnown = group.suggestedOption !== null && choices.some((choice) => choice.id === group.suggestedOption);
 
+  const suggestion = input.canDecide ? suggestAnswer(input.books, group, open) : null;
   const tags: GuideText[] = [text(`urgency.label.${group.label}`)];
   if (open.length > 1) tags.push(text('guide.tag.questions', { count: open.length }));
   if (open.length > 1 && group.canApplyToAll) tags.push(text('guide.tag.oneAnswer'));
 
   // The screen has the why and the figures; the guide says what to do with the question.
-  const lines: GuideLine[] = [text(decidable ? (suggestedKnown ? 'guide.group.suggested' : 'guide.group.noSuggestion') : 'guide.group.oneByOne')];
+  // The suggestion from the data comes first, with where it comes from; without one, the guide says so in one line.
+  const lines: GuideLine[] = suggestion
+    ? [text(suggestion.key, suggestion.params), text(suggestion.source.key, suggestion.source.params)]
+    : decidable || compose.length > 0
+      ? [text('guide.suggest.none')]
+      : [text('guide.group.oneByOne')];
 
-  const options: GuideOption[] = choices.map((choice) => ({
-    id: `choose:${choice.id}`,
-    label: { raw: choice.label },
-    action: { type: 'choose', groupId: group.id, option: choice.id },
-    emphasis: choice.id === group.suggestedOption ? 'primary' : 'secondary',
-    ...(choice.id === group.suggestedOption ? { suggested: true } : {}),
-  }));
-  if (!decidable && canOpen(input, 'decisions')) options.push(go('review', 'guide.option.openInReview', 'decisions', 'primary', group.id));
+  const options: GuideOption[] = [];
+  if (suggestion) {
+    // An answer with nothing typed or picked is the engine's own option, so it keeps its own label.
+    const plain = suggestion.value === undefined ? choices.find((choice) => choice.id === suggestion.option) : undefined;
+    options.push({
+      id: plain ? `choose:${plain.id}` : 'use',
+      label: plain ? { raw: plain.label } : text('guide.option.useSuggestion'),
+      action: { type: 'choose', groupId: group.id, option: suggestion.option, ...(suggestion.value !== undefined ? { value: suggestion.value } : {}) },
+      emphasis: 'primary',
+      suggested: true,
+    });
+    const target = lineageTargetOf(suggestion.evidence);
+    if (target) options.push({ id: 'source', label: text('guide.option.openSource'), action: { type: 'lineage', target }, emphasis: 'link' });
+  }
+  for (const choice of choices) {
+    // The suggested answer is already offered above; the same option isn't offered twice.
+    if (suggestion && suggestion.value === undefined && choice.id === suggestion.option) continue;
+    options.push({
+      id: `choose:${choice.id}`,
+      label: { raw: choice.label },
+      action: { type: 'choose', groupId: group.id, option: choice.id },
+      emphasis: suggestion ? 'secondary' : choice.id === group.suggestedOption ? 'primary' : 'secondary',
+      ...(!suggestion && choice.id === group.suggestedOption ? { suggested: true } : {}),
+    });
+  }
+  for (const choice of compose) {
+    options.push({ id: `compose:${choice.id}`, label: { raw: choice.label }, action: { type: 'compose', groupId: group.id, option: choice.id }, emphasis: 'secondary' });
+  }
+  if (group.decisionType === 'malformed_vat_id' && input.canDecide) {
+    options.push({ id: 'lookup', label: text('guide.option.lookup'), action: { type: 'lookup', groupId: group.id }, emphasis: 'link' });
+  }
+  if (!decidable && compose.length === 0 && canOpen(input, 'decisions')) options.push(go('review', 'guide.option.openInReview', 'decisions', 'primary', group.id));
   options.push({ id: 'why', label: text('guide.option.why'), action: { type: 'why', groupId: group.id }, emphasis: 'link' });
   if (decidable && canOpen(input, 'decisions')) options.push(go('review', 'guide.option.openInReview', 'decisions', 'link', group.id));
   options.push({ id: 'skip', label: text('guide.option.later'), action: { type: 'skip', groupId: group.id }, emphasis: 'link' });
@@ -247,16 +291,29 @@ function groupTurn(input: GuideInput, group: DecisionGroup): GuideTurn {
   });
 }
 
+/** The first piece of evidence the lineage panel can open: an invoice, a payment or an account. */
+function lineageTargetOf(evidence: EvidenceRef[]): GuideLineageTarget | null {
+  const found = evidence.find((e) => e.kind !== 'partner');
+  return found ? { kind: found.kind as 'invoice' | 'transaction' | 'account', id: found.id } : null;
+}
+
 /** The effect of the answer that was picked, before it is confirmed. Null when nothing valid is waiting. */
 function confirmTurn(input: GuideInput): GuideTurn | null {
   if (!input.pending) return null;
   const group = input.groups.find((g) => g.id === input.pending!.groupId);
   const option = input.pending.option;
   if (!group) return null;
-  const choice = guideOptions(input, group).find((c) => c.id === option);
-  if (!choice) return null;
   const open = openIdsOf(group, input);
-  const { lines, effects } = effectLines(input.books, open, option);
+  const value = input.pending.value;
+  // An answer with a value (a VAT id, a record) comes from a suggestion; the others from the plain options.
+  const first = open.length > 0 ? input.books.decisionById.get(open[0]) : undefined;
+  const choice =
+    value !== undefined
+      ? first?.options.find((o) => o.id === option)
+      : guideOptions(input, group).find((c) => c.id === option);
+  if (!choice) return null;
+  const { lines, effects } = effectLines(input.books, open, option, value !== undefined && recordKindFor(first?.type ?? '', option) !== null ? value : undefined);
+  if (value !== undefined && recordKindFor(first?.type ?? '', option) === null) lines.unshift(text('guide.confirm.value', { value }));
   return turn({
     kind: 'confirm',
     id: `confirm:${group.id}:${option}`,
@@ -268,7 +325,7 @@ function confirmTurn(input: GuideInput): GuideTurn | null {
       {
         id: 'confirm',
         label: text('guide.option.confirm'),
-        action: { type: 'decide', groupId: group.id, decisionIds: open, option },
+        action: { type: 'decide', groupId: group.id, decisionIds: open, option, ...(value !== undefined ? { value } : {}) },
         emphasis: 'primary',
       },
       { id: 'cancel', label: text('guide.option.chooseAnother'), action: { type: 'cancel' }, emphasis: 'secondary' },

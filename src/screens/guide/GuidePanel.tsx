@@ -9,10 +9,12 @@ import {
   classifyQuestion,
   fallbackTurn,
   focusGroup,
+  lookupTurn,
   nextTurn,
 } from '../../domain/guide';
 import type { GuideAction, GuideInput, GuideLineageTarget, GuideOption, GuideTurn, GuideView } from '../../domain/guide';
 import { canOpenView, stepsFor, useApp, useAppData, useNavigator, usePermissions, useProfile, useT } from '../../app';
+import { requestCompose } from './compose';
 import { clearSession, said, updateSession, useGuideSession, you } from './session';
 import type { GuideSession } from './session';
 import { sayLabel } from './say';
@@ -108,7 +110,15 @@ export function GuidePanel({ onClose }: { onClose: () => void }) {
       case 'choose':
         focusAfter.current = 'live';
         remember(said(turn), you(label));
-        updateSession(sessionKey, () => ({ pending: { groupId: action.groupId, option: action.option } }));
+        updateSession(sessionKey, () => ({ pending: { groupId: action.groupId, option: action.option, ...(action.value !== undefined ? { value: action.value } : {}) } }));
+        return;
+      case 'compose':
+        navigator.go('decisions', { groupId: action.groupId });
+        requestCompose({ groupId: action.groupId, option: action.option });
+        return;
+      case 'lookup':
+        focusAfter.current = 'last';
+        remember(you(label), said(lookupTurn()));
         return;
       case 'cancel':
         focusAfter.current = 'live';
@@ -117,7 +127,7 @@ export function GuidePanel({ onClose }: { onClose: () => void }) {
         return;
       case 'decide':
         focusAfter.current = 'live';
-        actions.decide(action.decisionIds, action.option, action.groupId);
+        actions.decide(action.decisionIds, action.option, action.groupId, action.value);
         remember(said(turn), you(`${label}: ${decisionLabel(action.groupId, action.option)}`), said(acknowledge(action.decisionIds)));
         updateSession(sessionKey, () => ({ pending: null }));
         return;

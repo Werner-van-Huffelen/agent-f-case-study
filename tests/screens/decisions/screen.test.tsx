@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { decisionEffect, groupDecisions, buildBooks } from '../../../src/domain';
+import { candidateRecords, decisionEffect, groupDecisions, buildBooks } from '../../../src/domain';
 import type { Books, DecisionGroup } from '../../../src/domain';
 import { formatMoney, toCents } from '../../../src/data/money';
 import { loadProfile, resolvePriorityRules } from '../../../src/profile';
@@ -228,14 +228,22 @@ describe('a group in detail', () => {
     expect(effect.getByText(copy('decisions.effect.unknown'))).toBeTruthy();
   });
 
-  it('says so when an option needs a record picked first', async () => {
+  it('cannot confirm an option that needs a record before one is picked, and stores the record with the answer', async () => {
     const group = byKind('unmatchedReceipt');
-    renderDecisions({ hash: groupHash(group.id) });
+    const first = group.questions[0].decisionId;
+    const best = candidateRecords(books, first, 'assign_invoice')[0];
+    expect(best).toBeTruthy();
+    const { storage } = renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('heading', { level: 1 });
     fireEvent.click(await radio(/assign/i));
-    fireEvent.click(await button(copy('decisions.effect.title')));
-    const effect = within(await screen.findByRole('region', { name: copy('decisions.effect.title') }));
-    expect(effect.getByText(copy('decisions.effect.needsChoice.invoice'))).toBeTruthy();
+    const confirm = (await button(copy('decisions.confirm'))) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(confirm);
+    expect(saved(storage).decisions).toEqual({});
+    fireEvent.click(await button(new RegExp(`${copy('decisions.pick.choose')}\\s+${best.recordId}`)));
+    expect(((await button(copy('decisions.confirm'))) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(await button(copy('decisions.confirm')));
+    await waitFor(() => expect(saved(storage).decisions[first]).toMatchObject({ option: 'assign_invoice', value: best.recordId }));
   });
 });
 
@@ -275,9 +283,9 @@ describe('answering', () => {
   it('undoes a whole batch until sign-off', async () => {
     const group = byKind('overpayment');
     const { storage } = renderDecisions({ hash: groupHash(group.id), state: { decisions: answered(group.decisionIds, 'keep_as_credit') } });
-    expect(await screen.findByText(copy('decisions.answered.title', { count: group.count }))).toBeTruthy();
+    expect(await screen.findByText(copy('decisions.answered.progress', { done: group.count, total: group.count }))).toBeTruthy();
     expect(screen.queryByRole('radio')).toBeNull(); // it is answered: nothing to choose
-    fireEvent.click(await button(copy('decisions.undo')));
+    fireEvent.click(await button(/^Undo/));
     await waitFor(() => expect(saved(storage).decisions).toEqual({}));
     expect(await radio(/keep/i)).toBeTruthy(); // open again, with its options
   });
@@ -326,15 +334,16 @@ describe('answering', () => {
   it('lets a finished group be reopened for a change, and shows the effect of what was answered', async () => {
     const group = byKind('possibleDuplicatePartner');
     renderDecisions({ hash: groupHash(group.id), state: { decisions: answered(group.decisionIds, 'keep_both') } });
-    expect(await screen.findByText(copy('decisions.answered.title', { count: 1 }))).toBeTruthy();
+    expect(await screen.findByText(copy('decisions.answered.progress', { done: 1, total: 1 }))).toBeTruthy();
+    fireEvent.click(document.querySelector('.ds-decisions__done-toggle')!);
     expect(document.body.textContent).toContain(copy('effect.possibleDuplicatePartner.keepBoth'));
   });
 
   it('takes nothing back after sign-off', async () => {
     const group = byKind('overpayment');
     renderDecisions({ hash: groupHash(group.id), state: { decisions: answered(group.decisionIds, 'keep_as_credit'), signedOff: { by: 'finance_lead', at: '2026-11-26T12:00:00.000Z' } } });
-    expect(await screen.findByText(copy('decisions.answered.title', { count: group.count }))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy('decisions.undo') })).toBeNull();
+    expect(await screen.findByText(copy('decisions.answered.progress', { done: group.count, total: group.count }))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Undo/  })).toBeNull();
     expect(document.body.textContent).toContain(copy('decisions.signedOff'));
   });
 
@@ -358,7 +367,7 @@ describe('the decision record', () => {
     expect(document.body.textContent).toContain(copy('decisions.record.lead'));
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByRole('button', { name: copy('decisions.confirm') })).toBeNull();
-    expect(screen.queryByRole('button', { name: copy('decisions.undo') })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Undo/  })).toBeNull();
     expect(document.body.textContent).toContain(copy('decisions.record.section.open', { role: financeLead }));
   });
 
@@ -367,6 +376,9 @@ describe('the decision record', () => {
     record({ hash: groupHash(group.id), state: { decisions: answered(group.decisionIds, 'use_net_plus_vat') } });
     expect(await screen.findByRole('heading', { level: 1, name: titleOf(group) })).toBeTruthy();
     const option = books.decisionById.get(group.decisionIds[0])!.options.find((o) => o.id === 'use_net_plus_vat')!;
+    // One line per answer; who, when and the effect are in its expanded row.
+    expect(document.body.textContent).toContain(copy('decisions.answered.progress', { done: group.count, total: group.count }));
+    fireEvent.click(document.querySelector('.ds-decisions__done-toggle')!);
     const text = document.body.textContent!;
     expect(text).toContain(option.label);
     expect(text).toContain(copy('role.finance_lead.name'));
@@ -393,8 +405,86 @@ describe('the decision record', () => {
     cleanup();
     renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('heading', { level: 1, name: titleOf(group) });
+    fireEvent.click(screen.getByRole('button', { name: copy('decisions.evidence.title') }));
+    // Masked until asked for (F12), even for the finance lead.
+    expect(document.body.textContent).not.toContain(partner.iban);
+    expect(document.body.textContent).not.toContain(partner.email);
+    for (const toggle of screen.getAllByRole('button', { name: new RegExp(`^${copy('decisions.mask.show')} `) })) fireEvent.click(toggle);
     expect(document.body.textContent).toContain(partner.iban);
     expect(document.body.textContent).toContain(partner.email);
+  });
+
+  it('keeps a payment\'s details from a read-only role, and masks the IBAN for the finance lead', async () => {
+    const group = byKind('unmatchedReceipt');
+    const decision = books.decisionById.get(group.decisionIds[0])!;
+    const transaction = books.transactionById.get(decision.references.find((r) => r.transaction)!.transaction!)!;
+    // A read-only role never gets to the payment's details on this screen at all.
+    record({ hash: groupHash(group.id) });
+    await screen.findByRole('heading', { level: 1, name: titleOf(group) });
+    expect(screen.queryByRole('button', { name: copy('decisions.evidence.title') })).toBeNull();
+    expect(document.body.textContent).not.toContain(transaction.reference);
+    cleanup();
+    renderDecisions({ hash: groupHash(group.id) });
+    await screen.findByRole('heading', { level: 1, name: titleOf(group) });
+    fireEvent.click(screen.getByRole('button', { name: copy('decisions.evidence.title') }));
+    expect(document.body.textContent).toContain(transaction.reference);
+    expect(document.body.textContent).not.toContain(transaction.counterparty_iban);
+  });
+});
+
+describe('answered questions you can read (Q14)', () => {
+  it('shows a progress line and one row per answer that names its payment and its result, with a small Undo', async () => {
+    const group = byKind('unmatchedReceipt');
+    const done = group.decisionIds.slice(0, 3);
+    const best = done.map((id) => candidateRecords(books, id, 'assign_invoice')[0]?.recordId);
+    const decisions = Object.fromEntries(done.map((id, i) => [id, { option: 'assign_invoice', by: 'finance_lead', at: `2026-11-25T09:3${i}:00.000Z`, ...(best[i] ? { value: best[i] } : {}) }]));
+    renderDecisions({ hash: groupHash(group.id), state: { decisions } });
+    expect(await screen.findByText(copy('decisions.answered.progress', { done: 3, total: group.count }))).toBeTruthy();
+    const rows = Array.from(document.querySelectorAll('.ds-decisions__done-row'));
+    expect(rows).toHaveLength(3);
+    done.forEach((id, i) => {
+      const transaction = books.transactionById.get(books.decisionById.get(id)!.references.find((r) => r.transaction)!.transaction!)!;
+      expect(rows[i].textContent).toContain(transaction.booking_date);
+      if (best[i]) expect(rows[i].textContent).toContain(best[i]);
+      expect(within(rows[i] as HTMLElement).getByRole('button', { name: /^Undo/ })).toBeTruthy();
+    });
+    // No card per answer any more.
+    expect(document.querySelector('.ds-decisions__answered')).toBeNull();
+  });
+
+  it('lists the open payments of a one-by-one group, with the current one marked, and its own payment first', async () => {
+    const group = byKind('unmatchedReceipt');
+    const decisions = answered(group.decisionIds.slice(0, 2), 'leave_open');
+    renderDecisions({ hash: groupHash(group.id), state: { decisions } });
+    await screen.findByRole('heading', { level: 1, name: titleOf(group) });
+    expect(document.body.textContent).toContain(copy('decisions.open.payments', { count: group.count - 2 }));
+    expect(document.body.textContent).not.toContain(copy('decisions.applies.payments', { count: group.count }));
+    expect(document.body.textContent).toContain(copy('decisions.table.now'));
+    const now = document.querySelector('.ds-decisions__now')!;
+    const current = books.decisionById.get(group.questions.map((q) => q.decisionId).filter((id) => !(id in decisions))[0])!;
+    const transaction = books.transactionById.get(current.references.find((r) => r.transaction)!.transaction!)!;
+    expect(now.textContent).toContain(transaction.booking_date);
+  });
+
+  it('keeps a batch answer as one row', async () => {
+    const group = byKind('overpayment');
+    renderDecisions({ hash: groupHash(group.id), state: { decisions: answered(group.decisionIds, 'keep_as_credit') } });
+    await screen.findByText(copy('decisions.answered.progress', { done: group.count, total: group.count }));
+    expect(document.querySelectorAll('.ds-decisions__done-row')).toHaveLength(1);
+    expect(document.querySelector('.ds-decisions__done-row')!.textContent).toContain(copy('decisions.answered.batch.payments', { count: group.count, option: books.decisionById.get(group.decisionIds[0])!.options.find((o) => o.id === 'keep_as_credit')!.label }));
+  });
+});
+
+describe('review fixes', () => {
+  it('shows the real currency of the amounts the engine labelled in the wrong one, with the reason', async () => {
+    const group = groups.find((g) => g.decisionIds.includes('D0109'))!;
+    renderDecisions({ hash: groupHash(group.id) });
+    await screen.findByRole('heading', { level: 1, name: titleOf(group) });
+    fireEvent.click(screen.getByRole('button', { name: copy('decisions.applies.show.invoices', { count: group.count }) }));
+    // The table pages by ten: go to the page that holds D0109.
+    const pages = Math.floor(group.questions.findIndex((q) => q.decisionId === 'D0109') / 10);
+    for (let i = 0; i < pages; i++) fireEvent.click(screen.getAllByRole('button', { name: copy('decisions.table.next') })[0]);
+    expect(document.body.textContent).toContain(copy('decisions.amount.mislabelled', { labelled: 'EUR', actual: 'USD' }));
   });
 });
 

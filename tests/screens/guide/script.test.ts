@@ -103,7 +103,7 @@ describe('the script walks the onboarding on the real data', () => {
       visited.push(turn.groupId!);
       const choose = turn.options.find((o) => o.action.type === 'choose');
       if (choose) {
-        const preview = nextTurn(await inputWith({ step, completed, decisions, skipped, pending: { groupId: turn.groupId!, option: (choose.action as { option: string }).option } }));
+        const preview = nextTurn(await inputWith({ step, completed, decisions, skipped, pending: { groupId: turn.groupId!, option: (choose.action as { option: string }).option, value: (choose.action as { value?: string }).value } }));
         expect(preview.kind).toBe('confirm');
         const decide = preview.options.find((o) => o.action.type === 'decide')!.action as Extract<GuideAction, { type: 'decide' }>;
         decideAll(decisions, decide.decisionIds, decide.option);
@@ -151,7 +151,8 @@ describe('the script walks the onboarding on the real data', () => {
     expect(typeof params.partner).toBe('string');
     expect(turn.lead).toEqual({ key: 'guide.group.lead', params: { title: { key: groups[0].titleKey, params } } });
     // The why is on the screen; the guide says what to do with the question, and shows no figure.
-    expect(turn.lines).toEqual([{ key: 'guide.group.noSuggestion' }]);
+    // The first question is a missing country, and the partner's VAT id names it: the guide suggests it, with its source.
+    expect(turn.lines.map((line) => ('key' in line ? line.key : ''))).toEqual(['guide.suggest.vatPrefix', 'guide.source.vatId']);
     expect(turn.amounts).toEqual([]);
   });
 

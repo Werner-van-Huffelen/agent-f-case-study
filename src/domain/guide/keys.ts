@@ -1,7 +1,10 @@
 // Every string key the guide's script can emit under `guide.`, so a customer profile can be tested
 // against them (a key the script emits that a profile lacks would show as a missing string). The keys
 // it takes from other areas (group, urgency, effect, finding) are in `emittedStringKeys`.
+import { SUGGESTION_STRING_KEYS } from './suggest';
+
 export const GUIDE_STRING_KEYS: readonly string[] = [
+  ...SUGGESTION_STRING_KEYS,
   'guide.amount.after',
   'guide.amount.atRisk',
   'guide.amount.before',
@@ -58,4 +61,12 @@ export const GUIDE_STRING_KEYS: readonly string[] = [
   'guide.total.openPayables',
   'guide.total.openReceivables',
   'guide.why.nothing',
+  'guide.group.compose',
+  'guide.confirm.value',
+  'vatid.problem.digits',
+  'vatid.problem.empty',
+  'vatid.problem.format',
+  'vatid.problem.noFormat',
+  'vatid.problem.notAnId',
+  'vatid.problem.prefix',
 ];

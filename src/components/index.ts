@@ -106,3 +106,6 @@ export type { StepListProps, StepListGroup, StepListItem } from './StepList';
 
 export { AskBox } from './AskBox';
 export type { AskBoxProps, AskBoxSuggestion } from './AskBox';
+
+export { MaskedValue } from './MaskedValue';
+export type { MaskedValueProps } from './MaskedValue';

@@ -1,7 +1,7 @@
 import { Alert, Badge, EmptyState } from '../../components';
 import { transactionLineage } from '../../domain';
 import type { TransactionLineage } from '../../domain';
-import { Money, Row, Rows, Section, describeLoad, formatDate } from './shared';
+import { Masked, Money, Row, Rows, Section, describeLoad, formatDate } from './shared';
 import type { LineageView, ViewContext } from './shared';
 
 /** Where a bank transaction came from: its statement row and load, and what the engine matched it to. */
@@ -34,7 +34,7 @@ function Where({ ctx, lineage }: { ctx: ViewContext; lineage: TransactionLineage
           <Row label={t('lineage.transaction.date')}>{formatDate(lineage.bookingDate, locale) ?? t('lineage.unknown')}</Row>
           <Row label={t('lineage.transaction.value-date')}>{formatDate(lineage.valueDate, locale) ?? t('lineage.unknown')}</Row>
           {see.bank && <Row label={t('lineage.transaction.counterparty')}>{lineage.counterpartyName || t('lineage.unknown')}</Row>}
-          {see.bank && <Row label={t('lineage.invoice.iban')}>{lineage.counterpartyIban || t('lineage.unknown')}</Row>}
+          {see.bank && <Row label={t('lineage.invoice.iban')}>{lineage.counterpartyIban ? <Masked t={t} kind="iban" value={lineage.counterpartyIban} name={t('lineage.invoice.iban')} /> : t('lineage.unknown')}</Row>}
           {see.bank && <Row label={t('lineage.transaction.reference')}>{lineage.reference || t('lineage.unknown')}</Row>}
           <Row label={t('lineage.transaction.amount')}>
             <Money value={lineage.amount} />

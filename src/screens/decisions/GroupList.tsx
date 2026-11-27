@@ -71,7 +71,7 @@ export function GroupList() {
 
         {canDecide ? (
           <>
-            <FocusCard focus={focusOf(groups, decisions, rules)} onStart={open} onContinue={carryOn} />
+            {!state.signedOff && <FocusCard focus={focusOf(groups, decisions, rules)} onStart={open} onContinue={carryOn} />}
             {URGENCY_SECTIONS.map((section) => {
               const list = groupsOf(groups, decisions, section);
               return list.length === 0 ? null : (
@@ -83,7 +83,11 @@ export function GroupList() {
                   decisions={decisions}
                   onOpen={open}
                   badge={(group) =>
-                    group.canApplyToAll && group.count > 1 ? (
+                    progressOf(group, decisions).open.every((id) => id in state.waiting) ? (
+                      <Badge size="sm" color="blue">
+                        {t('decisions.waiting.badge')}
+                      </Badge>
+                    ) : group.canApplyToAll && group.count > 1 ? (
                       <Badge size="sm" color="blue-light">
                         {t('decisions.quick')}
                       </Badge>

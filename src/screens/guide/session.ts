@@ -11,7 +11,7 @@ export type LogEntry = { id: number; kind: 'you'; text: string } | { id: number;
 export interface GuideSession {
   log: readonly LogEntry[];
   skipped: readonly string[];
-  pending: { groupId: string; option: string } | null;
+  pending: { groupId: string; option: string; value?: string } | null;
 }
 
 const EMPTY: GuideSession = { log: [], skipped: [], pending: null };

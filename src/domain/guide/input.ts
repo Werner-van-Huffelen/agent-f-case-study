@@ -55,6 +55,8 @@ const VAT_FORMATS: Record<string, VatFormat> = {
   SK: { pattern: /^\d{10}$/, digits: 10 },
 };
 
+const KNOWN_PREFIXES = new Set(Object.entries(VAT_FORMATS).map(([code, format]) => format.prefix ?? code));
+
 const prefixOf = (country: string): string => VAT_FORMATS[country]?.prefix ?? country;
 
 /** What was typed without spaces, dots and dashes, in capitals. */
@@ -86,11 +88,10 @@ export function checkVatId(value: string, country: string | null): VatIdCheck {
   if (country === null || !(country in VAT_FORMATS)) return { valid: false, problem: { key: 'vatid.problem.noFormat', params: { country: country ?? '' } } };
   const format = VAT_FORMATS[country];
   const prefix = prefixOf(country);
-  const startsWithLetters = /^[A-Z]{2}/.test(id);
-  // Some formats start with letters themselves (Spain, Ireland), so a foreign prefix only counts as one for ids that don't fit.
-  if (startsWithLetters && !id.startsWith(prefix) && !format.pattern.test(id)) {
-    if (/^[A-Z]{2}\d/.test(id)) return { valid: false, problem: { key: 'vatid.problem.prefix', params: { prefix: id.slice(0, 2), country } } };
-  }
+  // An id that starts with another country's prefix is that country's, whatever the rest looks like.
+  const head = id.slice(0, 2);
+  const foreign = /^[A-Z]{2}$/.test(head) && head !== prefix && KNOWN_PREFIXES.has(head) && /\d/.test(id.slice(2, 3));
+  if (foreign) return { valid: false, problem: { key: 'vatid.problem.prefix', params: { prefix: head, country } } };
   const rest = id.startsWith(prefix) ? id.slice(prefix.length) : id;
   if (format.pattern.test(rest)) return { valid: true, value: `${prefix}${rest}` };
   return { valid: false, problem: describeProblem(id, rest, country, format) };

@@ -68,7 +68,7 @@ export function Shell() {
   }, [toggleSidebarNow]);
 
   const roleView = permissions.view;
-  const viewTitle = t(VIEW_TITLE_KEYS[view]);
+  const viewTitle = t(view === 'decisions' ? (permissions.canDecide ? 'shell.nav.review' : 'shell.nav.record') : VIEW_TITLE_KEYS[view]);
 
   // Being on a screen means having reached its step.
   const { reachStep } = actions;

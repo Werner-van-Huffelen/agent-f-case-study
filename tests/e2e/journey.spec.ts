@@ -75,10 +75,10 @@ test('finance lead: takes an answer back with undo', async ({ page }) => {
   await page.getByRole('button', { name: /^Done \(1\)$/ }).click();
   await page.getByRole('button', { name: new RegExp(`^${escape(group)}`) }).click();
   await expect(page.getByRole('heading', { level: 1, name: group })).toBeVisible();
-  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await page.getByRole('button', { name: /^Undo /}).click();
 
   // The question is open again: nothing is answered, and the options are back.
-  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Undo /})).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Your answer' }).getByRole('radio', { name: /Germany/ })).not.toBeChecked();
   await expect(page.getByRole('button', { name: 'Confirm answer' })).toBeDisabled();
 });
