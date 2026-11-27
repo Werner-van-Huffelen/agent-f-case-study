@@ -178,7 +178,7 @@ function measure(env: ReplyEnv, filter: ViewFilter): Measured {
       totals: Object.entries(result.totals).map(([currency, cents]) => ({ labelKey: 'views.reply.total', currency, cents: safeCents(cents), lineage: null, provisional: false })),
     };
   }
-  const context = { groupOfPartner: new Map<string, string>(), seeBankDetails: permissions.canSeeBankDetails };
+  const context = { groupOfPartner: new Map<string, string>(), seeBankDetails: permissions.canSeeBankDetails, locale: env.locale };
   let count = 0;
   let otherCurrency = 0;
   const totals: ViewTotal[] = [];

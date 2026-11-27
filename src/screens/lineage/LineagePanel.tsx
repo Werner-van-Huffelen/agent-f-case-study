@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Breadcrumb, EmptyState, SlideoutPanel } from '../../components';
 import { useAppData, useNavigator } from '../../app';
 import type { LineageTarget } from '../../app';
-import { useProfile, useT } from '../../profile';
+import { useProfile, useT, wordsLocale } from '../../profile';
 import { hasString } from '../../app/titles';
 import { accountView } from './account';
 import { balanceView } from './balance';
@@ -33,6 +33,7 @@ export function LineagePanel({ target, onClose }: { target: LineageTarget; onClo
     t,
     books,
     locale: profile.locale,
+    wordsLocale: wordsLocale(profile),
     chart: profile.chartOfAccounts,
     has: (key) => hasString(profile, key),
     see,

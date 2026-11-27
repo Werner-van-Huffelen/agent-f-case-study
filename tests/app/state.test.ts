@@ -10,7 +10,7 @@ const AT = '2026-11-26T10:00:00.000Z';
 
 describe('the app state', () => {
   it('starts with no role, no progress and nothing decided', () => {
-    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, sidebarGuideChoice: null, signedOff: null, invited: {}, quickCheck: {}, savedViews: {} });
+    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, signedOff: null, invited: {}, quickCheck: {}, savedViews: {} });
   });
 
   it('stores the role', () => {
@@ -153,7 +153,7 @@ describe('saving and resuming', () => {
       waiting: {},
       guideOpen: false,
       sidebarCollapsed: false,
-      sidebarGuideChoice: null,
+     
       signedOff: null,
       invited: {},
       quickCheck: {},
@@ -220,29 +220,19 @@ describe('who sees what', () => {
 });
 
 describe('the sidebar choice', () => {
-  it('toggles the customer\'s own choice, and a choice made during the automatic collapse apart from it', () => {
-    const own = run([{ type: 'toggleSidebar', autoCollapsed: false }]);
-    expect(own).toMatchObject({ sidebarCollapsed: true, sidebarGuideChoice: null });
-    // The guide is open in a narrow window: collapsed by itself, so the first toggle expands it.
-    const during = run([{ type: 'toggleSidebar', autoCollapsed: true }]);
-    expect(during).toMatchObject({ sidebarCollapsed: false, sidebarGuideChoice: false });
-    expect(run([{ type: 'toggleSidebar', autoCollapsed: true }, { type: 'toggleSidebar', autoCollapsed: true }]).sidebarGuideChoice).toBe(true);
-  });
-
-  it('forgets the choice made during the automatic collapse when the guide closes', () => {
-    const state = run([{ type: 'setGuideOpen', open: true }, { type: 'toggleSidebar', autoCollapsed: true }, { type: 'setGuideOpen', open: false }]);
-    expect(state.sidebarGuideChoice).toBeNull();
+  it('toggles the customer\'s own choice', () => {
+    expect(run([{ type: 'toggleSidebar' }]).sidebarCollapsed).toBe(true);
+    expect(run([{ type: 'toggleSidebar' }, { type: 'toggleSidebar' }]).sidebarCollapsed).toBe(false);
   });
 
   it('is saved and loaded, and rubbish falls back to the default', () => {
     const storage = fakeStorage();
-    saveState(storage, 'acme', { ...initialState(), sidebarCollapsed: true, sidebarGuideChoice: false });
-    expect(loadState(storage, 'acme')).toMatchObject({ sidebarCollapsed: true, sidebarGuideChoice: false });
-    const bad = fakeStorage({ [storageKey('acme')]: JSON.stringify({ version: 1, sidebarCollapsed: 'yes', sidebarGuideChoice: 3 }) });
-    expect(loadState(bad, 'acme')).toMatchObject({ sidebarCollapsed: false, sidebarGuideChoice: null });
+    saveState(storage, 'acme', { ...initialState(), sidebarCollapsed: true });
+    expect(loadState(storage, 'acme')).toMatchObject({ sidebarCollapsed: true });
+    const bad = fakeStorage({ [storageKey('acme')]: JSON.stringify({ version: 1, sidebarCollapsed: 'yes' }) });
+    expect(loadState(bad, 'acme')).toMatchObject({ sidebarCollapsed: false });
   });
 });
-
 
 describe('saved views (F18)', () => {
   const filter = '{"target":"invoices","kinds":[],"partnerIds":[],"amount":{"min":{"$cents":"10000000"},"max":null,"minInclusive":false,"maxInclusive":true,"currency":"EUR"},"dates":null,"status":[],"accounts":[],"decidedBy":[],"text":null}';

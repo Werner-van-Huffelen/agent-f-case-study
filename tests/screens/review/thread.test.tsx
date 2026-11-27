@@ -58,6 +58,21 @@ describe('the opening: the briefing', () => {
     expect(screen.getByRole('button', { name: copy('decisions.focus.start', { category: copy('shell.tier.tax') }) })).toBeTruthy();
   });
 
+  it('keeps the count it opened with, worded as the start, while the header counts what is left', async () => {
+    const { storage } = renderDecisions();
+    const lead = copy('review.briefing.lead', { count: 168 });
+    await screen.findByText(lead);
+    // The briefing says where the person started, so it can't read as a mismatch with the live count once answers come in.
+    expect(lead).toMatch(/start/i);
+    await click(/^Start with/);
+    await screen.findByRole('article', { name: titleOf(groups[0]) });
+    fireEvent.click((await answers()).getAllByRole('button')[0]);
+    await waitFor(() => expect(Object.keys(saved(storage).decisions).length).toBeGreaterThan(0));
+    const left = 168 - Object.keys(saved(storage).decisions).length;
+    await screen.findByText(new RegExp(`^You have ${left} questions in `));
+    expect(screen.getByText(lead)).toBeTruthy();
+  });
+
   it('puts the thread in a live region, with a composer that answers a fixed set of questions', async () => {
     renderDecisions();
     const log = await screen.findByRole('log', { name: copy('review.thread.label') });

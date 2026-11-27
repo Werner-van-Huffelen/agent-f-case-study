@@ -7,7 +7,6 @@ import {
   answerChanged,
   answerWhy,
   classifyQuestion,
-  fallbackTurn,
   focusGroup,
   lookupTurn,
   nextTurn,
@@ -27,22 +26,20 @@ const GUIDE_VIEWS: readonly GuideView[] = ['arrival', 'home', 'decisions', 'book
 const words = (list: string): string[] => list.split(',').map((word) => word.trim()).filter(Boolean);
 
 /**
- * The guide (F9): a conversation beside the screens. The next message always comes from `nextTurn`,
+ * The guide (F9): the chat that floats over the screens (decision 118), where a sentence also sets the screen's filters. The next message always comes from `nextTurn`,
  * worked out from the app's state, so an answer given here shows on the screens and an answer given on
  * a screen moves the guide on. Decisions are made with buttons through the same store actions; free text
  * only asks "why?" or "what changed?".
  */
 export interface GuidePanelProps {
   onClose: () => void;
-  /** `overlay`: the chat that floats over the screens (decision 118), where a sentence also sets the screen's filters. */
-  variant?: 'panel' | 'overlay';
   /** The close button's words; "Close" by default. */
   closeLabel?: string;
   closeAriaLabel?: string;
   placeholder?: string;
 }
 
-export function GuidePanel({ onClose, variant = 'panel', closeLabel, closeAriaLabel, placeholder }: GuidePanelProps) {
+export function GuidePanel({ onClose, closeLabel, closeAriaLabel, placeholder }: GuidePanelProps) {
   const t = useT();
   const profile = useProfile();
   const { state, actions } = useApp();
@@ -96,7 +93,7 @@ export function GuidePanel({ onClose, variant = 'panel', closeLabel, closeAriaLa
     focusAfter.current = null;
     target?.focus({ preventScroll: true });
     // In the small chat the answer to what was just typed comes into view from its top, not the end of the thread.
-    if (variant === 'overlay' && answered && target) target.scrollIntoView?.({ block: 'start' });
+    if (answered && target) target.scrollIntoView?.({ block: 'start' });
     else endRef.current?.scrollIntoView?.({ block: 'end' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.log.length, turn.id]);
@@ -174,9 +171,9 @@ export function GuidePanel({ onClose, variant = 'panel', closeLabel, closeAriaLa
   };
 
   /** A question the guide can answer: what the person said, then the answer, from the data. */
-  const ask = (question: string, intent: 'why' | 'changed' | null, groupId?: string) => {
+  const ask = (question: string, intent: 'why' | 'changed', groupId?: string) => {
     focusAfter.current = 'last';
-    const answer: GuideTurn = intent === 'why' ? answerWhy(input, groupId) : intent === 'changed' ? answerChanged(input) : fallbackTurn(input);
+    const answer: GuideTurn = intent === 'why' ? answerWhy(input, groupId) : answerChanged(input);
     remember(you(question), said(answer));
   };
 
@@ -186,7 +183,7 @@ export function GuidePanel({ onClose, variant = 'panel', closeLabel, closeAriaLa
     ...(decidedCount > 0 ? [{ key: 'changed', intent: 'changed' as const, label: t('guide.chip.changed') }] : []),
   ];
   const send = (text: string) => {
-    if (variant === 'overlay' && text === t('views.chat.next')) {
+    if (text === t('views.chat.next')) {
       // Asked for: the guide's next step comes back at the end of the thread.
       focusAfter.current = 'live';
       remember(you(text));
@@ -197,7 +194,7 @@ export function GuidePanel({ onClose, variant = 'panel', closeLabel, closeAriaLa
     if (chip) return ask(text, chip.intent);
     // A sentence that asks for a view sets the screen's filters (F18). Only then does a question word count:
     // "why" and "changed" are the guide's own questions.
-    const reply = variant === 'overlay' ? views.answer(text) : null;
+    const reply = views.answer(text);
     if (reply) {
       focusAfter.current = 'last';
       remember(you(text), showed(reply));
@@ -205,7 +202,7 @@ export function GuidePanel({ onClose, variant = 'panel', closeLabel, closeAriaLa
       return;
     }
     const intent = classifyQuestion(text, { why: words(t('guide.keywords.why')), changed: words(t('guide.keywords.changed')) });
-    if (intent === null && variant === 'overlay') {
+    if (intent === null) {
       focusAfter.current = 'last';
       remember(you(text), showed(views.nothing(text)));
       updateSession(sessionKey, () => ({ hideNext: true }));
@@ -233,7 +230,7 @@ export function GuidePanel({ onClose, variant = 'panel', closeLabel, closeAriaLa
       : [];
 
   return (
-    <div className={['ds-guide', variant === 'overlay' ? 'ds-guide--overlay' : ''].filter(Boolean).join(' ')}>
+    <div className="ds-guide ds-guide--overlay">
       <header className="ds-guide__header">
         <h2 className="ds-guide__name">{t('guide.name')}</h2>
         <Button hierarchy="link-gray" size="sm" onClick={onClose} aria-label={closeAriaLabel}>
@@ -291,7 +288,7 @@ export function GuidePanel({ onClose, variant = 'panel', closeLabel, closeAriaLa
           placeholder={placeholder ?? t('guide.ask.placeholder')}
           sendLabel={t('guide.ask.send')}
           onSend={send}
-          suggestions={variant === 'overlay' ? [{ key: 'next', label: t('views.chat.next') }, ...chips] : chips}
+          suggestions={[{ key: 'next', label: t('views.chat.next') }, ...chips]}
           suggestionsLabel={t('guide.chips.label')}
           suggestionMode="send"
         />

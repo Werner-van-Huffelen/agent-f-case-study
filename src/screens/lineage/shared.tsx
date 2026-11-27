@@ -60,6 +60,8 @@ export interface ViewContext {
   t: (key: string, params?: Record<string, string | number>) => string;
   books: import('../../domain').Books;
   locale: string;
+  /** The customer's language for words (country names), apart from the number and date format `locale`. */
+  wordsLocale: string;
   chart: string;
   see: ReturnType<typeof useSeeing>;
   open: (target: LineageTarget) => void;

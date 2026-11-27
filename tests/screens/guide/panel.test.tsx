@@ -219,7 +219,7 @@ describe('asking', () => {
 
     fireEvent.change(box, { target: { value: 'Approve everything' } });
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(await screen.findByText(/I can answer two things/)).toBeTruthy();
+    expect(await screen.findByText(/I didn't understand “Approve everything”/)).toBeTruthy();
     expect(probe.state.decisions).toEqual({});
   });
 

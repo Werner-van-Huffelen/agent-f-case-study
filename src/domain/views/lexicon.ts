@@ -151,3 +151,5 @@ export const DECIDED_BY_VALUES: Record<string, 'rule' | 'model' | 'person' | 'fu
 export const ACCOUNT_WORDS = new Set(['account', 'accounts', 'konto', 'konten', 'sachkonto', 'sachkonten']);
 export const LEGAL_FORMS = new Set(['gmbh', 'ag', 'kg', 'ohg', 'ug', 'ek', 'gbr', 'mbh', 'se', 'co', 'inc', 'ltd', 'llc', 'bv', 'sarl', 'sa', 'oy', 'ab', 'srl', 'nv', 'plc', 'kgaa', 'ev', 'eg']);
 export const JOIN_WORDS = new Set(['und', 'and', 'et']);
+/** Words that separate the items of a list of partners (with commas). `JOIN_WORDS` can also sit inside one name ("Meyer und Söhne"); these two never do. */
+export const LIST_ONLY_WORDS = new Set(['or', 'oder']);

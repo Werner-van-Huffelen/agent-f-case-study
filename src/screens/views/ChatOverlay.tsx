@@ -94,7 +94,7 @@ export function ChatOverlay({ open, onOpenChange }: Props) {
 
   return (
     <aside ref={panel} className="ds-chat" aria-label={t('shell.panel.guide')} aria-keyshortcuts="Meta+/ Control+/" onKeyDown={onKeyDown}>
-      <GuidePanel variant="overlay" onClose={() => onOpenChange(false)} closeLabel={t('views.chat.hide')} closeAriaLabel={t('views.chat.hide.label')} placeholder={t('views.chat.placeholder')} />
+      <GuidePanel onClose={() => onOpenChange(false)} closeLabel={t('views.chat.hide')} closeAriaLabel={t('views.chat.hide.label')} placeholder={t('views.chat.placeholder')} />
     </aside>
   );
 }

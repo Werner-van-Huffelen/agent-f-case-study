@@ -41,7 +41,7 @@ export function Shell() {
   // never needs the room (it replaced the side panel that did, decision 118).
   const sidebarCollapsed = state.sidebarCollapsed;
   const { toggleSidebar } = actions;
-  const toggleSidebarNow = useCallback(() => toggleSidebar(false), [toggleSidebar]);
+  const toggleSidebarNow = useCallback(() => toggleSidebar(), [toggleSidebar]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key === '\\') {

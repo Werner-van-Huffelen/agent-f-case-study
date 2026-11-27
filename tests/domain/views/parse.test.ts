@@ -278,6 +278,71 @@ describe('a name that fits several partners is reported, not chosen', () => {
   });
 });
 
+describe('lists of partners', () => {
+  const core = (name: string) => nameWords(name).join(' ');
+  it.each([
+    ['and', 'invoices of'],
+    ['und', 'rechnungen von'],
+    ['or', 'invoices of'],
+    ['oder', 'rechnungen von'],
+  ])('splits two partners on "%s" without leaving the word in the first name', (word, lead) => {
+    const [x, y] = distinctPartners(b, null, 2);
+    for (const [first, second] of [[x.name, y.name], [core(x.name), core(y.name)]]) {
+      const parsed = parseWith(b, `${lead} ${first} ${word} ${second}`);
+      expect(parsed.unknown).toEqual([]);
+      expect(parsed.ambiguous).toEqual([]);
+      expect(parsed.filter).toMatchObject({ partnerIds: [x.id, y.id] });
+    }
+  });
+
+  it('splits three partners on commas and a last "and" / "or"', () => {
+    const three = distinctPartners(b, null, 3);
+    for (const word of ['and', 'or', 'und', 'oder']) {
+      const [a, c, d] = three.map((p) => core(p.name));
+      const parsed = parseWith(b, `invoices of ${a}, ${c} ${word} ${d}`);
+      expect(parsed.unknown).toEqual([]);
+      expect(parsed.filter).toMatchObject({ partnerIds: three.map((p) => p.id) });
+    }
+    const [a, c, d] = three.map((p) => core(p.name));
+    expect(parseWith(b, `invoices of ${a} and ${c} and ${d}`).filter).toMatchObject({ partnerIds: three.map((p) => p.id) });
+  });
+
+  it('keeps an "and" that is part of one name', () => {
+    const context = contextOf(b, { partners: [{ id: 'T001', name: 'Alder und Söhne GmbH', type: 'customer' }, { id: 'T002', name: 'Birke AG', type: 'customer' }] });
+    expect(parseView('invoices of Alder und Söhne and Birke', context).filter).toMatchObject({ partnerIds: ['T001', 'T002'] });
+  });
+});
+
+describe('only the partners that fit what is asked are candidates', () => {
+  const made = () => contextOf(b, {
+    partners: [
+      { id: 'T001', name: 'Birke AG', type: 'customer' },
+      { id: 'T002', name: 'Birke GmbH', type: 'supplier' },
+      { id: 'T003', name: 'Linde Bau', type: 'supplier' },
+    ],
+  });
+  it('asks nothing for sales invoices and customers: only customers fit', () => {
+    for (const sentence of ['sales invoices of Birke', 'receivables of Birke', 'customer invoices of Birke']) {
+      const parsed = parseView(sentence, made());
+      expect(parsed.ambiguous, sentence).toEqual([]);
+      expect(parsed.filter).toMatchObject({ partnerIds: ['T001'] });
+    }
+    expect(parseView('customers Birke', made()).filter).toMatchObject({ target: 'customers', partnerIds: ['T001'] });
+  });
+  it('asks nothing for supplier invoices and suppliers: only suppliers fit', () => {
+    expect(parseView('payables of Birke', made()).filter).toMatchObject({ partnerIds: ['T002'] });
+    expect(parseView('suppliers Birke', made()).filter).toMatchObject({ target: 'suppliers', partnerIds: ['T002'] });
+  });
+  it('keeps both for invoices in general, credit notes and bank transactions', () => {
+    for (const sentence of ['invoices of Birke', 'credit notes of Birke', 'bank transactions of Birke']) {
+      expect(parseView(sentence, made()).ambiguous, sentence).toEqual([{ word: 'Birke', candidates: ['T001', 'T002'] }]);
+    }
+  });
+  it('falls back to every partner when none of the right type fits the name', () => {
+    expect(parseView('sales invoices of Linde', made()).filter).toMatchObject({ partnerIds: ['T003'] });
+  });
+});
+
 describe('numbers', () => {
   it.each([
     ['100.000', 10000000n],

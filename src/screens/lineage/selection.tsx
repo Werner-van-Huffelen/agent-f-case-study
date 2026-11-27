@@ -37,6 +37,15 @@ export function selectionView(ctx: ViewContext, target: SelectionTarget): Lineag
 }
 
 /** The filters a selection had, as the pieces of one line: the words, and amounts as amounts. */
+/** A country's name in the customer's language; the code itself when the browser doesn't know it. */
+function countryName(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 function filterPieces(ctx: ViewContext, target: SelectionTarget): ReactNode[] {
   const { t, books, locale } = ctx;
   const pieces: ReactNode[] = [];
@@ -48,7 +57,7 @@ function filterPieces(ctx: ViewContext, target: SelectionTarget): ReactNode[] {
   for (const type of f.types ?? []) pieces.push(t(ACCOUNT_TYPE_WORDS[type as keyof typeof ACCOUNT_TYPE_WORDS]));
   if (f.direction) pieces.push(t(DIRECTION_WORDS[f.direction as keyof typeof DIRECTION_WORDS]));
   for (const rate of f.rates ?? []) pieces.push(t('books.vat.rate', { rate }));
-  for (const country of f.countries ?? []) pieces.push(country);
+  for (const country of f.countries ?? []) pieces.push(countryName(country, ctx.wordsLocale));
   if ((f.text ?? '').trim() !== '') pieces.push(t('books.lineage.selection.text', { text: (f.text ?? '').trim() }));
   for (const id of f.partnerIds ?? []) pieces.push(books.partnerById.get(id)?.name ?? id);
   for (const id of f.accountIds ?? []) pieces.push(`${id} ${books.accountById.get(id)?.name ?? ''}`.trim());
@@ -63,7 +72,7 @@ function filterPieces(ctx: ViewContext, target: SelectionTarget): ReactNode[] {
 function Selection({ ctx, target }: { ctx: ViewContext; target: SelectionTarget }) {
   const { t, books } = ctx;
   const questions = useOpenQuestions();
-  const { rows, total } = selectionRows(books, target, { groupOfPartner: questions.groupOfPartner, seeBankDetails: ctx.see.bank });
+  const { rows, total } = selectionRows(books, target, { groupOfPartner: questions.groupOfPartner, seeBankDetails: ctx.see.bank, locale: ctx.locale });
   const shown = rows.slice(0, SELECTION_LIMIT);
   const pieces = filterPieces(ctx, target);
 

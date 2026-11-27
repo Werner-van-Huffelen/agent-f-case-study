@@ -71,11 +71,6 @@ export interface AppState {
   guideOpen: boolean;
   /** The customer's own choice: the sidebar is collapsed to its icon rail. */
   sidebarCollapsed: boolean;
-  /**
-   * The customer's choice made while the guide opened the window's narrow sidebar by itself collapsing it
-   * (null: no choice, the automatic rule applies). Cleared when the guide closes.
-   */
-  sidebarGuideChoice: boolean | null;
   signedOff: SignOffRecord | null;
   /** Role id to the invite given with the sign-off (the tax advisor, read-only). */
   invited: Record<string, InviteRecord>;
@@ -94,7 +89,6 @@ export const initialState = (): AppState => ({
   waiting: {},
   guideOpen: false,
   sidebarCollapsed: false,
-  sidebarGuideChoice: null,
   signedOff: null,
   invited: {},
   quickCheck: {},
@@ -110,7 +104,7 @@ export type AppAction =
   | { type: 'unask'; decisionIds: string[] }
   | { type: 'undo'; decisionIds: string[] }
   | { type: 'setGuideOpen'; open: boolean }
-  | { type: 'toggleSidebar'; /** True while the guide is open in a narrow window, where the sidebar collapses by itself. */ autoCollapsed: boolean }
+  | { type: 'toggleSidebar' }
   | { type: 'signOff'; at: string; /** Role ids invited to the books with the sign-off. */ invite?: string[] }
   | { type: 'answerQuickCheck'; items: QuickCheckItem[]; /** Null takes the answers back. */ answer: QuickCheckAnswer | null }
   | { type: 'saveView'; label: string; filter: string; at: string }
@@ -187,13 +181,10 @@ export function reducer(state: AppState, action: AppAction): AppState {
     }
 
     case 'setGuideOpen':
-      // A choice made while the guide had the sidebar collapsed lasts only as long as the guide is open.
-      return state.guideOpen === action.open ? state : { ...state, guideOpen: action.open, sidebarGuideChoice: null };
+      return state.guideOpen === action.open ? state : { ...state, guideOpen: action.open };
 
     case 'toggleSidebar':
-      return action.autoCollapsed
-        ? { ...state, sidebarGuideChoice: !(state.sidebarGuideChoice ?? true) }
-        : { ...state, sidebarCollapsed: !state.sidebarCollapsed };
+      return { ...state, sidebarCollapsed: !state.sidebarCollapsed };
 
     case 'signOff': {
       if (state.signedOff || state.role === null) return state;
@@ -344,7 +335,6 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       waiting,
       guideOpen: saved.guideOpen === true,
       sidebarCollapsed: saved.sidebarCollapsed === true,
-      sidebarGuideChoice: typeof saved.sidebarGuideChoice === 'boolean' ? saved.sidebarGuideChoice : null,
       signedOff,
       invited,
       quickCheck,

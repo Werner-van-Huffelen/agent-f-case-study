@@ -1,6 +1,6 @@
 // Finding partners in a sentence: by id ("K00059") or by name, forgiving of case, accents, spelling
 // slips and legal form. A name that fits several partners is never settled by the parser.
-import { JOIN_WORDS, LEGAL_FORMS } from './lexicon';
+import { JOIN_WORDS, LEGAL_FORMS, LIST_ONLY_WORDS } from './lexicon';
 import { norm, tokenize, wordMatch, type Token } from './text';
 import type { ViewContext } from './types';
 
@@ -80,6 +80,13 @@ export interface PartnerSpan {
   first: number;
   last: number;
   candidates: string[];
+  /** The words that carry the name and the legal forms written, to match again against fewer partners. `null` for an id. */
+  written: { content: string[]; legal: string[] } | null;
+}
+
+/** The index with only the partners of one type kept. */
+export function restrictIndex(index: PartnerIndex, ids: Set<string>): PartnerIndex {
+  return { partners: index.partners.filter((p) => ids.has(p.id)), ids: index.ids };
 }
 
 const MAX_SPAN = 8;
@@ -100,7 +107,7 @@ export function findPartners(tokens: Token[], index: PartnerIndex, canStart: (to
     // A partner id on its own.
     const id = index.ids.get(start.norm);
     if (id !== undefined) {
-      found.push({ first: i, last: i, candidates: [id] });
+      found.push({ first: i, last: i, candidates: [id], written: null });
       i++;
       continue;
     }
@@ -110,6 +117,8 @@ export function findPartners(tokens: Token[], index: PartnerIndex, canStart: (to
       if (run.some((t) => t.used || t.kind === 'separator' || t.kind === 'quote' || t.kind === 'date')) continue;
       const last = run[run.length - 1];
       if (last.kind !== 'word' && last.kind !== 'number') continue;
+      // A list: "A and B", "A, B or C". A name neither ends on a list word nor holds "or"/"oder", so cut there.
+      if (JOIN_WORDS.has(last.norm) || LIST_ONLY_WORDS.has(last.norm) || run.some((t) => LIST_ONLY_WORDS.has(t.norm))) continue;
       if (run.some((t) => t.kind === 'symbol' && t.norm !== '&' && t.norm !== '-' && t.norm !== '–')) continue;
       const words = run.filter((t) => t.kind === 'word' || t.kind === 'number').map((t) => t.norm);
       const legal = words.filter((w) => LEGAL_FORMS.has(w));
@@ -117,7 +126,7 @@ export function findPartners(tokens: Token[], index: PartnerIndex, canStart: (to
       if (content.length === 0) continue;
       const match = matchName(index, content, legal);
       if (!match) continue;
-      found.push({ first: i, last: end, candidates: match.candidates });
+      found.push({ first: i, last: end, candidates: match.candidates, written: { content, legal } });
       i = end + 1;
       taken = true;
       break;

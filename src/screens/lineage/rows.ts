@@ -8,6 +8,7 @@ import { applyInvoiceFilter } from '../books/filter';
 import { sortInvoices } from '../books/model';
 import { applyPartnerFilter, partnerRows } from '../customers/filter';
 import { vatInvoices } from '../vat/filter';
+import { formatDate } from './shared';
 
 /** One row behind a filtered total: what it is, what it adds, and where that opens. */
 export interface SelectionRow {
@@ -30,6 +31,8 @@ export interface SelectionContext {
   /** The first group with an open question per partner, for the "with a question" filter. */
   groupOfPartner: ReadonlyMap<string, string>;
   seeBankDetails: boolean;
+  /** The format locale for a booking date; without it the date stays as the data has it. */
+  locale?: string;
 }
 
 /** The rows behind the total of a filtered list. Their sum is the footer's figure, by construction and by test. */
@@ -52,7 +55,7 @@ export function selectionRows(books: Books, target: SelectionTarget, context: Se
       rows = sortTransactions(applyBankFilter(books, target.filter, context.seeBankDetails)).map((transaction) => ({
         key: transaction.id,
         label: transaction.id,
-        sub: transaction.booking_date,
+        sub: context.locale ? (formatDate(transaction.booking_date, context.locale) ?? transaction.booking_date) : transaction.booking_date,
         money: { cents: toCents(transaction.amount.amount), currency: transaction.amount.currency },
         inTotal: transaction.amount.currency === currency,
         target: { kind: 'transaction', id: transaction.id },

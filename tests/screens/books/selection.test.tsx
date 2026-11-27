@@ -9,8 +9,10 @@ import { customerFilter, partnerRows, applyPartnerFilter } from '../../../src/sc
 import { vatFilter, vatLines } from '../../../src/screens/vat';
 import { lineFilter, vatInvoices } from '../../../src/screens/vat/filter';
 import { sumCents, toCents } from '../../../src/data/money';
+import { wordsLocale } from '../../../src/profile';
 import type { SelectionTarget } from '../../../src/app/Navigation';
-import { books, money, openScreen, totals } from './helpers';
+import { formatDate } from '../../../src/screens/lineage/shared';
+import { books, money, openScreen, profile, totals } from './helpers';
 
 beforeEach(() => {
   for (const store of [invoiceFilter, bankFilter, accountFilter, customerFilter, vatFilter]) store.reset();
@@ -89,6 +91,27 @@ describe('selections add up: the rows behind a filtered total', () => {
     const open = partnerOpen(b, { kind: 'partner', id: withCredit.partner_id })!;
     expect(open.creditNotes.map((l) => l.id)).toContain(withCredit.id);
     expect(open.invoices.map((l) => l.id)).not.toContain(withCredit.id);
+  });
+});
+
+describe('the rows and the filter line read in words', () => {
+  it('a bank row shows its booking date in the profile\'s format, not as an ISO string', async () => {
+    const b = await books();
+    const { rows } = selectionRows(b, sel('bank', { status: 'unmatched' as const }), { ...none, locale: profile.locale });
+    const first = b.bankTransactions.find((t) => t.id === rows[0].key)!;
+    expect(rows[0].sub).toBe(formatDate(first.booking_date, profile.locale));
+    expect(rows[0].sub).not.toBe(first.booking_date);
+  });
+
+  it('the filter line names a country in the profile\'s words', async () => {
+    const b = await books();
+    const code = partnerRows(b, 'customer', new Map()).find((r) => r.open > 0 && r.country)!.country!;
+    customerFilter.set(() => ({ countries: [code], status: 'open' }));
+    await openScreen('#/customers', 'finance_lead', 'Customers');
+    fireEvent.click(within(document.querySelector('.ds-list__totals') as HTMLElement).getAllByRole('button')[0]);
+    const line = (await panel()).querySelector('.ds-lineage__note')!.textContent!;
+    expect(line).toContain(new Intl.DisplayNames([wordsLocale(profile)], { type: 'region' }).of(code));
+    expect(line).not.toContain(` ${code}`);
   });
 });
 

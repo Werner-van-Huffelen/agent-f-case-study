@@ -17,7 +17,7 @@
     "review.keywords.skip": "skip, later, not now, leave it",
     "review.keywords.left": "left, remain, how many, still open, progress",
     "review.back.overview": "Overview",
-    "review.briefing.lead": "You have {count} questions to answer. I'll take you through them, most urgent first.",
+    "review.briefing.lead": "You start with {count} questions to answer. I'll take you through them, most urgent first.",
     "review.briefing.again": "Welcome back. {count} questions are still open.",
     "review.briefing.atRisk": "At risk",
     "review.briefing.waiting": "{count} questions are waiting for a reply from the customer.",

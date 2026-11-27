@@ -1,7 +1,7 @@
 // parseView: a sentence in, a typed filter out. Deterministic and local: no model, no network, no
 // records. It never guesses: what it cannot place goes to `unknown`, a name that fits several partners
 // goes to `ambiguous`, and only real stop words are ignored.
-import type { DecidedBy, DecisionType } from '../../data/types';
+import type { DecidedBy, DecisionType, Partner } from '../../data/types';
 import { readAmounts, looksLikeAmountContext } from './amounts';
 import { findDateAtoms, isDateWord, readDateRanges } from './dates';
 import {
@@ -17,7 +17,7 @@ import {
   buildPhrases,
   type Effect,
 } from './lexicon';
-import { findPartners, indexPartners, matchName } from './partners';
+import { findPartners, indexPartners, matchName, restrictIndex, type PartnerSpan } from './partners';
 import { norm, sourceOf, tokenize, unquote, type Token } from './text';
 import type {
   Ambiguity,
@@ -79,6 +79,8 @@ const RESERVED = new Set(
     ...ACCOUNT_WORDS,
   ].map(norm),
 );
+
+const unique2 = <T,>(values: T[]) => [...new Set(values)];
 
 export function parseView(sentence: string, context: ViewContext): ParsedView {
   const tokens = tokenize(sentence);
@@ -195,14 +197,8 @@ export function parseView(sentence: string, context: ViewContext): ParsedView {
         !phraseHeads.has(t.norm) &&
         !isDateWord(t.norm);
   const partnerPieces: Piece<string>[] = [];
-  for (const span of findPartners(tokens, partnerIndex, canStart)) {
-    mark(span.first, span.last);
-    if (span.candidates.length === 1) {
-      partnerPieces.push({ field: 'partner', first: span.first, last: span.last, value: span.candidates[0] });
-    } else {
-      ambiguous.push({ word: sourceOf(sentence, tokens[span.first], tokens[span.last]), candidates: span.candidates });
-    }
-  }
+  const partnerSpans = findPartners(tokens, partnerIndex, canStart);
+  for (const span of partnerSpans) mark(span.first, span.last);
 
   // ---- the known words: targets, kinds, statuses, question types -----------------------------------
   const byHead = new Map<string, typeof phrases>();
@@ -288,6 +284,24 @@ export function parseView(sentence: string, context: ViewContext): ParsedView {
   const keptTypes = keep(questionTypes);
   const keptDecided = keep(decided);
   const keptAccounts = keep(accountPieces);
+  // A name is matched against the partners that fit what is asked: sales invoices and customers take
+  // customers only, supplier invoices and suppliers take suppliers only; anything else keeps both.
+  const kindsAsked = unique2(kinds.map((k) => k.value).filter((k) => allowedKinds.includes(k)));
+  const wantType: Partner['type'] | null =
+    target === 'customers' || (kindsAsked.length > 0 && kindsAsked.every((k) => k === 'sales'))
+      ? 'customer'
+      : target === 'suppliers' || (kindsAsked.length > 0 && kindsAsked.every((k) => k === 'supplier'))
+        ? 'supplier'
+        : null;
+  const typedIndex = wantType ? restrictIndex(partnerIndex, new Set(context.partners.filter((p) => p.type === wantType).map((p) => p.id))) : partnerIndex;
+  for (const span of partnerSpans as PartnerSpan[]) {
+    const candidates = (span.written && wantType ? matchName(typedIndex, span.written.content, span.written.legal)?.candidates : undefined) ?? span.candidates;
+    if (candidates.length === 1) {
+      partnerPieces.push({ field: 'partner', first: span.first, last: span.last, value: candidates[0] });
+    } else {
+      ambiguous.push({ word: sourceOf(sentence, tokens[span.first], tokens[span.last]), candidates });
+    }
+  }
   const keptPartners = keep(partnerPieces);
   const keptAmount = keep(amountPieces);
   const dateKeep = datePieces.length > 0 && supported.includes('dates');

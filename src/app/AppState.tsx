@@ -21,8 +21,8 @@ export interface AppActions {
   /** Takes answers back. Does nothing without `canDecide`, or after sign-off. */
   undo: (decisionIds: string[]) => void;
   setGuideOpen: (open: boolean) => void;
-  /** Collapses or expands the sidebar. `autoCollapsed`: the guide is open in a narrow window, so the sidebar is collapsed by itself and the choice lasts while the guide is open. */
-  toggleSidebar: (autoCollapsed: boolean) => void;
+  /** Collapses or expands the sidebar. */
+  toggleSidebar: () => void;
   /** Signs the books off as the current role, inviting the given roles to the books (read-only, simulated). Does nothing without `canSignOff`, or when already signed. */
   signOff: (invite?: string[]) => void;
   /** Records (or, with null, takes back) the quick check's answer for these items. Does nothing without `canDecide`. */
@@ -92,7 +92,7 @@ export function AppStateProvider({ storage, now = systemClock, children }: AppSt
         if (live.current.permissions.canDecide) dispatch({ type: 'undo', decisionIds });
       },
       setGuideOpen: (open) => dispatch({ type: 'setGuideOpen', open }),
-      toggleSidebar: (autoCollapsed) => dispatch({ type: 'toggleSidebar', autoCollapsed }),
+      toggleSidebar: () => dispatch({ type: 'toggleSidebar' }),
       signOff: (invite) => {
         if (live.current.permissions.canSignOff) dispatch({ type: 'signOff', at: live.current.now().toISOString(), invite });
       },
