@@ -104,7 +104,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - Spacing: generous padding inside the card, aligned left edges between header, filters, cards and table.
   - Tests: the sidebar has no border; the content card renders on the white token; pages render their header and controls.
 
-- [ ] Q12 · Three bugs found by the end-to-end test (after Q8/Q11)
+- [x] Q12 · Three bugs found by the end-to-end test (done 27 Nov, dfc172a; Escape on the lineage now also closes the guide)
   - **Escape in the lineage panel opens the guide** instead of closing the panel and returning focus to the amount that opened it.
   - **Sign-off shows "Finance lead (Finance lead)"**: the role name twice. Show the role once (there are no person names in the engine's users).
   - **The native radio sits on top of its card and blocks clicks** on the decision options: the whole card must be clickable and the radio stay operable by keyboard and screen reader.
