@@ -60,7 +60,7 @@ export function Masked({ kind, value, name }: { kind: MaskKind; value: string; n
 export interface OpenQuestions {
   /** Invoices behind a question that is still open. */
   invoiceIds: ReadonlySet<string>;
-  /** Invoices behind a tax question that is still open. */
+  /** Invoices behind a tax question that is still open, including all invoices of a partner such a question is about. */
   taxInvoiceIds: ReadonlySet<string>;
   /** Bank transactions behind a question that is still open. */
   transactionIds: ReadonlySet<string>;
@@ -93,6 +93,8 @@ export function useOpenQuestions(): OpenQuestions {
         for (const transaction of referencedTransactions(books, decision)) transactionIds.add(transaction.id);
         const partner = partnerOf(books, decision);
         if (partner !== undefined && !groupOfPartner.has(partner)) groupOfPartner.set(partner, group.id);
+        // A tax question about a partner (its VAT id, its country) puts the VAT on all of that partner's invoices in doubt.
+        if (partner !== undefined && group.tier === 'tax') for (const invoice of books.invoicesByPartner.get(partner) ?? []) taxInvoiceIds.add(invoice.id);
       }
     }
     return { invoiceIds, taxInvoiceIds, transactionIds, groupOfPartner, firstTaxGroupId };

@@ -16,7 +16,7 @@ export const books = () => loadBooksOnce();
 
 /** Opens one of the books screens in the whole app, as a role, and waits for its title. */
 export async function openScreen(hash: string, role: string, title: string, extra: Parameters<typeof savedAs>[1] = {}, customer = NORDLICHT) {
-  window.history.replaceState(null, '', `${customer === NORDLICHT ? '' : `?customer=${customer}`}${hash}`);
+  window.history.replaceState(null, '', `/?customer=${customer}${hash}`);
   const storage = savedAs(customer, { role, completed: [0, 1, 2, 3], step: 3, ...extra });
   render(<App load={loadBooksOnce} storage={storage} />);
   await screen.findByRole('heading', { level: 1, name: title });

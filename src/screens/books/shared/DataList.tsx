@@ -33,7 +33,8 @@ export interface DataListProps<T> {
   /** Tabs above the table, for the kind of record. */
   tabs?: { label: string; items: TabItem[]; value: string; onChange: (key: string) => void };
   segments?: Segments;
-  search: { label: string; value: string; onChange: (value: string) => void };
+  /** Left out for a list with nothing to search by. */
+  search?: { label: string; value: string; onChange: (value: string) => void };
   /** Filters without a control of their own, removable. */
   chips?: Chip[];
   /** Any filter is on: an empty result then says "nothing matches" and offers to clear them. */
@@ -126,15 +127,17 @@ export function DataList<T>({ status = 'ready', onRetry, columns, items, rowKey,
           <span />
         )}
         <div className="ds-list__filters">
-          <InputField
-            className="ds-list__search"
-            size="sm"
-            aria-label={search.label}
-            placeholder={search.label}
-            htmlType="search"
-            value={search.value}
-            onChange={(event) => search.onChange(event.target.value)}
-          />
+          {search && (
+            <InputField
+              className="ds-list__search"
+              size="sm"
+              aria-label={search.label}
+              placeholder={search.label}
+              htmlType="search"
+              value={search.value}
+              onChange={(event) => search.onChange(event.target.value)}
+            />
+          )}
           {filtered && (
             <Button hierarchy="link-gray" size="sm" onClick={onClear}>
               {t('books.list.clear')}
