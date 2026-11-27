@@ -658,7 +658,12 @@ export function explainWhyFirst(ctx: AgentContext, unit: Pick<Unit, 'groupId' | 
   }
   const unlocks = [...waiting].map(([id, count]) => t.say('review.explain.first.unlock', { title: titleOf(ctx, id), count }));
   const waits = waitsFor(ctx, { groupId: unit.groupId, decisionIds: [unit.decisionIds[0]] });
+  // The model first, then this question (decision 132). Every number comes from the profile's rules.
+  const model = t.paragraph(t.say('review.explain.first.model', { consequence: u.maxPoints.consequence, money: u.maxPoints.moneyAtRisk, unblocks: u.maxPoints.unblocks, quick: u.maxPoints.quick }));
+  const labels = t.paragraph(t.say('review.explain.first.labels', { doNow: u.labels.doNow, next: u.labels.next }));
   return present([
+    model,
+    labels,
     score,
     t.paragraph(kind, money),
     t.paragraph(unblocks, quick),

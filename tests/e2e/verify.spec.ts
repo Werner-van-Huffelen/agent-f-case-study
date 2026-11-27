@@ -219,7 +219,7 @@ test.describe('finance lead', () => {
     // To review: keyboard only, start the thread, answer the first question with Enter.
     try {
       await openScreen(page, SCREENS_FULL[1]);
-      const start = page.getByRole('button', { name: /^Start with / });
+      const start = page.getByRole('button', { name: /^Start the review$/ });
       const reachedStart = await tabUntil(page, start);
       record(role.name, 'To review', 'start button reachable by Tab', reachedStart);
       if (reachedStart) await page.keyboard.press('Enter');

@@ -5,12 +5,20 @@
   gap: 24px;
   width: 100%;
   min-width: 0;
+  /* At least the window's height below the page header, so the chatbox rests at the bottom of the page even when the thread is short (decision 131). */
+  min-height: calc(100dvh - 190px);
   box-sizing: border-box;
   font-family: var(--ds-font-sans);
   color: var(--ds-neutral-950);
 }
 
-.ds-review__thread { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+/* The overview (decision 131): the briefing on top at full width, then a quiet divider with generous space, then the conversation. */
+.ds-review__overview { width: 100%; min-width: 0; scroll-margin-top: 16px; }
+.ds-review__divider { width: 100%; height: 0; margin: 16px 0; border: 0; border-top: 1px solid var(--ds-neutral-200); }
+
+.ds-review__thread { display: flex; flex: 1; flex-direction: column; gap: 20px; min-width: 0; }
+/* The chatbox is pinned over the bottom of the thread, so the thread keeps room for it: its last turn never hides behind it. The thread sets --ds-review-composer-height to the chatbox's height. */
+
 .ds-review__thread { align-items: stretch; }
 /* A chat (decision 120): the agent's turns on the left, what the person typed on the right, each at most 80% of the thread. */
 .ds-review__turn { align-self: flex-start; width: 80%; min-width: 0; scroll-margin-top: 16px; }
@@ -69,10 +77,10 @@
 .ds-review__composer { display: flex; flex-direction: column; gap: 12px; }
 .ds-review__composer .ds-askbox__chips { margin: 0; padding: 0; }
 
-/* The composer stays at the bottom of the card while the thread scrolls. */
+/* The chatbox stays at the bottom of the window while the thread scrolls above it, as in a chat app (decision 131). */
 .ds-review__composer, .ds-review__composer .ds-askbox, .ds-review__composer .ds-askbox__field { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .ds-review__composer .ds-askbox { display: flex; width: 100%; }
-.ds-review__composer { position: sticky; bottom: 0; z-index: 1; padding: 12px 0 4px; background-color: var(--ds-content); }
+.ds-review__composer { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 12px 0 4px; background-color: var(--ds-content); }
 
 @media (max-width: 640px) {
   .ds-review__briefing-row { display: flex; flex-wrap: wrap; gap: 4px 12px; }

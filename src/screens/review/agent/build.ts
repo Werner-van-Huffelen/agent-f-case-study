@@ -366,7 +366,7 @@ export function briefingComponent(ctx: AgentContext, withStart: boolean): A2uiCo
       minutes: say(row.minutes === 1 ? 'decisions.focus.minutes.one' : 'decisions.focus.minutes', { minutes: row.minutes }),
     })),
     waiting: waiting > 0 ? say('review.briefing.waiting', { count: waiting }) : null,
-    ...(withStart && numbers.first ? { startLabel: say('decisions.focus.start', { category: say(`shell.tier.${numbers.first.tier}`) }), onStart: act('start') } : {}),
+    ...(withStart && numbers.first ? { startLabel: say('review.start'), onStart: act('start') } : {}),
   };
 }
 

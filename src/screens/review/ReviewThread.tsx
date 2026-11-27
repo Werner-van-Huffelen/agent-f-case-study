@@ -78,6 +78,8 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   const pending = useRef<AgentAction | null>(null);
   const [tick, setTick] = useState(0);
   const [entries, setEntries] = useState<Entry[]>([]);
+  /** The briefing: shown above the conversation at full width, not as a turn in it. */
+  const [overview, setOverview] = useState<string | null>(null);
   const [liveSurface, setLiveSurface] = useState<string | null>(null);
   const [focusOn, setFocusOn] = useState<{ surface: string | null; target: NonNullable<Reply['focus']>; n: number } | null>(null);
   const [scrollOn, setScrollOn] = useState<{ surface: string; n: number; block: 'start' | 'nearest' } | null>(null);
@@ -97,6 +99,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
     if (reply.messages.length > 0) processor.current!.processMessages(reply.messages as A2uiMessage[] as never);
     memory.current = reply.memory;
     setSpec(reply.composer);
+    if (reply.memory.phase === 'briefing' && reply.added.length > 0 && reply.live === reply.added[0]) setOverview(reply.added[0]);
     if (reply.added.length > 0) setEntries((before) => [...before, ...reply.added.map((id) => ({ kind: 'surface' as const, id }))]);
     if (reply.live !== null) setLiveSurface(reply.live);
     // A question asked again: the agent says where the answer is, and the thread goes back to it.
@@ -203,6 +206,8 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
     if (scrollOn) turns.current.get(scrollOn.surface)?.scrollIntoView?.({ block: scrollOn.block });
   }, [scrollOn]);
 
+  const root = useRef<HTMLDivElement>(null);
+
   const requests = useComposerFocusRequests();
   const seen = useRef(requests);
   useEffect(() => {
@@ -214,10 +219,23 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   const threadState = useMemo(() => ({ liveSurface, editable }), [liveSurface, editable]);
 
   return (
-    <div className="ds-review">
+    <div className="ds-review" ref={root}>
       <ThreadContext.Provider value={threadState}>
+        {overview !== null && (
+          <section
+            className="ds-review__overview"
+            data-surface={overview}
+            ref={(element) => {
+              if (element) turns.current.set(overview, element);
+              else turns.current.delete(overview);
+            }}
+          >
+            <SurfaceOf processor={processor.current!} id={overview} />
+          </section>
+        )}
+        {overview !== null && <hr className="ds-review__divider" />}
         <div className="ds-review__thread" role="log" aria-live="polite" aria-relevant="additions" aria-label={t('review.thread.label')}>
-          {entries.map((entry) =>
+          {entries.filter((entry) => entry.id !== overview).map((entry) =>
             entry.kind === 'you' ? (
               <p key={entry.id} className="ds-review__you">
                 <span className="ds-review__you-label">{t('review.you')}</span> {entry.text}

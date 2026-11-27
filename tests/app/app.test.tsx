@@ -407,7 +407,7 @@ describe('decisions and who can take them', () => {
     expect((await button(/^To review/)).textContent).toContain('2 do now');
 
     // the first group is the missing country, with a suggestion: one click answers it
-    fireEvent.click(await button(new RegExp(`^${copy('decisions.focus.start', { category: '' }).trim()}`)));
+    fireEvent.click(await button(copy('review.start')));
     fireEvent.click(await button(/Germany/));
     await waitFor(() => expect(Object.keys(savedOf(storage).decisions)).toHaveLength(1));
     expect(Object.values(savedOf(storage).decisions)[0]).toMatchObject({ by: 'finance_lead', option: 'DE', at: expect.any(String), groupId: expect.any(String) });
@@ -436,7 +436,7 @@ describe('decisions and who can take them', () => {
     await renderApp({ storage });
     expect(await screen.findByRole('heading', { level: 1, name: 'Decision record' })).toBeTruthy();
     expect(screen.getByText(/still being reviewed/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Start with/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: copy('review.start') })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByRole('button', { name: copy('decisions.confirm') })).toBeNull();
     expect(screen.queryByRole('button', { name: /Undo/ })).toBeNull();

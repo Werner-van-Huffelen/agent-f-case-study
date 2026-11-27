@@ -122,7 +122,6 @@
     "decisions.applies.show.records": "Show the {count} records",
     "decisions.focus.minutes": "About {minutes} minutes",
     "decisions.focus.minutes.one": "About 1 minute",
-    "decisions.focus.start": "Start with {category}",
     "decisions.row.atRisk": "Money at risk",
     "decisions.row.noTax": "No tax at stake",
     "decisions.row.masterData": "Master data",

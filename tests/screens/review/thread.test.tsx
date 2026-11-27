@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { groupDecisions } from '../../../src/domain';
@@ -38,6 +40,41 @@ const typeAndSend = (text: string) => {
 };
 const answeredAt = (ids: string[], option: string) => Object.fromEntries(ids.map((id) => [id, { option, by: 'finance_lead', at: '2026-11-25T09:30:00.000Z' }]));
 
+describe('the layout (decision 131)', () => {
+  const css = readFileSync(resolve(__dirname, '../../../src/screens/review/review.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  /** Every declaration the stylesheet gives a selector, joined. */
+  const rule = (selector: string) =>
+    css
+      .split('}')
+      .filter((block) => block.split('{')[0].split(',').map((x) => x.trim()).includes(selector))
+      .map((block) => block.split('{')[1])
+      .join(' ');
+
+  it('puts the briefing above the conversation at full width, not in an 80% turn, with a divider between', async () => {
+    renderDecisions();
+    await screen.findByText(copy('review.briefing.lead', { count: 168 }));
+    const briefing = document.querySelector('.ds-review__briefing')!;
+    expect(briefing.closest('.ds-review__overview')).not.toBeNull();
+    expect(briefing.closest('.ds-review__turn')).toBeNull();
+    expect(briefing.closest('.ds-review__thread')).toBeNull();
+    expect(document.querySelector('.ds-review__overview')!.nextElementSibling!.className).toContain('ds-review__divider');
+    expect(rule('.ds-review__overview')).toContain('width: 100%');
+    expect(rule('.ds-review__turn')).toContain('width: 80%');
+  });
+
+  it('pins the chatbox to the bottom of the page, after the thread, also when the thread is short', async () => {
+    renderDecisions();
+    await screen.findByText(copy('review.briefing.lead', { count: 168 }));
+    const page = document.querySelector('.ds-review')!;
+    const children = Array.from(page.children).map((c) => c.className);
+    expect(children.indexOf('ds-review__composer')).toBe(children.length - 1);
+    expect(page.querySelector('.ds-review__composer')!.querySelector('.ds-review__suggestions, [aria-label]')).not.toBeNull();
+    expect(rule('.ds-review__composer')).toMatch(/position: sticky;\s*bottom: 0/);
+    expect(rule('.ds-review__composer')).toContain('margin-top: auto');
+    expect(rule('.ds-review')).toContain('min-height: calc(100dvh');
+  });
+});
+
 describe('the opening: the briefing', () => {
   it('starts with Do now, Next and Can wait with their counts, the money at risk, the minutes and the one coral button', async () => {
     renderDecisions();
@@ -55,7 +92,7 @@ describe('the opening: the briefing', () => {
     }
     expect(document.querySelectorAll('.ds-briefing .ds-amount, .ds-review__briefing .ds-amount').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('.ds-btn--cta')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: copy('decisions.focus.start', { category: copy('shell.tier.tax') }) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: copy('review.start') })).toBeTruthy();
   });
 
   it('keeps the count it opened with, worded as the start, while the header counts what is left', async () => {
@@ -64,7 +101,7 @@ describe('the opening: the briefing', () => {
     await screen.findByText(lead);
     // The briefing says where the person started, so it can't read as a mismatch with the live count once answers come in.
     expect(lead).toMatch(/start/i);
-    await click(/^Start with/);
+    await click(copy('review.start'));
     await screen.findByRole('article', { name: titleOf(groups[0]) });
     fireEvent.click((await answers()).getAllByRole('button')[0]);
     await waitFor(() => expect(Object.keys(saved(storage).decisions).length).toBeGreaterThan(0));
@@ -99,7 +136,7 @@ const reach = (group: DecisionGroup) =>
 describe('one-go offers', () => {
   it('start with the most urgent question, never with an offer', async () => {
     renderDecisions();
-    await click(/^Start with/);
+    await click(copy('review.start'));
     expect(await screen.findByRole('article', { name: titleOf(groups[0]) })).toBeTruthy();
     expect(screen.queryByText(copy('review.offers.lead', { count: 1 }))).toBeNull();
   });

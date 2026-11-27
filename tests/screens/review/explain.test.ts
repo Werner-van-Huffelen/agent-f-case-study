@@ -257,6 +257,25 @@ describe('"Why is this first?"', () => {
     }
   });
 
+  it('explains the model first: the four parts with their maxima and the three labels with their thresholds, from the profile', () => {
+    const c = ctx();
+    const group = firstOfKind('missingCountry');
+    const paragraphs = textOf(ask(c, open(c, emptyMemory(group.id)).memory, 'whyFirst'));
+    const u = c.rules.urgency;
+    for (const max of [u.maxPoints.consequence, u.maxPoints.moneyAtRisk, u.maxPoints.unblocks, u.maxPoints.quick]) expect(paragraphs).toContain(`(up to ${max})`);
+    expect(paragraphs).toContain(`Do now, ${u.labels.doNow} and above`);
+    expect(paragraphs).toContain(`Next, from ${u.labels.next}`);
+    expect(paragraphs).toContain(`Can wait, below ${u.labels.next}`);
+    expect(paragraphs.indexOf('Every question gets a score')).toBeLessThan(paragraphs.indexOf('This question scores'));
+    // A profile that changes the numbers changes the text.
+    const changed = ctx();
+    changed.rules = { ...c.rules, urgency: { ...u, maxPoints: { ...u.maxPoints, consequence: 55 }, labels: { doNow: 70, next: 40 } } };
+    const other = textOf(ask(changed, open(changed, emptyMemory(group.id)).memory, 'whyFirst'));
+    expect(other).toContain('(up to 55)');
+    expect(other).toContain('Do now, 70 and above');
+    expect(other).toContain('Can wait, below 40');
+  });
+
   it('says when no money is at risk and nothing waits on the question', () => {
     const c = ctx();
     const group = firstOfKind('malformedVatIdDomestic');

@@ -119,6 +119,6 @@ describe('roles and sign-off', () => {
     await screen.findByText(copy('review.signedOff'));
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull();
-    expect(within(document.body).queryByRole('button', { name: /^Start with/ })).toBeNull();
+    expect(within(document.body).queryByRole('button', { name: copy('review.start') })).toBeNull();
   });
 });

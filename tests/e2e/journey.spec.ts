@@ -25,7 +25,7 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await page.getByRole('button', { name: /^To review/ }).click();
 
   // The review is one conversation: it opens with the briefing, then offers one-go answers, then asks one question at a time.
-  await page.getByRole('button', { name: /^Start with / }).click();
+  await page.getByRole('button', { name: /^Start the review$/ }).click();
   await expect(page.getByRole('log')).toBeVisible();
 
   // The first question has a suggestion from the data. The card holds the context, the answers sit above the chatbox: use the suggested one.
@@ -75,7 +75,7 @@ test('finance lead: takes an answer back with undo', async ({ page }) => {
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: /^Start with the \d+ that need you$/ }).click();
   await page.getByRole('button', { name: /^To review/ }).click();
-  await page.getByRole('button', { name: /^Start with / }).click();
+  await page.getByRole('button', { name: /^Start the review$/ }).click();
   const card = page.getByRole('article').last();
   const group = await card.getByRole('heading', { level: 3 }).innerText();
   await page.getByRole('group', { name: 'Your answer' }).getByRole('button', { name: /Germany/ }).click();
@@ -92,7 +92,7 @@ test('finance lead: the review starts with the most urgent question, not with an
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: /^Start with the \d+ that need you$/ }).click();
   await page.getByRole('button', { name: /^To review/ }).click();
-  await page.getByRole('button', { name: /^Start with / }).click();
+  await page.getByRole('button', { name: /^Start the review$/ }).click();
   await expect(page.getByRole('group', { name: 'Your answer' }).getByRole('button', { name: /Germany/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Answer all \d+$/ })).toHaveCount(0);
 });
