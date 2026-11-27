@@ -9,6 +9,7 @@ import type { ListColumn } from './shared/DataList';
 import { useRangeChips } from './shared/Chips';
 import { LoadNotice } from './shared/LoadNotice';
 import { Money, useCount, useDate, useOpenQuestions } from './shared/parts';
+import { selectionTarget } from './shared/selection';
 import { useFilter } from './shared/store';
 import { applyInvoiceFilter, clearedInvoiceFilter, hasInvoiceFilters, invoiceFilter, isWholeTotal } from './filter';
 import { INVOICE_KINDS, INVOICE_STATUS_FILTERS, TOTAL_OF_KIND, kindOf, sortInvoices, statusOf, totalsOf } from './model';
@@ -142,7 +143,7 @@ export function BooksScreen() {
       <Money
         cents={totalsOf(group.rows, base).open}
         currency={base}
-        target={single && isWholeTotal(filter) ? { kind: 'total', id: TOTAL_OF_KIND[group.kind] } : undefined}
+        target={single && isWholeTotal(filter) ? { kind: 'total', id: TOTAL_OF_KIND[group.kind] } : selectionTarget('invoices', { ...filter, kind: group.kind })}
         label={t(KIND_TOTALS[group.kind])}
         provisional={group.kind === 'sales' && openCounts.total > 0}
       />

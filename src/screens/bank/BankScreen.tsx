@@ -9,6 +9,7 @@ import type { ListColumn } from '../books/shared/DataList';
 import { useRangeChips } from '../books/shared/Chips';
 import { LoadNotice } from '../books/shared/LoadNotice';
 import { Masked, Money, useCount, useDate, useOpenLineage, useOpenQuestions } from '../books/shared/parts';
+import { selectionTarget } from '../books/shared/selection';
 import { useFilter } from '../books/shared/store';
 import { BANK_STATUS_FILTERS, applyBankFilter, bankFilter, clearedBankFilter, hasBankFilters, isMatched, sortTransactions } from './filter';
 
@@ -134,7 +135,7 @@ export function BankScreen() {
           sums={
             <span className="ds-list__total">
               <span className="ds-list__total-label">{t('books.bank.total')}</span>
-              <Money cents={sumCents(inBase.map((transaction) => toCents(transaction.amount.amount)))} currency={base} />
+              <Money cents={sumCents(inBase.map((transaction) => toCents(transaction.amount.amount)))} currency={base} target={selectionTarget('bank', filter)} label={t('books.bank.total')} />
             </span>
           }
           note={otherCurrency > 0 ? t('books.bank.othercurrency', { count: count(otherCurrency) }) : undefined}

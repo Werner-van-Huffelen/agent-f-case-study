@@ -6,8 +6,9 @@ import type { ListColumn } from '../books/shared/DataList';
 import { useRangeChips } from '../books/shared/Chips';
 import type { Chip } from '../books/shared/Chips';
 import { Money, useCount, useOpenQuestions } from '../books/shared/parts';
+import { selectionTarget } from '../books/shared/selection';
 import { useFilter } from '../books/shared/store';
-import { VAT_DIRECTIONS, hasVatFilters, vatFilter, vatLines, vatTotals } from './filter';
+import { VAT_DIRECTIONS, hasVatFilters, lineFilter, vatFilter, vatLines, vatTotals } from './filter';
 import type { VatDirection, VatLine } from './filter';
 
 const DIRECTION_LABELS: Record<VatDirection, string> = { output: 'books.vat.direction.output', input: 'books.vat.direction.input' };
@@ -59,7 +60,7 @@ export function VatScreen() {
         <Money
           cents={line.vat}
           currency={base}
-          target={line.account === null ? undefined : { kind: 'account', id: line.account }}
+          target={selectionTarget('vat', lineFilter(filter, line))}
           label={t('books.vat.vat.label', { period: month(line.period), rate: line.rate })}
           provisional={line.provisional}
         />
@@ -111,13 +112,13 @@ export function VatScreen() {
               {filter.direction !== 'input' && (
                 <span className="ds-list__total">
                   <span className="ds-list__total-label">{t('books.vat.total.output')}</span>
-                  <Money cents={totals.output} currency={base} provisional={items.some((line) => line.direction === 'output' && line.provisional)} />
+                  <Money cents={totals.output} currency={base} target={selectionTarget('vat', filter, 'output')} label={t('books.vat.total.output')} provisional={items.some((line) => line.direction === 'output' && line.provisional)} />
                 </span>
               )}
               {filter.direction !== 'output' && (
                 <span className="ds-list__total">
                   <span className="ds-list__total-label">{t('books.vat.total.input')}</span>
-                  <Money cents={totals.input} currency={base} provisional={items.some((line) => line.direction === 'input' && line.provisional)} />
+                  <Money cents={totals.input} currency={base} target={selectionTarget('vat', filter, 'input')} label={t('books.vat.total.input')} provisional={items.some((line) => line.direction === 'input' && line.provisional)} />
                 </span>
               )}
             </>

@@ -1,6 +1,7 @@
 import { sumCents, toCents } from '../../data/money';
 import { postingRole } from '../../domain';
 import type { Books } from '../../domain';
+import type { Invoice } from '../../data/types';
 import { createFilterStore, inDates, inIds, inRange } from '../books/shared/store';
 import type { RangeFilter } from '../books/shared/store';
 
@@ -89,5 +90,61 @@ export function vatTotals(lines: VatLine[]): { output: number; input: number; pr
     output: sumCents(lines.filter((line) => line.direction === 'output').map((line) => line.vat)),
     input: sumCents(lines.filter((line) => line.direction === 'input').map((line) => line.vat)),
     provisional: lines.some((line) => line.provisional),
+  };
+}
+
+/** The VAT postings of one invoice, as the amounts they add to VAT owed (output) or VAT to take off (input), with the account. */
+function invoiceVatPostings(invoice: Invoice): { cents: number; account: string }[] {
+  const output = invoice.direction === 'receivable';
+  return invoice.postings
+    .filter((posting) => postingRole(invoice, posting) === 'vat')
+    .map((posting) => ({ cents: output ? toCents(posting.credit) - toCents(posting.debit) : toCents(posting.debit) - toCents(posting.credit), account: posting.account }));
+}
+
+/** The VAT of one invoice. */
+export const invoiceVat = (invoice: Invoice): number => sumCents(invoiceVatPostings(invoice).map((entry) => entry.cents));
+
+export interface VatInvoice {
+  invoice: Invoice;
+  direction: VatDirection;
+  vat: number;
+}
+
+/** The invoices behind the lines a filter leaves, so the VAT of the lines is the sum of these. `only` keeps one direction. */
+export function vatInvoices(books: Books, filter: VatFilter, only?: VatDirection): VatInvoice[] {
+  const kept = new Set(vatLines(books, filter, new Set()).map((line) => line.key));
+  const rows: VatInvoice[] = [];
+  for (const invoice of books.invoices) {
+    const direction: VatDirection = invoice.direction === 'receivable' ? 'output' : 'input';
+    if (only !== undefined && only !== direction) continue;
+    if (kept.has(`${direction}|${invoice.date.slice(0, 7)}|${invoice.original.vat_rate_percent}`) && vatInvoiceMatches(invoice, filter)) {
+      rows.push({ invoice, direction, vat: invoiceVat(invoice) });
+    }
+  }
+  return rows;
+}
+
+function vatInvoiceMatches(invoice: Invoice, filter: VatFilter): boolean {
+  const direction: VatDirection = invoice.direction === 'receivable' ? 'output' : 'input';
+  return (
+    (filter.direction === undefined || filter.direction === direction) &&
+    ((filter.rates?.length ?? 0) === 0 || filter.rates!.includes(invoice.original.vat_rate_percent)) &&
+    inIds(invoice.partner_id, filter.partnerIds) &&
+    inDates(invoice.date, filter.dateFrom, filter.dateTo)
+  );
+}
+
+/** The filter that leaves exactly one line of the table: its direction, month and rate, within what the filter already had. */
+export function lineFilter(filter: VatFilter, line: Pick<VatLine, 'direction' | 'period' | 'rate'>): VatFilter {
+  const monthStart = `${line.period}-01`;
+  const monthEnd = `${line.period}-31`;
+  return {
+    ...filter,
+    amountMin: undefined,
+    amountMax: undefined,
+    direction: line.direction,
+    rates: [line.rate],
+    dateFrom: filter.dateFrom !== undefined && filter.dateFrom > monthStart ? filter.dateFrom : monthStart,
+    dateTo: filter.dateTo !== undefined && filter.dateTo < monthEnd ? filter.dateTo : monthEnd,
   };
 }

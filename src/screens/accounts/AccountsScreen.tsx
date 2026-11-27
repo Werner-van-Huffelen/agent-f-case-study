@@ -8,6 +8,7 @@ import type { ListColumn } from '../books/shared/DataList';
 import { useRangeChips } from '../books/shared/Chips';
 import type { Chip } from '../books/shared/Chips';
 import { Money, useCount, useOpenQuestions } from '../books/shared/parts';
+import { selectionTarget } from '../books/shared/selection';
 import { useFilter } from '../books/shared/store';
 import { ACCOUNT_TYPES, accountFilter, accountRows, applyAccountFilter, hasAccountFilters, isWholeBooks } from './filter';
 import type { AccountRow, AccountType } from './filter';
@@ -115,11 +116,11 @@ export function AccountsScreen() {
             <>
               <span className="ds-list__total">
                 <span className="ds-list__total-label">{t('books.accounts.total.debit')}</span>
-                <Money cents={debits} currency={base} target={whole ? { kind: 'total', id: 'balanceDebits' } : undefined} label={t('books.accounts.total.debit')} />
+                <Money cents={debits} currency={base} target={whole ? { kind: 'total', id: 'balanceDebits' } : selectionTarget('accounts', filter, 'debit')} label={t('books.accounts.total.debit')} />
               </span>
               <span className="ds-list__total">
                 <span className="ds-list__total-label">{t('books.accounts.total.credit')}</span>
-                <Money cents={credits} currency={base} target={whole ? { kind: 'total', id: 'balanceCredits' } : undefined} label={t('books.accounts.total.credit')} />
+                <Money cents={credits} currency={base} target={whole ? { kind: 'total', id: 'balanceCredits' } : selectionTarget('accounts', filter, 'credit')} label={t('books.accounts.total.credit')} />
               </span>
             </>
           }

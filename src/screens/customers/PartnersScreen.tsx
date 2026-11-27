@@ -8,6 +8,7 @@ import type { ListColumn } from '../books/shared/DataList';
 import { useRangeChips } from '../books/shared/Chips';
 import type { Chip } from '../books/shared/Chips';
 import { Masked, Money, useCount, useOpenQuestions } from '../books/shared/parts';
+import { selectionTarget } from '../books/shared/selection';
 import { useFilter } from '../books/shared/store';
 import type { FilterStore } from '../books/shared/store';
 import { PARTNER_STATUS_FILTERS, applyPartnerFilter, clearedPartnerFilter, hasPartnerFilters, isWholePartnerTotal, partnerRows } from './filter';
@@ -125,7 +126,7 @@ export function PartnersScreen({ kind, store }: { kind: Kind; store: FilterStore
       key: 'open',
       label: t('books.partners.col.open'),
       align: 'right',
-      cell: (row) => <Money cents={row.open} currency={base} target={{ kind: 'total', id: kind.total }} label={t(kind.words.amountLabel, { id: row.id })} provisional={kind.type === 'customer' && row.groupId !== null} />,
+      cell: (row) => <Money cents={row.open} currency={base} target={{ kind: 'partner', id: row.id, dateFrom: filter.dateFrom, dateTo: filter.dateTo }} label={t(kind.words.amountLabel, { id: row.id })} provisional={kind.type === 'customer' && row.groupId !== null} />,
     },
     {
       key: 'question',
@@ -173,7 +174,7 @@ export function PartnersScreen({ kind, store }: { kind: Kind; store: FilterStore
               <Money
                 cents={total}
                 currency={base}
-                target={isWholePartnerTotal(filter) ? { kind: 'total', id: kind.total } : undefined}
+                target={isWholePartnerTotal(filter) ? { kind: 'total', id: kind.total } : selectionTarget(kind.type === 'customer' ? 'customers' : 'suppliers', filter)}
                 label={t(kind.words.total)}
                 provisional={kind.type === 'customer' && openCounts.total > 0}
               />
