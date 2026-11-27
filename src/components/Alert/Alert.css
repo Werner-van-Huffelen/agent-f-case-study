@@ -12,7 +12,7 @@
 }
 
 .ds-alert__icon { flex-shrink: 0; margin-top: 1px; }
-.ds-alert__content { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ds-alert__content { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ds-alert__title { font-weight: 600; color: var(--ds-neutral-950); }
 .ds-alert__action { margin-top: 8px; }
 

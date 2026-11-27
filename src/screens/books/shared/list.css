@@ -31,7 +31,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px 24px;
-  padding: 12px 0 0;
+  margin-inline: var(--ds-shell-bleed, 0px);
+  padding: 12px var(--ds-shell-pad, 0px) 0;
   border-top: 1px solid var(--ds-neutral-200);
   font-size: 14px;
   line-height: 20px;

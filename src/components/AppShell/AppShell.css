@@ -78,8 +78,13 @@
   border-radius: 16px;
   background-color: var(--ds-content);
   /* Generous padding: the page header and the content share the same left edge. */
-  padding: 24px 32px 32px;
+  --ds-shell-pad: 32px;
+  padding: 24px var(--ds-shell-pad) 32px;
 }
+/* A divider in the content runs to the card's border: rows and sections bleed through the padding with margin-inline: var(--ds-shell-bleed), and put the padding back inside (decision 139). */
+.ds-shell__main { --ds-shell-bleed: calc(-1 * var(--ds-shell-pad)); }
+/* The page header's line under the title. */
+.ds-shell__main .ds-page-header { width: auto; margin-inline: var(--ds-shell-bleed); padding-inline: var(--ds-shell-pad); }
 /* Every page fills the card: no screen sets its own narrower column (decision 119). */
 .ds-shell__main > * { width: 100%; box-sizing: border-box; }
 

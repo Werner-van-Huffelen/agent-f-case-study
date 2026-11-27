@@ -78,7 +78,7 @@
 .ds-decisions__block { display: flex; flex-direction: column; gap: 8px; }
 .ds-decisions__block-title { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 600; }
 .ds-decisions__rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.ds-decisions__item { border-top: 1px solid var(--ds-neutral-200); }
+.ds-decisions__item { margin-inline: var(--ds-shell-bleed, 0px); padding-inline: var(--ds-shell-pad, 0px); border-top: 1px solid var(--ds-neutral-200); }
 .ds-decisions__item:last-child { border-bottom: 1px solid var(--ds-neutral-200); }
 .ds-decisions__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; width: 100%; padding: 12px 8px; border: 0; border-radius: 8px; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .ds-decisions__row:hover { background-color: var(--ds-neutral-50); }
@@ -97,7 +97,7 @@
 /* Answered questions as a compact list (Q14). */
 .ds-decisions__answered-list { display: flex; flex-direction: column; gap: 8px; }
 .ds-decisions__done-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.ds-decisions__done-row { border-top: 1px solid var(--ds-neutral-200); padding: 8px 0; }
+.ds-decisions__done-row { margin-inline: var(--ds-shell-bleed, 0px); padding: 8px var(--ds-shell-pad, 0px); border-top: 1px solid var(--ds-neutral-200); }
 .ds-decisions__done-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .ds-decisions__done-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; line-height: 20px; color: inherit; text-align: left; cursor: pointer; }
 .ds-decisions__done-toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-canvas), 0 0 0 4px var(--ds-primary); border-radius: 4px; }
@@ -122,8 +122,10 @@
 .ds-record__facts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 16px 20px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-content); list-style: none; font-size: 14px; line-height: 20px; }
 .ds-record__section { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .ds-record__rows { display: flex; flex-direction: column; width: 100%; margin: 0; padding: 0; list-style: none; }
-.ds-record__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--ds-neutral-200); }
+.ds-record__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-inline: calc(-1 * var(--ds-bleed-start, var(--ds-shell-pad, 0px))) calc(-1 * var(--ds-bleed-end, var(--ds-shell-pad, 0px))); padding: 12px var(--ds-bleed-end, var(--ds-shell-pad, 0px)) 12px var(--ds-bleed-start, var(--ds-shell-pad, 0px)); border-top: 1px solid var(--ds-neutral-200); }
 .ds-record__row:first-child { border-top: 0; }
+/* Inside the warning box the rows run to its border: its padding (16px) and the icon column (32px) are given back. */
+.ds-alert .ds-record__rows { --ds-bleed-start: 48px; --ds-bleed-end: 16px; }
 .ds-record__main { display: flex; flex: 1 1 280px; flex-direction: column; gap: 2px; min-width: 0; }
 .ds-record__title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500; }
 .ds-record__money { min-width: 112px; text-align: right; }

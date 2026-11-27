@@ -14,7 +14,7 @@
 
 /* The overview (decision 131): the briefing on top at full width, then a quiet divider with generous space, then the conversation. */
 .ds-review__overview { width: 100%; min-width: 0; scroll-margin-top: 16px; }
-.ds-review__divider { width: 100%; height: 0; margin: 16px 0; border: 0; border-top: 1px solid var(--ds-neutral-200); }
+.ds-review__divider { width: auto; height: 0; margin: 16px var(--ds-shell-bleed, 0px); border: 0; border-top: 1px solid var(--ds-neutral-200); }
 
 .ds-review__thread { display: flex; flex: 1; flex-direction: column; gap: 20px; min-width: 0; }
 /* The chatbox is pinned over the bottom of the thread, so the thread keeps room for it: its last turn never hides behind it. The thread sets --ds-review-composer-height to the chatbox's height. */
@@ -37,7 +37,7 @@
 /* The briefing. */
 .ds-review__briefing { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-content); }
 .ds-review__briefing-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.ds-review__briefing-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--ds-neutral-200); font-size: 14px; line-height: 20px; }
+.ds-review__briefing-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; margin: 0 -20px; padding: 8px 20px; border-top: 1px solid var(--ds-neutral-200); font-size: 14px; line-height: 20px; }
 .ds-review__briefing-row:first-child { border-top: 0; }
 .ds-review__briefing-money { min-width: 0; }
 

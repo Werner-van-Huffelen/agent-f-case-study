@@ -48,7 +48,7 @@
 
 /* Found while checking: one line per finding, details on demand. */
 .ds-home__findings { display: flex; flex-direction: column; align-self: stretch; margin: 0; padding: 0; list-style: none; }
-.ds-home__finding { padding: 8px 0; border-top: 1px solid var(--ds-neutral-200); }
+.ds-home__finding { margin-inline: var(--ds-shell-bleed, 0px); padding: 8px var(--ds-shell-pad, 0px); border-top: 1px solid var(--ds-neutral-200); }
 .ds-home__finding:last-child { border-bottom: 1px solid var(--ds-neutral-200); }
 .ds-home__finding .ds-disclosure__toggle { color: var(--ds-neutral-950); font-size: 16px; line-height: 24px; }
 .ds-home__finding-title { font-size: 16px; line-height: 24px; font-weight: 500; }
