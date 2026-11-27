@@ -145,6 +145,7 @@ Format: `- [ ] Q<n> · title` with the details indented under it. Done tickets g
   - A deterministic parser from sentence to filter object (EN and DE, profile words), at least 20 phrasings tested; filters shown and editable; unknown words named, never dropped; a name that fits two partners asks which one.
   - The result is a table with count and total (Amounts), matching a recompute; saved views under "My views" in the sidebar, surviving a reload; permissions as F12.
   - Ask in the command palette (⌘K) and in the review thread's composer (Q15).
+  - **Chat overlay on every screen (#118):** a floating chat you can hide (the choice persists); on the Books screens a sentence sets that screen's filters, shown as chips you can edit, through Q16's typed filter objects. It is the guide's form outside the review. Part 1 (parser and tests, `src/domain/views/`) runs now; part 2 (the overlay) after Q15 and Q16 merge.
   - Owns `src/domain/views/`, `src/screens/views/`.
 - [ ] Q18 · Wave 3 gate (after Q16 and Q17)
   - Opus reviewer on the diff since 8875773 (Q15, Q16, Q17).

@@ -76,3 +76,10 @@ export function focusOf(groups: DecisionGroup[], decisions: Decided, rules: Prio
 
 /** A score from 0 to 100 as a bar: the group's highest question score. */
 export const scoreOf = (group: DecisionGroup): number => Math.max(0, Math.min(100, group.topScore));
+
+const NOTE_KEYS: Record<string, string> = {
+  'urgency.moneyAtRisk.none.masterDataOnly': 'decisions.row.masterData',
+  'urgency.moneyAtRisk.none.vatCharged': 'decisions.row.noTax',
+};
+/** The string key that says, in a few words, why a group has no money at risk. */
+export const riskNoteKey = (reason: string | null): string => (reason !== null && NOTE_KEYS[reason]) || 'decisions.row.noAmount';

@@ -3,7 +3,7 @@ import { Amount, Badge, Disclosure, Tag } from '../../components';
 import type { BadgeColor } from '../../components';
 import type { DecisionGroup } from '../../domain';
 import { useProfile, useT } from '../../profile';
-import { riskOf, scoreOf } from './focus';
+import { riskNoteKey, riskOf, scoreOf } from './focus';
 import type { Section } from './focus';
 import { LABEL_COLOR, waitingOn } from './model';
 import type { Decided } from './model';
@@ -71,11 +71,6 @@ export function PriorityRow({ group, decisions, onOpen, badge, detail, showWaiti
   );
 }
 
-const NOTE_KEYS: Record<string, string> = {
-  'urgency.moneyAtRisk.none.masterDataOnly': 'decisions.row.masterData',
-  'urgency.moneyAtRisk.none.vatCharged': 'decisions.row.noTax',
-};
-const riskNoteKey = (reason: string | null): string => (reason !== null && NOTE_KEYS[reason]) || 'decisions.row.noAmount';
 
 interface SectionProps {
   title: string;
