@@ -183,3 +183,31 @@ describe('the home screen: roles', () => {
     expect(screen.getByRole('button', { name: 'Follow a number to its source' })).toBeTruthy();
   });
 });
+
+describe('the home screen: open receivables', () => {
+  const receivablesCard = () => within(screen.getByRole('list', { name: 'What arrived' })).getByRole('button', { name: /^Open receivables/ });
+
+  it('marks the open receivables provisional while questions are open, as the hand-over does', async () => {
+    await renderHome('finance_lead');
+    expect(receivablesCard().getAttribute('aria-label') ?? receivablesCard().textContent).toMatch(/Provisional while \d+ questions are open/);
+  });
+
+  it('shows them as final when no question is open', async () => {
+    const b = await books();
+    const groups = groupDecisions(b, resolvePriorityRules(profile));
+    const decisions: Record<string, { option: string; by: string; at: string }> = {};
+    for (const id of groups.flatMap((g) => g.decisionIds)) decisions[id] = { option: b.decisionById.get(id)!.options[0].id, by: 'finance_lead', at: '2026-11-26T10:00:00.000Z' };
+    await renderHome('finance_lead', { decisions });
+    expect(`${receivablesCard().getAttribute('aria-label') ?? ''} ${receivablesCard().textContent}`).not.toMatch(/Provisional/);
+  });
+
+  it('completes step 4 when they are opened from the home card', async () => {
+    const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1] });
+    render(<App load={loadBooksOnce} storage={storage} />);
+    await screen.findByRole('heading', { level: 1, name: 'Your books' });
+    fireEvent.click(receivablesCard());
+    await screen.findByRole('complementary', { name: 'Where this number comes from' });
+    const key = Object.keys(storage.data).find((k) => k.includes(NORDLICHT))!;
+    expect(JSON.parse(storage.data[key]).completed).toContain(4);
+  });
+});
