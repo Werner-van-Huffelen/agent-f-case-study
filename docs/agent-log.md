@@ -312,3 +312,9 @@ Template for each run:
 
 **Did:** `--ds-shell-pad` and `--ds-shell-bleed` on the content card; the page-header line, the review divider and briefing rows, the table footer, home findings, decisions rows, the tax advisor's report rows and the lineage rows now bleed through their container's padding. Table rows and sidebar dividers were already full width.
 **Checks:** 994 unit tests, check clean, 11 e2e pass; the agent measured divider edges in the browser, I looked at home.
+
+## Run 49 · Q26 flaky books tests · Sonnet · main checkout · 27 Nov
+
+**Did:** found the cause Q19 missed: the books load outside `act()`, so a test could click or type after the heading appeared but before the screen subscribed to its filter store, and the table stayed unfiltered ("expected '60 suppliers…' to contain '42 suppliers'"). `openScreen` now flushes effects once the heading is there; the 10 s wait went back to 1 s. No app code changed.
+**Left:** the mechanism is inferred, not proven step by step: it failed only 2 times in about 25 runs before the fix.
+**Checks:** full suite 5 of 5 and 4 concurrent runs, books folder 10 of 10; my own 2 more full runs passed; check clean, 11 e2e pass.
