@@ -94,3 +94,7 @@
 .ds-gallery__shell { height: 400px; width: 100%; overflow: hidden; }
 .ds-gallery__shell > .ds-shell { height: 100%; min-height: 0; }
 .ds-gallery__shell-panel { padding: 16px; }
+
+.ds-gallery__contrast { border-collapse: collapse; font-size: 14px; }
+.ds-gallery__contrast th, .ds-gallery__contrast td { padding: 4px 16px 4px 0; text-align: left; font-weight: 400; }
+.ds-gallery__contrast thead th { font-weight: 600; }

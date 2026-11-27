@@ -10,6 +10,7 @@ import type { DecisionGroup } from '../../domain';
 import { toCents } from '../../data/money';
 import type { Invoice, Partner, BankTransaction } from '../../data/types';
 import { useProfile, useT } from '../../profile';
+import { formatDate } from '../lineage/shared';
 import { Figure, UnknownFigure } from './Figure';
 import { invoiceTarget, transactionTarget } from './model';
 import { useNavigator } from '../../app/Navigation';
@@ -53,6 +54,7 @@ function PartnerBlock({ partner }: { partner: Partner }) {
 
 function InvoiceBlock({ invoice, decisionId }: { invoice: Invoice; decisionId: string }) {
   const t = useT();
+  const { locale } = useProfile();
   const text = useDecisionText();
   const label = t('decisions.evidence.invoice', { id: invoice.id });
   const target = invoiceTarget(invoice.id);
@@ -63,7 +65,7 @@ function InvoiceBlock({ invoice, decisionId }: { invoice: Invoice; decisionId: s
       <h3 className="ds-decisions__record-title">{label}</h3>
       <dl className="ds-decisions__facts">
         <Row label={t('decisions.evidence.partner')}>{invoice.partner_name}</Row>
-        <Row label={t('decisions.evidence.date')}>{invoice.date}</Row>
+        <Row label={t('decisions.evidence.date')}>{formatDate(invoice.date, locale)}</Row>
         <Row label={t('decisions.evidence.description')}>{invoice.description}</Row>
         <Row label={t('decisions.evidence.net')}>
           <Figure cents={toCents(invoice.original.net.amount)} currency={invoice.original.net.currency} label={label} target={target} dependsOn={depends} />
@@ -86,6 +88,7 @@ function InvoiceBlock({ invoice, decisionId }: { invoice: Invoice; decisionId: s
 
 function TransactionBlock({ transaction, decisionId }: { transaction: BankTransaction; decisionId: string }) {
   const t = useT();
+  const { locale } = useProfile();
   const { canSeeBankDetails } = usePermissions();
   const label = t('decisions.evidence.payment', { id: transaction.id });
   const depends = [decisionId, ...(transaction.decision_ids ?? [])];
@@ -93,7 +96,7 @@ function TransactionBlock({ transaction, decisionId }: { transaction: BankTransa
     <section className="ds-decisions__record" aria-label={label}>
       <h3 className="ds-decisions__record-title">{label}</h3>
       <dl className="ds-decisions__facts">
-        <Row label={t('decisions.evidence.date')}>{transaction.booking_date}</Row>
+        <Row label={t('decisions.evidence.date')}>{formatDate(transaction.booking_date, locale)}</Row>
         {canSeeBankDetails && <Row label={t('decisions.evidence.counterparty')}>{transaction.counterparty_name}</Row>}
         {canSeeBankDetails && <Row label={t('decisions.evidence.reference')}>{transaction.reference}</Row>}
         <Row label={t('decisions.evidence.amount')}>
@@ -191,7 +194,7 @@ export function AppliesTable({ group, editable, onApart, onChange, now }: Applie
     const record = noun === 'payments' ? transaction : invoice;
     const name = record?.id ?? partners.join(', ');
     const aside = (noun === 'payments' ? transaction?.counterparty_name : invoice?.partner_name) ?? '';
-    const date = noun === 'payments' ? transaction?.booking_date : invoice?.date;
+    const date = formatDate((noun === 'payments' ? transaction?.booking_date : invoice?.date) ?? null, locale);
     const money = decision.amount_affected;
     // The engine labels some amounts in the base currency although the invoices are in another one (F5).
     const wrongLabel = mislabelled?.decisionIds.includes(id) ?? false;

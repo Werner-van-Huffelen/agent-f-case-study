@@ -6,8 +6,9 @@ import type { Translator } from '../../profile';
 import { say, sayLabel, sayLine } from './say';
 
 const TAG_COLORS: Record<string, BadgeColor> = {
-  'urgency.label.doNow': 'warning',
-  'urgency.label.next': 'blue-light',
+  'urgency.label.doNow': 'error',
+  'urgency.label.next': 'warning',
+  'urgency.label.canWait': 'gray',
 };
 
 const HIERARCHY = { primary: 'primary', secondary: 'secondary', link: 'link-gray' } as const;

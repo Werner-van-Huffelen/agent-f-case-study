@@ -90,10 +90,13 @@ export function Shell() {
     document.querySelector<HTMLElement>('main')?.focus();
   }, [view, groupId]);
 
-  const doNow = useMemo(() => {
-    let count = 0;
-    for (const group of groups) for (const question of group.questions) if (question.label === 'doNow' && !(question.decisionId in state.decisions)) count += 1;
-    return count;
+  const { doNow, next: nextOpen } = useMemo(() => {
+    const open = { doNow: 0, next: 0 };
+    for (const group of groups) for (const question of group.questions) if (!(question.decisionId in state.decisions)) {
+      if (question.label === 'doNow') open.doNow += 1;
+      else if (question.label === 'next') open.next += 1;
+    }
+    return open;
   }, [groups, state.decisions]);
   const decidedCount = Object.keys(state.decisions).length;
 
@@ -108,6 +111,7 @@ export function Shell() {
         key: 'decisions',
         label: t(canDecide ? 'shell.nav.review' : 'shell.nav.record'),
         icon: <Icon name="inbox-01" size={20} />,
+        badgeTone: canDecide && doNow > 0 ? 'error' : canDecide && nextOpen > 0 ? 'warning' : 'gray',
         compactBadge: canDecide ? (doNow > 0 ? doNow : counts.total) : decidedCount,
         badge: canDecide ? (doNow > 0 ? t('shell.nav.review.doNow', { count: doNow }) : t('shell.nav.review.open', { count: counts.total })) : t('shell.nav.record.decided', { count: decidedCount }),
       });
@@ -119,7 +123,7 @@ export function Shell() {
     add('suppliers', 'truck-01', 'shell.nav.section.contacts');
     add('vat', 'receipt-check', 'shell.nav.section.reports');
     return list;
-  }, [t, roleView, permissions.canDecide, doNow, decidedCount, counts.total]);
+  }, [t, roleView, permissions.canDecide, doNow, nextOpen, decidedCount, counts.total]);
 
   const currentKey = view;
 

@@ -1,6 +1,6 @@
 import { useAppData, useNavigator, useT } from '../../app';
 import { hasString } from '../../app/titles';
-import { Amount, Button, Disclosure, EmptyState } from '../../components';
+import { Amount, Badge, Button, Disclosure, EmptyState, Icon } from '../../components';
 import type { Finding } from '../../domain';
 import { useProfile } from '../../profile';
 import { roleNameOf } from './roles';
@@ -56,7 +56,12 @@ export function Findings() {
               <li key={finding.id} className="ds-home__finding" data-finding={finding.kind}>
                 <Disclosure
                   label={title}
-                  aside={shown && amountOf(finding, shown.key, shown.cents, shown.currency, headline)}
+                  aside={
+                    <span className="ds-home__finding-aside">
+                      <Badge size="sm" color="warning" icon="only" iconElement={<Icon name="alert-triangle" size={12} />} />
+                      {shown && amountOf(finding, shown.key, shown.cents, shown.currency, headline)}
+                    </span>
+                  }
                 >
                   <div className="ds-home__finding-details">
                     {[t(finding.whyKey, finding.params), ...details.map((key) => t(key, finding.params))].map((sentence) => (

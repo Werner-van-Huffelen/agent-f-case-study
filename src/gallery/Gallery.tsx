@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SIGNAL_PAIRS, contrastOf } from './contrast';
 import {
   Alert,
   AppShell,
@@ -449,6 +450,33 @@ export function Gallery() {
             <Badge type="pill-color" color="brand">Pill</Badge>
             <Badge type="badge-color" color="brand">Badge</Badge>
             <Badge type="badge-modern" color="gray">Modern</Badge>
+          </Variant>
+        </Section>
+        <Section title="Signal colours">
+          <Variant label="Urgency and status, each with its word">
+            <Badge color="error">Do now</Badge>
+            <Badge color="warning">Next</Badge>
+            <Badge color="gray">Can wait</Badge>
+            <Badge color="success">Done</Badge>
+            <Badge color="blue-light">Quick</Badge>
+            <Badge color="warning" icon="only" iconElement={<Icon name="alert-triangle" size={12} />} />
+            <Badge color="success" icon="icon-leading" iconElement={<Icon name="check" size={12} />}>Balanced</Badge>
+          </Variant>
+          <Variant label="Contrast (WCAG), at least 4.5:1">
+            <table className="ds-gallery__contrast">
+              <thead>
+                <tr><th scope="col">Combination</th><th scope="col">Used for</th><th scope="col">Ratio</th></tr>
+              </thead>
+              <tbody>
+                {SIGNAL_PAIRS.map((pair) => (
+                  <tr key={pair.name}>
+                    <th scope="row">{pair.name}</th>
+                    <td>{pair.use}</td>
+                    <td>{contrastOf(pair).toFixed(2)}:1</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </Variant>
         </Section>
         <Section title="Tag">

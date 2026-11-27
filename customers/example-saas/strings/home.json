@@ -6,6 +6,7 @@
     "home.figure.creditNotes": "Open credit notes",
     "home.figure.payables": "Open payables",
     "home.figure.balance": "Books balance",
+    "home.figure.balance.ok": "Balanced",
     "home.figure.balance.context.off": "Debits and credits don't match",
     "home.figure.questions": "Questions for you",
     "home.balance.off.title": "The books don't balance",

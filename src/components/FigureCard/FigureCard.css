@@ -51,3 +51,8 @@ button.ds-figure { cursor: pointer; }
 
 .ds-figure__count { font-variant-numeric: tabular-nums; }
 .ds-figure__context { font-size: 14px; line-height: 20px; color: var(--ds-c-7f7f79); }
+
+/* Signal colours: the figure takes the colour of its urgency; the label (or the badge) is the word that goes with it. */
+.ds-figure--error .ds-figure__value { color: var(--ds-c-b42318); }
+.ds-figure--warning .ds-figure__value { color: var(--ds-c-b54708); }
+.ds-figure__status { display: inline-flex; margin-top: 4px; }

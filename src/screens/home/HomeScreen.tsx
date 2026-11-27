@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ScreenHeader, stepsFor, useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useT } from '../../app';
 import { toCents } from '../../data/money';
-import { Alert, Button, FigureCard, Icon } from '../../components';
+import { Alert, Badge, Button, FigureCard, Icon } from '../../components';
 import type { LineageTotalId } from '../../domain';
 import { useProfile } from '../../profile';
 import { Findings } from './Findings';
@@ -19,11 +19,12 @@ export function HomeScreen() {
   return permissions.view === 'overview' ? <Overview /> : <FullHome />;
 }
 
-/** How many open questions are Do now, after what has been decided in this walkthrough. */
-function useDoNowOpen(): number {
+/** How many open questions are Do now and how many are Next, after what has been decided in this walkthrough. */
+function useOpenByLabel(): { doNow: number; next: number } {
   const { groups } = useAppData();
   const { state } = useApp();
-  return groups.reduce((sum, group) => sum + group.questions.filter((q) => q.label === 'doNow' && !(q.decisionId in state.decisions)).length, 0);
+  const open = (label: 'doNow' | 'next') => groups.reduce((sum, group) => sum + group.questions.filter((q) => q.label === label && !(q.decisionId in state.decisions)).length, 0);
+  return { doNow: open('doNow'), next: open('next') };
 }
 
 function FullHome() {
@@ -34,7 +35,7 @@ function FullHome() {
   const { go, openPanel } = useNavigator();
   const permissions = usePermissions();
   const openCounts = useOpenCounts();
-  const doNowOpen = useDoNowOpen();
+  const { doNow: doNowOpen, next: nextOpen } = useOpenByLabel();
 
   useEffect(() => {
     actions.reachStep(2);
@@ -94,6 +95,13 @@ function FullHome() {
         <h2 id="ds-home-next" className="ds-home__heading">
           {next.title}
         </h2>
+        {permissions.canDecide && !handoverReady && (doNowOpen > 0 || nextOpen > 0) && (
+          <div className="ds-home__signal">
+            <Badge size="sm" color={doNowOpen > 0 ? 'error' : 'warning'}>
+              {t(doNowOpen > 0 ? 'urgency.label.doNow' : 'urgency.label.next')}
+            </Badge>
+          </div>
+        )}
         <p className="ds-home__line">{next.line}</p>
         <div className="ds-home__actions">
           <Button hierarchy="cta" size="lg" onClick={carryOn}>
@@ -147,6 +155,7 @@ function FullHome() {
           <FigureCard
             label={t('home.figure.balance')}
             icon={<Icon name="check-circle" size={16} />}
+            status={balanced ? { label: t('home.figure.balance.ok'), color: 'success', icon: <Icon name="check" size={12} /> } : undefined}
             context={balanced ? undefined : t('home.figure.balance.context.off')}
             cents={toCents(debits)}
             currency={currency}

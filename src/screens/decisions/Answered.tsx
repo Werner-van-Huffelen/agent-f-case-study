@@ -7,7 +7,8 @@ import { useApp, usePermissions } from '../../app/AppState';
 import { candidateRecords, decisionEffect, referencedInvoices, referencedTransactions } from '../../domain';
 import type { DecisionGroup } from '../../domain';
 import { toCents } from '../../data/money';
-import { useT } from '../../profile';
+import { useProfile, useT } from '../../profile';
+import { formatDate } from '../lineage/shared';
 import { Effect } from './Effect';
 import { Masked } from './Evidence';
 import { Figure } from './Figure';
@@ -24,6 +25,7 @@ const show = (value: unknown) => value as ReactNode;
  */
 export function Subject({ decisionId, withLineage = false }: { decisionId: string; withLineage?: boolean }) {
   const t = useT();
+  const { locale } = useProfile();
   const { books } = useAppData();
   const { canSeeBankDetails } = usePermissions();
   const decision = books.decisionById.get(decisionId);
@@ -39,7 +41,7 @@ export function Subject({ decisionId, withLineage = false }: { decisionId: strin
           label={t('decisions.evidence.payment', { id: transaction.id })}
           target={withLineage ? transactionTarget(transaction.id) : undefined}
         />
-        <span className="ds-decisions__muted">{transaction.booking_date}</span>
+        <span className="ds-decisions__muted">{formatDate(transaction.booking_date, locale)}</span>
         {canSeeBankDetails && transaction.counterparty_name && <Masked kind="contact" value={transaction.counterparty_name} name={t('decisions.evidence.counterparty')} />}
       </span>
     );
@@ -94,7 +96,7 @@ function AnsweredRow({ cluster, editable, onUndo }: { cluster: Cluster; editable
         {!batch && <Subject decisionId={first} />}
         <button type="button" className="ds-decisions__done-toggle" aria-expanded={open} onClick={() => setOpen((was) => !was)}>
           <Icon name={open ? 'chevron-down' : 'chevron-right'} size={16} />
-          <span>{batch ? summary : `→ ${result}`}</span>
+          <span>{batch ? summary : result}</span>
         </button>
         {editable && (
           <Button hierarchy="link-color" size="sm" aria-label={t('decisions.undo.of', { what })} onClick={() => onUndo(cluster.ids)}>
@@ -117,6 +119,7 @@ function AnsweredRow({ cluster, editable, onUndo }: { cluster: Cluster; editable
 /** The records an answer can point at, best fit first, to pick one (the open invoice a payment settles, the credit note a refund belongs to). */
 export function RecordPicker({ decisionId, option, value, onPick }: { decisionId: string; option: string; value: string | null; onPick: (recordId: string) => void }) {
   const t = useT();
+  const { locale } = useProfile();
   const { books } = useAppData();
   const candidates = candidateRecords(books, decisionId, option);
   const columns: TableColumn[] = [
@@ -133,7 +136,7 @@ export function RecordPicker({ decisionId, option, value, onPick }: { decisionId
       record: (
         <span className="ds-decisions__cell">
           <span className="ds-decisions__cell-main">{invoice.id}</span>
-          <span className="ds-decisions__muted">{[invoice.partner_name, invoice.date].join(' · ')}</span>
+          <span className="ds-decisions__muted">{[invoice.partner_name, formatDate(invoice.date, locale)].join(' · ')}</span>
         </span>
       ),
       open: <Figure cents={toCents(invoice.payment.open.amount)} currency={invoice.payment.open.currency} label={invoice.id} target={invoiceTarget(invoice.id)} align="end" />,

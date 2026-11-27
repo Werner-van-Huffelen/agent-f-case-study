@@ -31,7 +31,7 @@ const NavItemBase: React.FC<NavItemBaseProps> = ({
         >
           <div className="ds-nav-item__content">
             <span className="ds-nav-item__icon" aria-hidden="true">{item.icon}</span>
-            {count !== undefined && count !== 0 && count !== '' && <span className="ds-nav-item__rail-badge" aria-hidden="true">{count}</span>}
+            {count !== undefined && count !== 0 && count !== '' && <span className={['ds-nav-item__rail-badge', item.badgeTone ? `ds-nav-item__rail-badge--${item.badgeTone}` : ''].filter(Boolean).join(' ')} aria-hidden="true">{count}</span>}
             {hasDot && <span className="ds-nav-item__rail-dot" aria-hidden="true" />}
           </div>
         </Tag>
@@ -62,7 +62,7 @@ const NavItemBase: React.FC<NavItemBaseProps> = ({
           <span className="ds-nav-item__label">{item.label}</span>
         </div>
         {showBadge && item.badge !== undefined && (
-          <span className="ds-nav-item__badge">{item.badge}</span>
+          <span className={['ds-nav-item__badge', item.badgeTone ? `ds-nav-item__badge--${item.badgeTone}` : ''].filter(Boolean).join(' ')}>{item.badge}</span>
         )}
         {showChevron && (
           <svg className="ds-nav-item__chevron" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round">

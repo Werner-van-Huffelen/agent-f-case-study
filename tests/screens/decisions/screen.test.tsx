@@ -6,6 +6,7 @@ import type { Books, DecisionGroup } from '../../../src/domain';
 import { formatMoney, toCents } from '../../../src/data/money';
 import { loadProfile, resolvePriorityRules } from '../../../src/profile';
 import { combineEffects, suggestionSpread, titleParams, waitingOn } from '../../../src/screens/decisions/model';
+import { formatDate } from '../../../src/screens/lineage/shared';
 import { visibleText, wordCount } from '../content/words';
 import { loadBooksOnce } from '../../app/helpers';
 import { copy, groupHash, renderDecisions, saved, where } from './helpers';
@@ -444,8 +445,10 @@ describe('answered questions you can read (Q14)', () => {
     expect(rows).toHaveLength(3);
     done.forEach((id, i) => {
       const transaction = books.transactionById.get(books.decisionById.get(id)!.references.find((r) => r.transaction)!.transaction!)!;
-      expect(rows[i].textContent).toContain(transaction.booking_date);
+      expect(rows[i].textContent).toContain(formatDate(transaction.booking_date, 'de-DE'));
       if (best[i]) expect(rows[i].textContent).toContain(best[i]);
+      expect(rows[i].querySelector('.ds-decisions__done-toggle')!.textContent!.trim().startsWith('→')).toBe(false);
+      expect(rows[i].textContent).not.toContain(transaction.booking_date);
       expect(within(rows[i] as HTMLElement).getByRole('button', { name: /^Undo/ })).toBeTruthy();
     });
     // No card per answer any more.
@@ -463,7 +466,7 @@ describe('answered questions you can read (Q14)', () => {
     const now = document.querySelector('.ds-decisions__now')!;
     const current = books.decisionById.get(group.questions.map((q) => q.decisionId).filter((id) => !(id in decisions))[0])!;
     const transaction = books.transactionById.get(current.references.find((r) => r.transaction)!.transaction!)!;
-    expect(now.textContent).toContain(transaction.booking_date);
+    expect(now.textContent).toContain(formatDate(transaction.booking_date, 'de-DE'));
   });
 
   it('keeps a batch answer as one row', async () => {

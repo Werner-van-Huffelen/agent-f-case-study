@@ -1,5 +1,7 @@
 import { formatMoney } from '../../data/money';
 import { Amount } from '../Amount';
+import { Badge } from '../Badge';
+import { Icon } from '../Icons';
 import type { FigureCardProps } from './FigureCard.types';
 
 /** A large figure with its label. With onOpen the whole card is one button that opens the lineage. */
@@ -15,6 +17,8 @@ const FigureCard = ({
   currency,
   locale,
   count,
+  status,
+  tone,
   className = '',
 }: FigureCardProps) => {
   const isMoney = count === undefined;
@@ -27,7 +31,8 @@ const FigureCard = ({
       ? (stateLabel ?? '')
       : formatForName(cents as number, currency ?? '', locale ?? '')
     : String(count);
-  const name = [label, display, change?.label, isProvisional ? stateLabel : null, context].filter(Boolean).join(', ');
+  const signal = status ?? (isProvisional && stateLabel ? { label: stateLabel, color: 'warning' as const, icon: <Icon name="alert-triangle" size={12} /> } : undefined);
+  const name = [label, display, change?.label, isProvisional ? stateLabel : null, status?.label, context].filter(Boolean).join(', ');
 
   const figure = isMoney ? (
     <Amount
@@ -52,12 +57,20 @@ const FigureCard = ({
       </span>
       <span className="ds-figure__label">{label}</span>
       {context && <span className="ds-figure__context">{context}</span>}
+      {signal && (
+        <span className="ds-figure__status">
+          <Badge size="sm" color={signal.color} icon={signal.icon ? 'icon-leading' : 'none'} iconElement={signal.icon}>
+            {signal.label}
+          </Badge>
+        </span>
+      )}
     </>
   );
 
   const classes = [
     'ds-figure',
     isProvisional ? 'ds-figure--provisional' : '',
+    tone ? `ds-figure--${tone}` : '',
     onOpen ? 'ds-figure--interactive' : '',
     className,
   ]

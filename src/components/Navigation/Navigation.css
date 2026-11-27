@@ -118,6 +118,10 @@
   color: var(--ds-c-61615b);
   flex-shrink: 0;
 }
+/* Signal tones: the same tints and text colours as the Badge. */
+.ds-nav-item__badge--error { background-color: var(--ds-c-fef2f1); color: var(--ds-c-b42318); }
+.ds-nav-item__badge--warning { background-color: var(--ds-c-fff9eb); color: var(--ds-c-b54708); }
+.ds-nav-item__badge--gray { background-color: var(--ds-neutral-50); color: var(--ds-c-61615b); }
 
 .ds-nav-item__chevron {
   flex-shrink: 0;
@@ -782,6 +786,9 @@
   font-weight: 600;
   text-align: center;
 }
+.ds-nav-item__rail-badge--error { background-color: var(--ds-c-b42318); color: var(--ds-white); }
+.ds-nav-item__rail-badge--warning { background-color: var(--ds-c-fff9eb); color: var(--ds-c-b54708); box-shadow: inset 0 0 0 1px var(--ds-c-fede88); }
+.ds-nav-item__rail-badge--gray { background-color: var(--ds-neutral-50); color: var(--ds-c-61615b); box-shadow: inset 0 0 0 1px var(--ds-neutral-200); }
 .ds-nav-item__rail-dot {
   position: absolute;
   top: 6px;

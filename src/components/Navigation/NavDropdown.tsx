@@ -38,7 +38,7 @@ const NavDropdown: React.FC<NavDropdownProps> = ({
             <span className="ds-nav-item__label">{item.label}</span>
           </div>
           {item.badge !== undefined && (
-            <span className="ds-nav-item__badge">{item.badge}</span>
+            <span className={['ds-nav-item__badge', item.badgeTone ? `ds-nav-item__badge--${item.badgeTone}` : ''].filter(Boolean).join(' ')}>{item.badge}</span>
           )}
           <svg
             className={`ds-nav-item__chevron ${open ? 'ds-nav-item__chevron--up' : ''}`}

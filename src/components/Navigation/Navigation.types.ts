@@ -7,6 +7,8 @@ export interface NavItem {
   icon?: ReactNode;
   badge?: string | number;
   dot?: boolean;
+  /** Colours the badge by how urgent it is: red, amber or grey. The badge text is the word that goes with it. */
+  badgeTone?: 'error' | 'warning' | 'gray';
   /** The short count shown on the icon when the sidebar is collapsed to its rail. Without it, a badge shows as a small dot. */
   compactBadge?: string | number;
   disabled?: boolean;

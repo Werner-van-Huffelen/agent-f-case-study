@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { AmountState } from '../Amount';
+import type { BadgeColor } from '../Badge';
 
 export interface FigureCardProps {
   /** What the figure is, e.g. "Open receivables". */
@@ -22,5 +23,9 @@ export interface FigureCardProps {
   locale?: string;
   /** The figure as a plain count. */
   count?: number;
+  /** A signal badge under the figure, with its words: for what the card says in colour (e.g. "Balanced", green with a check). A provisional figure gets an amber one from `stateLabel`. */
+  status?: { label: string; color: BadgeColor; icon?: ReactNode };
+  /** Colours the figure by how urgent it is. The card's label is the word that goes with it. */
+  tone?: 'error' | 'warning' | 'gray';
   className?: string;
 }

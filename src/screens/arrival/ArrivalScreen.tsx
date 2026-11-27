@@ -183,11 +183,11 @@ export function ArrivalScreen() {
     { key: 'rejected', label: t('arrival.way.rejected'), count: figures.rowsRejected, onOpen: openDetails },
   ];
 
-  const topics: { key: string; label: string; count: number; onOpen: () => void }[] = [
-    { key: 'doNow', label: t('arrival.topics.doNow'), count: urgency.doNow, onOpen: () => go('decisions') },
-    { key: 'next', label: t('arrival.topics.next'), count: urgency.next, onOpen: () => go('decisions') },
-    { key: 'canWait', label: t('arrival.topics.canWait'), count: urgency.canWait, onOpen: () => go('decisions') },
-    { key: 'found', label: t('arrival.topics.found'), count: findings.length, onOpen: () => go('home') },
+  const topics: { key: string; label: string; count: number; tone: 'error' | 'warning' | 'gray'; onOpen: () => void }[] = [
+    { key: 'doNow', label: t('arrival.topics.doNow'), count: urgency.doNow, tone: 'error', onOpen: () => go('decisions') },
+    { key: 'next', label: t('arrival.topics.next'), count: urgency.next, tone: 'warning', onOpen: () => go('decisions') },
+    { key: 'canWait', label: t('arrival.topics.canWait'), count: urgency.canWait, tone: 'gray', onOpen: () => go('decisions') },
+    { key: 'found', label: t('arrival.topics.found'), count: findings.length, tone: 'warning', onOpen: () => go('home') },
   ];
 
   const replay = (
@@ -239,7 +239,7 @@ export function ArrivalScreen() {
               <ul className="ds-arrival__figures" aria-label={t('arrival.topics.label')}>
                 {topics.map((topic) => (
                   <li key={topic.key} className={`ds-arrival__figure ds-arrival__figure--${topic.key}`}>
-                    <FigureCard label={topic.label} count={topic.count} onOpen={topic.onOpen} />
+                    <FigureCard label={topic.label} count={topic.count} tone={topic.tone} onOpen={topic.onOpen} />
                   </li>
                 ))}
               </ul>

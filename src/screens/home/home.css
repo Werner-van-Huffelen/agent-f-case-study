@@ -62,3 +62,6 @@
 
 /* The managing director's two lines. */
 .ds-home__lines { display: flex; flex-direction: column; gap: 24px; }
+
+.ds-home__signal { display: flex; }
+.ds-home__finding-aside { display: inline-flex; align-items: center; gap: 12px; }
