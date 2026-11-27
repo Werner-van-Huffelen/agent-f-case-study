@@ -10,7 +10,7 @@ const AT = '2026-11-26T10:00:00.000Z';
 
 describe('the app state', () => {
   it('starts with no role, no progress and nothing decided', () => {
-    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, sidebarGuideChoice: null, signedOff: null, quickCheck: {}, savedViews: {} });
+    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, sidebarGuideChoice: null, signedOff: null, invited: {}, quickCheck: {}, savedViews: {} });
   });
 
   it('stores the role', () => {
@@ -65,6 +65,23 @@ describe('the app state', () => {
   it('records the first sign-off only', () => {
     const state = run([{ type: 'selectRole', role: 'finance_lead' }, { type: 'signOff', at: AT }]);
     expect(reducer({ ...state, role: 'owner' }, { type: 'signOff', at: 'later' }).signedOff?.at).toBe(AT);
+  });
+
+  it('stores who is invited with the sign-off, and nobody when no one is', () => {
+    const base = run([{ type: 'selectRole', role: 'finance_lead' }]);
+    expect(reducer(base, { type: 'signOff', at: AT, invite: ['tax_advisor'] }).invited).toEqual({ tax_advisor: { by: 'finance_lead', at: AT } });
+    expect(reducer(base, { type: 'signOff', at: AT, invite: [] }).invited).toEqual({});
+    expect(reducer(base, { type: 'signOff', at: AT }).invited).toEqual({});
+    // The first sign-off is the only one: a later one doesn't add an invite.
+    const signed = reducer(base, { type: 'signOff', at: AT, invite: [] });
+    expect(reducer(signed, { type: 'signOff', at: 'later', invite: ['tax_advisor'] })).toBe(signed);
+  });
+
+  it('keeps the invite across a reload', () => {
+    const storage = fakeStorage();
+    const state = reducer(run([{ type: 'selectRole', role: 'finance_lead' }]), { type: 'signOff', at: AT, invite: ['tax_advisor'] });
+    saveState(storage, 'acme', state);
+    expect(loadState(storage, 'acme').invited).toEqual({ tax_advisor: { by: 'finance_lead', at: AT } });
   });
 
   it('resets to the start', () => {
@@ -138,6 +155,7 @@ describe('saving and resuming', () => {
       sidebarCollapsed: false,
       sidebarGuideChoice: null,
       signedOff: null,
+      invited: {},
       quickCheck: {},
       savedViews: {},
     });

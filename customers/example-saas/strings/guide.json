@@ -41,7 +41,7 @@
     "guide.trace.how": "Every figure opens down to the invoices behind it and the row of the old export they came from.",
     "guide.handover.lead": "That's everything that was yours to decide.",
     "guide.handover.open": "{count} questions are still open, and the hand-over shows them before you sign.",
-    "guide.handover.ready": "Nothing is left open, so you can invite your tax advisor and sign off.",
+    "guide.handover.ready": "Nothing is left open, so you can sign off and invite your tax advisor.",
     "guide.done.lead": "That's all there is for your role.",
     "guide.done.waiting": "{count} questions are still open with the finance lead.",
     "guide.done.nothing": "Nothing is open, and every number opens down to its source.",

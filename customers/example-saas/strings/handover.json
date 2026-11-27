@@ -15,11 +15,6 @@
     "handover.check.findings.some": "{count} findings are waiting to be read.",
     "handover.check.status.done": "Done",
     "handover.check.status.open": "Open",
-    "handover.invite.heading": "Invite your tax advisor",
-    "handover.invite.body": "{name} would get read-only access.",
-    "handover.invite.button": "Invite {name}",
-    "handover.invite.sent": "{name} is invited, but this walkthrough sends no e-mail.",
-    "handover.invite.none": "Nobody on your team has read-only access to invite.",
     "handover.summary.heading": "What you are signing",
     "handover.summary.endState": "After you sign off, the books are ready for the first VAT return and the first month-end close.",
     "handover.summary.engine.body": "The engine booked {invoices} invoices and matched {matched} of {transactions} bank transactions.",
@@ -48,6 +43,9 @@
     "handover.check.findings.some.one": "One finding is waiting to be read.",
     "handover.check.status.wait": "Can wait",
     "handover.check.status.read": "To read",
-    "handover.summary.people.some.one": "Your team answered one question, and you can undo it until you sign off."
+    "handover.summary.people.some.one": "Your team answered one question, and you can undo it until you sign off.",
+    "handover.confirm.invite": "Invite the {role} to the books (read-only)",
+    "handover.signoff.done.invited": "The {roles} are invited to the books, but this walkthrough sends no e-mail.",
+    "handover.signoff.done.invited.one": "The {roles} is invited to the books, but this walkthrough sends no e-mail."
   }
 }

@@ -9,11 +9,21 @@ import { decidedClusters, progressOf } from './model';
 import { PrioritySection } from './PriorityList';
 import { useDecisionText } from './text';
 
+interface RecordListProps {
+  /**
+   * Every decision and nothing that is still open (the report's "Show all"): the groups with at least one
+   * answer, each with who decided and when. Needs `onBack`, which leads back to the report.
+   */
+  decidedOnly?: boolean;
+  onBack?: () => void;
+}
+
 /**
- * The decision record (the tax advisor's page): what was decided and by whom, and what is still open with
- * the person who decides. Read-only, so no row answers anything. The people who decide use the review thread.
+ * The decision record: what was decided and by whom, and what is still open with the person who decides.
+ * Read-only, so no row answers anything. The people who decide use the review thread. For a role that reads
+ * the books it is the report's full list, without the open section.
  */
-export function RecordList() {
+export function RecordList({ decidedOnly = false, onBack }: RecordListProps = {}) {
   const t = useT();
   const text = useDecisionText();
   const { groups } = useAppData();
@@ -34,7 +44,7 @@ export function RecordList() {
     );
   }
 
-  const done = doneGroups(groups, decisions);
+  const done = decidedOnly ? groups.filter((group) => progressOf(group, decisions).decided.length > 0) : doneGroups(groups, decisions);
   /** Who decided a group, and when, in place of the money and the score. */
   const decidedDetail = (group: (typeof groups)[number]) => {
     const cluster = decidedClusters(group, decisions)[0];
@@ -43,7 +53,12 @@ export function RecordList() {
 
   return (
     <>
-      <ScreenHeader title={title} titleId="ds-decisions-title" subtitle={t('decisions.record.lead')} />
+      <ScreenHeader
+        title={title}
+        titleId="ds-decisions-title"
+        subtitle={t('decisions.record.lead')}
+        back={decidedOnly && onBack ? { label: t('record.all.back'), onClick: onBack } : undefined}
+      />
       <section className="ds-decisions" aria-labelledby="ds-decisions-title">
         {state.signedOff && <Alert variant="info" title={t('decisions.signedOff')} />}
         <PrioritySection
@@ -54,12 +69,13 @@ export function RecordList() {
           onOpen={open}
           showWaiting={false}
           detail={decidedDetail}
-          badge={() => (
-            <Badge size="sm" color="success">
-              {t('decisions.record.badge.decided')}
+          badge={(group) => (
+            <Badge size="sm" color={decidedOnly && progressOf(group, decisions).open.length > 0 ? 'gray' : 'success'}>
+              {t(decidedOnly && progressOf(group, decisions).open.length > 0 ? 'decisions.record.badge.partly' : 'decisions.record.badge.decided')}
             </Badge>
           )}
         />
+        {!decidedOnly && (
         <PrioritySection
           title={t('decisions.record.section.open', { role: text.decidingRole })}
           color="gray"
@@ -74,6 +90,7 @@ export function RecordList() {
             </Badge>
           )}
         />
+        )}
       </section>
     </>
   );

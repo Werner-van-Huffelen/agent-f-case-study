@@ -259,18 +259,18 @@ test.describe('tax advisor', () => {
     record(role.name, 'all', 'reduced motion is on', await reducedMotionOn(page));
     await runScreens(page, role, true);
 
-    // Decision record: open the first group; nothing to answer with.
+    // Decision record: before sign-off only the progress, nothing to open and nothing to answer with.
     try {
       await openScreen(page, SCREENS_TAX[1]);
-      await page.getByRole('button', { name: /Open$/ }).first().click();
-      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+      await expect(page.getByText(/still being reviewed/)).toBeVisible();
+      await expect(page.getByRole('button', { name: /Open$/ })).toHaveCount(0);
       const decideControls = await page.getByRole('button', { name: 'Confirm answer' }).count()
         + await page.getByRole('radio').count()
         + await page.getByRole('log').count()
         + await page.getByRole('textbox').count();
-      record(role.name, 'Decision record', 'no decide controls on an opened group', decideControls === 0, `${decideControls} found`);
+      record(role.name, 'Decision record', 'no decide controls before sign-off', decideControls === 0, `${decideControls} found`);
     } catch (error) {
-      record(role.name, 'Decision record', 'group could be opened', false, (error as Error).message.split('\n')[0]);
+      record(role.name, 'Decision record', 'record could be opened', false, (error as Error).message.split('\n')[0]);
     }
 
     // Chat on Invoices, opened with Control+/.

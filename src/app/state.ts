@@ -35,6 +35,12 @@ export interface SignOffRecord {
   at: string;
 }
 
+/** A role invited to the books (read-only) with the sign-off. Simulated: nothing is sent. */
+export interface InviteRecord {
+  by: string;
+  at: string;
+}
+
 /** The quick check's items on the home screen (F1, step 2). */
 export type QuickCheckItem = 'company' | 'people' | 'language';
 /** A confirmed detail, or a correction: a note for the tax advisor, never a change to the data. */
@@ -71,6 +77,8 @@ export interface AppState {
    */
   sidebarGuideChoice: boolean | null;
   signedOff: SignOffRecord | null;
+  /** Role id to the invite given with the sign-off (the tax advisor, read-only). */
+  invited: Record<string, InviteRecord>;
   /** The quick check's answers on the home screen. */
   quickCheck: Partial<Record<QuickCheckItem, QuickCheckAnswer>>;
   /** Saved views per role: "My views" belongs to one person, and a role stands for one in this click-dummy. */
@@ -88,6 +96,7 @@ export const initialState = (): AppState => ({
   sidebarCollapsed: false,
   sidebarGuideChoice: null,
   signedOff: null,
+  invited: {},
   quickCheck: {},
   savedViews: {},
 });
@@ -102,7 +111,7 @@ export type AppAction =
   | { type: 'undo'; decisionIds: string[] }
   | { type: 'setGuideOpen'; open: boolean }
   | { type: 'toggleSidebar'; /** True while the guide is open in a narrow window, where the sidebar collapses by itself. */ autoCollapsed: boolean }
-  | { type: 'signOff'; at: string }
+  | { type: 'signOff'; at: string; /** Role ids invited to the books with the sign-off. */ invite?: string[] }
   | { type: 'answerQuickCheck'; items: QuickCheckItem[]; /** Null takes the answers back. */ answer: QuickCheckAnswer | null }
   | { type: 'saveView'; label: string; filter: string; at: string }
   | { type: 'deleteView'; id: string }
@@ -186,8 +195,12 @@ export function reducer(state: AppState, action: AppAction): AppState {
         ? { ...state, sidebarGuideChoice: !(state.sidebarGuideChoice ?? true) }
         : { ...state, sidebarCollapsed: !state.sidebarCollapsed };
 
-    case 'signOff':
-      return state.signedOff || state.role === null ? state : { ...state, signedOff: { by: state.role, at: action.at } };
+    case 'signOff': {
+      if (state.signedOff || state.role === null) return state;
+      const invited: Record<string, InviteRecord> = {};
+      for (const role of action.invite ?? []) invited[role] = { by: state.role, at: action.at };
+      return { ...state, signedOff: { by: state.role, at: action.at }, invited };
+    }
 
     case 'answerQuickCheck': {
       const quickCheck = { ...state.quickCheck };
@@ -297,6 +310,12 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       isRecord(saved.signedOff) && typeof saved.signedOff.by === 'string' && typeof saved.signedOff.at === 'string'
         ? { by: saved.signedOff.by, at: saved.signedOff.at }
         : null;
+    const invited: Record<string, InviteRecord> = {};
+    if (isRecord(saved.invited)) {
+      for (const [role, record] of Object.entries(saved.invited)) {
+        if (isRecord(record) && typeof record.by === 'string' && typeof record.at === 'string') invited[role] = { by: record.by, at: record.at };
+      }
+    }
     const quickCheck: AppState['quickCheck'] = {};
     if (isRecord(saved.quickCheck)) {
       for (const item of ['company', 'people', 'language'] as const) {
@@ -327,6 +346,7 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       sidebarCollapsed: saved.sidebarCollapsed === true,
       sidebarGuideChoice: typeof saved.sidebarGuideChoice === 'boolean' ? saved.sidebarGuideChoice : null,
       signedOff,
+      invited,
       quickCheck,
       savedViews,
     };

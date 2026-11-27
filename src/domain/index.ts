@@ -6,6 +6,7 @@ export * from './grouping';
 export * from './urgency';
 export * from './measure';
 export * from './effect';
+export * from './vatImpact';
 export * from './findings';
 export * from './lineage';
 export * from './guide';

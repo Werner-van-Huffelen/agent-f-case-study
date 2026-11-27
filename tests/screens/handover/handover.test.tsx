@@ -197,19 +197,56 @@ describe('the summary', () => {
   });
 });
 
-describe('inviting the tax advisor', () => {
-  it('shows who would be invited and what they see, without any e-mail address, and sends nothing', async () => {
-    const books = await loadBooksOnce();
-    const advisor = books.summary.customer.users.find((user) => user.role === 'tax_advisor')!;
-    await renderHandover(saved('finance_lead'));
-    const section = screen.getByRole('region', { name: 'Invite your tax advisor' });
-    expect(section.textContent).toContain(advisor.name);
-    expect(section.textContent).toContain('read-only access');
-    expect(section.textContent).not.toMatch(/@/);
+describe('inviting the tax advisor with the sign-off', () => {
+  const signOffButton = () => screen.getByRole('button', { name: 'Sign off the books' });
 
-    fireEvent.click(within(section).getByRole('button', { name: `Invite ${advisor.name}` }));
-    expect(within(section).getByText(/sends no e-mail/)).toBeTruthy();
-    expect(within(section).queryByRole('button')).toBeNull();
+  it('has no invite section on the page, only a checkbox in the confirm dialog, on by default', async () => {
+    await renderHandover(saved('finance_lead'));
+    expect(screen.queryByRole('region', { name: 'Invite your tax advisor' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Invite / })).toBeNull();
+    fireEvent.click(signOffButton());
+    const box = within(screen.getByRole('dialog')).getByRole('checkbox', { name: 'Invite the tax advisor to the books (read-only)' }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+  });
+
+  it('stores the invite with the sign-off, and says the tax advisor was invited and that nothing is sent', async () => {
+    const storage = saved('finance_lead');
+    await renderHandover(storage);
+    fireEvent.click(signOffButton());
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Sign off$/ }));
+    await waitFor(() => expect(stateOf(storage).invited).toEqual({ tax_advisor: { by: 'finance_lead', at: NOW.toISOString() } }));
+    const done = screen.getByRole('status');
+    expect(done.textContent).toContain('The tax advisor is invited to the books');
+    expect(done.textContent).toContain('sends no e-mail');
+    expect(done.textContent).not.toMatch(/@/);
+  });
+
+  it('stores no invite when the checkbox is taken off, and says nothing about one', async () => {
+    const storage = saved('finance_lead');
+    await renderHandover(storage);
+    fireEvent.click(signOffButton());
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('checkbox', { name: /^Invite the tax advisor/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Sign off$/ }));
+    await waitFor(() => expect(stateOf(storage).signedOff).not.toBeNull());
+    expect(stateOf(storage).invited).toEqual({});
+    expect(screen.getByRole('status').textContent).not.toContain('invited');
+  });
+
+  it('puts the checkbox back on the next time the dialog opens', async () => {
+    await renderHandover(saved('finance_lead'));
+    fireEvent.click(signOffButton());
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('checkbox', { name: /^Invite the tax advisor/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Not yet' }));
+    fireEvent.click(signOffButton());
+    expect((within(screen.getByRole('dialog')).getByRole('checkbox', { name: /^Invite the tax advisor/ }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('still signs off with open questions (#89)', async () => {
+    const storage = saved('finance_lead');
+    await renderHandover(storage);
+    fireEvent.click(signOffButton());
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Sign off$/ }));
+    await waitFor(() => expect(stateOf(storage).signedOff).not.toBeNull());
   });
 });
 

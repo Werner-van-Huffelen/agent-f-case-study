@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { DecisionGroup } from '../../domain';
 import { useAppData } from '../../app/AppData';
-import { roleIdToWords } from '../../app/titles';
+import { hasString, roleIdToWords } from '../../app/titles';
 import { useProfile, useT } from '../../profile';
 import { openQuestions, titleParams, waitingOn } from './model';
 import type { Decided } from './model';
@@ -21,8 +21,15 @@ export function useDecisionText() {
     const dateFormat = new Intl.DateTimeFormat(profile.locale, { dateStyle: 'medium', timeStyle: 'short' });
     const dayFormat = new Intl.DateTimeFormat(profile.locale, { dateStyle: 'medium' });
 
+    /** The group as the review asks it (`review.question.<kind>`), for a reader who decides nothing. */
+    const question = (group: DecisionGroup) => {
+      const key = `review.question.${group.kind}`;
+      return t(hasString(profile, key) ? key : 'review.question.generic', { ...titleParams(books, group), count: group.count });
+    };
+
     return {
       title,
+      question,
       why: (group: DecisionGroup) => t(group.whyKey, titleParams(books, group)),
       roleName,
       decidingRole,

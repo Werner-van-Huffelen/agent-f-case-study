@@ -1,4 +1,4 @@
-/* Hand it over: a short checklist, the invite and the sign-off. More room between sections than inside them. */
+/* Hand it over: a short checklist and the sign-off. More room between sections than inside them. */
 .ds-handover {
   display: flex;
   flex-direction: column;
@@ -18,7 +18,7 @@
 .ds-handover__checks { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .ds-handover__check { display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 24px; }
 
-.ds-handover__invite { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.ds-handover__invites { display: flex; flex-direction: column; gap: 12px; }
 
 .ds-handover__summary { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; max-width: 640px; }
 .ds-handover__figure { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }

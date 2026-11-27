@@ -19,15 +19,16 @@ beforeAll(async () => {
 afterEach(cleanup);
 
 const byKind = (kind: string) => groups.find((g) => g.kind === kind)!;
-const titleOf = (g: DecisionGroup) => copy(g.titleKey, titleParams(books, g));
+/** The title of a group's detail: the question as the review asks it. */
+const titleOf = (g: DecisionGroup) => copy(`review.question.${g.kind}`, { ...titleParams(books, g), count: g.count });
 const answered = (ids: string[], option: string, by = 'finance_lead') => Object.fromEntries(ids.map((id) => [id, { option, by, at: '2026-11-25T09:30:00.000Z' }]));
 const financeLead = copy('role.finance_lead.name').toLowerCase(); // as it reads in a sentence
 
 describe('the decision record', () => {
   const record = (extra = {}) => renderDecisions({ role: 'tax_advisor', ...extra });
 
-  it('lists the 11 groups of the record, with no card and no control', async () => {
-    renderDecisions({ role: 'tax_advisor' });
+  it('lists the 11 groups of the record for a role that decides nothing and reads no books, with no card and no control', async () => {
+    renderDecisions({ role: 'owner' });
     await screen.findByRole('heading', { level: 1, name: copy('shell.nav.record') });
     expect(document.querySelectorAll('.ds-button--cta')).toHaveLength(0);
     expect(document.querySelectorAll('.ds-decisions__item')).toHaveLength(11);
@@ -36,7 +37,7 @@ describe('the decision record', () => {
 
   it('lists every group as a read-only record for a role that cannot decide, with no way to answer', async () => {
     const rounding = byKind('roundingDifference');
-    record({ state: { decisions: answered(rounding.decisionIds, 'use_net_plus_vat') } });
+    renderDecisions({ role: 'owner', state: { decisions: answered(rounding.decisionIds, 'use_net_plus_vat') } });
     expect(await screen.findByRole('heading', { level: 1, name: copy('shell.nav.record') })).toBeTruthy();
     expect(document.body.textContent).toContain(copy('decisions.record.lead'));
     expect(screen.queryByRole('radio')).toBeNull();

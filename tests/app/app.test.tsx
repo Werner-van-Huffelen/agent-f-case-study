@@ -145,7 +145,7 @@ describe('the shell', () => {
     const books = await loadBooksOnce();
     const first = groupDecisions(books, profileRules())[0];
     goTo(groupHash(first.id));
-    await renderApp({ storage: savedAs(NORDLICHT, { role: 'tax_advisor', completed: [0, 1, 2] }) });
+    await renderApp({ storage: savedAs(NORDLICHT, { role: 'tax_advisor', completed: [0, 1, 2], signedOff: { by: 'finance_lead', at: '2026-11-26T11:00:00.000Z' } }) });
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByRole('navigation', { name: 'You are here' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: copy('decisions.detail.back') }));
@@ -430,12 +430,12 @@ describe('decisions and who can take them', () => {
     expect(screen.queryByRole('button', { name: /^Undo/  })).toBeNull();
   });
 
-  it('gives the tax advisor the decision record to read and no decide controls', async () => {
+  it('gives the tax advisor only the progress before sign-off, and no decide controls', async () => {
     goTo('#/decisions');
     const storage = preloaded('tax_advisor');
     await renderApp({ storage });
     expect(await screen.findByRole('heading', { level: 1, name: 'Decision record' })).toBeTruthy();
-    expect(screen.getByText('A read-only record of every decision and who made it.')).toBeTruthy();
+    expect(screen.getByText(/still being reviewed/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Start with/ })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByRole('button', { name: copy('decisions.confirm') })).toBeNull();

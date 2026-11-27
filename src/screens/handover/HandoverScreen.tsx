@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Amount, Badge, Button, Disclosure, Modal } from '../../components';
+import { Alert, Amount, Badge, Button, Checkbox, Disclosure, Modal } from '../../components';
 import type { BadgeColor } from '../../components';
 import { useT, useProfile } from '../../profile';
 import { useAppData, useOpenCounts } from '../../app/AppData';
@@ -14,10 +14,10 @@ type CheckStatus = 'done' | 'open' | 'wait' | 'read';
 const BADGE_COLOR: Record<CheckStatus, BadgeColor> = { done: 'success', open: 'warning', wait: 'gray', read: 'gray' };
 
 /**
- * F10, step 5: a short checklist, who could be invited, and the sign-off itself. What the person is
- * signing waits behind a disclosure. Sign-off is the screen's one cta and it never blocks (decision
- * #89): open Do now and tax questions show as open in the list. The store enforces that nothing
- * changes afterwards.
+ * F10, step 5: a short checklist and the sign-off itself. What the person is signing waits behind a
+ * disclosure. Sign-off is the screen's one cta and it never blocks (decision 89): open Do now and tax
+ * questions show as open in the list. The confirm dialog (decision 123) carries the invite of the tax advisor
+ * (decision 124): a checkbox, on by default. The store enforces that nothing changes afterwards.
  */
 export function HandoverScreen() {
   const t = useT();
@@ -27,7 +27,6 @@ export function HandoverScreen() {
   const permissions = usePermissions();
   const { go, openPanel } = useNavigator();
   const counts = useOpenCounts();
-  const [invited, setInvited] = useState<string | null>(null);
 
   /** A string with a count, in the singular where the profile has words for it. */
   const counted = (key: string, count: number): string => t(count === 1 && hasString(profile, `${key}.one`) ? `${key}.one` : key, { count });
@@ -66,10 +65,10 @@ export function HandoverScreen() {
   };
   const users = books.summary.customer.users;
   const signer = Object.entries(profile.roles).find(([, definition]) => definition.permissions.canSignOff)?.[0];
-  const readers = users.filter((user) => {
-    const definition = Object.prototype.hasOwnProperty.call(profile.roles, user.role) ? profile.roles[user.role] : undefined;
-    return definition !== undefined && definition.permissions.view === 'books' && !definition.permissions.canDecide;
-  });
+  // The roles that read the books without deciding anything: the ones the sign-off can invite.
+  const readers = Object.entries(profile.roles)
+    .filter(([, definition]) => definition.permissions.view === 'books' && !definition.permissions.canDecide)
+    .map(([roleId]) => roleId);
   const dateFormat = new Intl.DateTimeFormat(profile.locale, { dateStyle: 'long' });
 
   const checks: { key: string; status: CheckStatus; text: string }[] = [
@@ -108,11 +107,19 @@ export function HandoverScreen() {
 
   // Signing off locks every answer for good, so it asks first (decision 123).
   const [confirming, setConfirming] = useState(false);
+  // Who is invited with the sign-off: everyone who could be, until the person takes one off.
+  const [invite, setInvite] = useState<string[]>(readers);
+  const askToSignOff = () => {
+    setInvite(readers);
+    setConfirming(true);
+  };
   const signOff = () => {
     setConfirming(false);
-    actions.signOff();
+    actions.signOff(invite);
     actions.completeStep(5);
   };
+  const invitedRoles = Object.keys(state.invited);
+  const invitedNames = new Intl.ListFormat(profile.locale, { style: 'long', type: 'conjunction' }).format(invitedRoles.map((roleId) => nameOfRole(roleId).toLocaleLowerCase(profile.locale)));
 
   return (
     <>
@@ -121,7 +128,7 @@ export function HandoverScreen() {
       subtitle={t('handover.lead')}
       actions={
         permissions.canSignOff && !signedOff ? (
-          <Button hierarchy="cta" size="sm" onClick={() => setConfirming(true)}>
+          <Button hierarchy="cta" size="sm" onClick={askToSignOff}>
             {t('handover.signoff.button')}
           </Button>
         ) : undefined
@@ -135,7 +142,20 @@ export function HandoverScreen() {
       description={counts.total === 0 ? t('handover.confirm.body') : t('handover.confirm.bodyOpen', { count: counts.total })}
       confirmLabel={t('handover.confirm.yes')}
       cancelLabel={t('handover.confirm.no')}
-    />
+    >
+      {readers.length > 0 && (
+        <div className="ds-handover__invites">
+          {readers.map((roleId) => (
+            <Checkbox
+              key={roleId}
+              checked={invite.includes(roleId)}
+              onCheckedChange={(checked) => setInvite((now) => (checked ? [...now, roleId] : now.filter((other) => other !== roleId)))}
+              label={t('handover.confirm.invite', { role: nameOfRole(roleId).toLocaleLowerCase(profile.locale) })}
+            />
+          ))}
+        </div>
+      )}
+    </Modal>
     <div className="ds-handover">
 
       {signedOff && (
@@ -145,6 +165,12 @@ export function HandoverScreen() {
             role: signedRole,
             date: dateFormat.format(new Date(signedOff.at)),
           })}
+          {invitedRoles.length > 0 && (
+            <>
+              {' '}
+              {t(invitedRoles.length === 1 ? 'handover.signoff.done.invited.one' : 'handover.signoff.done.invited', { roles: invitedNames })}
+            </>
+          )}
         </Alert>
       )}
 
@@ -165,32 +191,6 @@ export function HandoverScreen() {
           </Button>
         )}
       </section>
-
-      {permissions.canSignOff && (
-        <section className="ds-handover__section" aria-labelledby="ds-handover-invite">
-          <h2 id="ds-handover-invite" className="ds-handover__heading">
-            {t('handover.invite.heading')}
-          </h2>
-          {readers.length === 0 ? (
-            <p className="ds-handover__line">{t('handover.invite.none')}</p>
-          ) : (
-            readers.map((person) => (
-              <div key={`${person.role}:${person.name}`} className="ds-handover__invite">
-                {invited === person.name ? (
-                  <p className="ds-handover__line">{t('handover.invite.sent', { name: person.name })}</p>
-                ) : (
-                  <>
-                    <p className="ds-handover__line">{t('handover.invite.body', { name: person.name })}</p>
-                    <Button hierarchy="secondary" onClick={() => setInvited(person.name)}>
-                      {t('handover.invite.button', { name: person.name })}
-                    </Button>
-                  </>
-                )}
-              </div>
-            ))
-          )}
-        </section>
-      )}
 
       {!signedOff && (
         <section className="ds-handover__section" aria-label={t('handover.signoff.heading')}>

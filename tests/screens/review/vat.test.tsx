@@ -97,8 +97,16 @@ describe('answering with something typed (Q7)', () => {
 
 describe('roles and sign-off', () => {
   it('gives the tax advisor the read-only record, with no thread, composer or answer button', async () => {
-    renderDecisions({ role: 'tax_advisor' });
+    renderDecisions({ role: 'tax_advisor', state: { signedOff: null } });
     await screen.findByRole('heading', { level: 1, name: copy('shell.nav.record') });
+    expect(screen.queryByRole('log')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(document.querySelectorAll('.ds-btn--cta')).toHaveLength(0);
+  });
+
+  it('gives the tax advisor the same, with no thread or answer button, in the report after sign-off', async () => {
+    renderDecisions({ role: 'tax_advisor' });
+    await screen.findByRole('heading', { level: 1, name: /^Hand-over from / });
     expect(screen.queryByRole('log')).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(document.querySelectorAll('.ds-btn--cta')).toHaveLength(0);

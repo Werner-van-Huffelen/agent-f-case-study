@@ -111,21 +111,44 @@ test('managing director: sees one screen, with nothing to decide', async ({ page
   await expect(page.getByRole('button', { name: 'Sign off the books' })).toHaveCount(0);
 });
 
-test('tax advisor: sees the decision record, without decide controls', async ({ page }) => {
+test('tax advisor: sees only the progress before sign-off, and the audit report once the finance lead has signed off', async ({ page }) => {
   await pickRole(page, /^Tax advisor/);
-  // The advisor's sidebar entry for the same page is called "Decision record".
+  // Before sign-off the record says the books are still being reviewed, with the progress and nothing else from the list.
   await page.getByRole('button', { name: /^(To review|Decision record)/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Decision record' })).toBeVisible();
+  await expect(page.getByText(/still being reviewed by the finance lead/)).toBeVisible();
+  await expect(page.getByText(/^\d+ of 168 decided$/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Show/ })).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
 
-  // Open the first group of the record: its details show, but nothing to answer with.
-  await page.getByRole('button', { name: /Open$/ }).first().click();
-  await expect(page.getByRole('heading', { level: 1, name: /which country/ })).toBeVisible();
+  // The finance lead signs off (the role switcher stays as it is), with the invite on.
+  await page.getByRole('button', { name: /: switch role$/ }).click();
+  await page.getByRole('menuitemradio', { name: /Finance lead/ }).click();
+  await page.goto('/#/handover');
+  await expect(page.getByRole('heading', { level: 1, name: 'Hand it over' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Invite your tax advisor' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign off the books' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('checkbox', { name: 'Invite the tax advisor to the books (read-only)' })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Sign off', exact: true }).click();
+  await expect(page.getByRole('status').getByText(/The tax advisor is invited to the books/)).toBeVisible();
+
+  // Now the tax advisor gets the report: what was left open first, then VAT, then the rest as counts.
+  await page.getByRole('button', { name: /: switch role$/ }).click();
+  await page.getByRole('menuitemradio', { name: /Tax advisor/ }).click();
+  await page.getByRole('button', { name: /^Decision record/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /^Hand-over from / })).toBeVisible();
+  await expect(page.getByText(/^Signed off by the finance lead on /)).toBeVisible();
+  await expect(page.getByRole('alert').getByText(/^Left open at sign-off \(\d+\)$/)).toBeVisible();
+
+  // Open a left-open question: the read-only detail, with nothing to answer with.
+  await page.getByRole('alert').getByRole('button', { name: /^Show / }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: /^In which country is / })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirm answer' })).toHaveCount(0);
   await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('log')).toHaveCount(0);
   await expect(page.getByRole('textbox')).toHaveCount(0);
 });
-
 
 test('finance lead: types a sentence on Invoices and sees the chips and the count', async ({ page }) => {
   await pickRole(page, /^Finance lead/);

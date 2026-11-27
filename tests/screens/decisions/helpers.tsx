@@ -26,6 +26,7 @@ function Where() {
 }
 
 export const FIXED_NOW = new Date('2026-11-26T10:00:00.000Z');
+export const SIGNED_OFF = { by: 'finance_lead', at: '2026-11-26T09:00:00.000Z' };
 
 interface Options {
   role?: string;
@@ -39,7 +40,9 @@ interface Options {
 /** The decisions screen with the real books, the profile, the store and the navigator, but no shell around it. */
 export function renderDecisions({ role = 'finance_lead', customer = CUSTOMER, state = {}, hash = '#/decisions', storage, load = loadBooksOnce }: Options = {}) {
   goTo(hash);
-  const store = storage ?? savedAs(customer, { role, completed: [0, 1, 2], ...state });
+  // The tax advisor sees the report only once the books are signed off, so a test that wants it doesn't have to say so; `signedOff: null` asks for the books before sign-off.
+  const signedOff = role === 'tax_advisor' && !('signedOff' in state) ? { signedOff: SIGNED_OFF } : {};
+  const store = storage ?? savedAs(customer, { role, completed: [0, 1, 2], ...signedOff, ...state });
   const view = render(
     <ProfileProvider search={customer === CUSTOMER ? '' : `?customer=${customer}`} defaultCustomer={CUSTOMER}>
       <AppStateProvider storage={store} now={() => FIXED_NOW}>

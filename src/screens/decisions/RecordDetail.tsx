@@ -24,7 +24,7 @@ export function RecordDetail({ group }: { group: DecisionGroup }) {
   const { state } = useApp();
   const { go } = useNavigator();
 
-  const title = text.title(group);
+  const title = text.question(group);
   const decisions = state.decisions;
   const { open } = progressOf(group, decisions);
   const clusters = decidedClusters(group, decisions);
