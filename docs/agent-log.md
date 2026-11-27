@@ -157,6 +157,10 @@ Read agent-f.ai's colours, type and button styles in the browser and applied the
 **Delivered:** visible words per screen cut to the budget (hand-over 553 → 80, arrival 170 → 79, To review 160 → 72, home 131 → 78, a 37-invoice group 333 → 81), details behind a new `Disclosure`, rows as title plus badge, the guide without repeated figures, all copy rewritten in Werner's clear-sentences style, the "{partner}" placeholder bug fixed, and a test that checks the word budgets and that no screen renders a "{…}" placeholder for both customers and all roles. 544 tests. About 387k tokens.
 **What it flagged:** the effect of a decision moved behind a disclosure, against PRD F4; queued in Q7.
 
+### Run 27 · Q6 Sidebar collapse · 27 Nov · Sonnet 5.5 · medium · own worktree
+
+**Delivered:** a collapse control and ⌘\\ shortcut, a 64px icon rail with labelled icons, tooltips, count badges and the role avatar, auto-collapse when the guide opens below 1920px and restore when it closes, the manual choice remembered per customer, reduced-motion support, a collapsed template in the gallery. Merged by the lead into `main` without conflicts; 559 tests. Checked in the browser at 952px with the guide open: the rail appears on its own.
+
 <!--
 Template for each run:
 
