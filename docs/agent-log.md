@@ -252,3 +252,9 @@ Template for each run:
 **Caught:** the review thread batching questions whose "Waits on" was still open, with raw ids in "Why first?"; the chat adding `amount_affected` (null for the riskiest questions, wrong currency on three USD ones); the hand-over missing from the sidebar (verifier). I fixed nit 18 myself: a supplier's lineage counted only invoices while its row counted every payable.
 **Left:** nits 10, 12 and 14 (dead variant and strings, raw dates in two lineage lines), 16 (what the managing director sees in "which one?", Werner's call), 17 (e-mail address check, needs copy).
 **Checks:** 902 unit tests, check clean, 11 e2e pass.
+
+## Run 41 · Q20 answers above the chatbox, context in the card · Sonnet · main checkout · 27 Nov
+
+**Did:** the card holds the question as its title, one sand block (partner details, the suggestion and its source) and "Show the records"; above the chatbox, the suggested answer in coral, the other answers, "Contact <partner>", "Skip for now" and one-go offers; "Another country" activates the chatbox with auto-suggest (`AskBox` gained optional suggestions); typing a valid answer answers, anything else asks; context chips under the chatbox change per task.
+**Got wrong / left:** the first version only showed Contact where the engine offers ask_customer (the VAT id question). Werner's spec had it on the country question, so it was added as a separate flow: a simulated e-mail per question type that marks the question as waiting, with no decision and no invented option. I gave the e-mail step its own lead line ("Check what changes, then confirm" didn't fit). A suggested answer records at once; typed or other answers show the effect, then Confirm (Werner to confirm). The old RecordPicker and composer kinds are unused but still in the catalog.
+**Checks:** 925 unit tests, check clean, 11 e2e pass, browser check of the country question, Another country with auto-suggest, and Contact.
