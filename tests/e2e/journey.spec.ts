@@ -45,13 +45,15 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await page.getByRole('button', { name: 'Home', exact: true }).click();
   await page.getByRole('button', { name: /^Open receivables/ }).click();
   await expect(page).toHaveURL(/#\/books/);
+  const search = page.getByRole('complementary', { name: 'Search and filter' });
+  const searchBefore = await search.count();
   await page.locator('.ds-list__totals').getByRole('button', { name: /^Open receivables/ }).click();
   const lineage = page.getByRole('dialog', { name: /Where open receivables came from/ });
   await expect(lineage).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(lineage).toBeHidden();
-  // Closing the lineage leaves the chat as it was: it opened when the arrival ended, and it is still there.
-  await expect(page.getByRole('complementary', { name: 'Search and filter' })).toHaveCount(1);
+  // Closing the lineage with Esc leaves Search and filter as it was, open or closed (decision 208: it opens from the header or ⌘K).
+  await expect(search).toHaveCount(searchBefore);
   await expect(page.locator('.ds-list__totals').getByRole('button', { name: /^Open receivables/ })).toBeFocused();
 
   // Hand over -> sign off.
@@ -116,9 +118,11 @@ test('tax advisor: sees only the progress before sign-off, and the audit report 
   await expect(page.getByRole('button', { name: /^Show/ })).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
 
-  // The finance lead signs off (the role switcher stays as it is), with the invite on.
-  await page.getByRole('button', { name: /: switch role$/ }).click();
-  await page.getByRole('menuitemradio', { name: /Finance lead/ }).click();
+  // The finance lead signs off, with the invite on.
+  // Roles aren't switched from the menu any more (decision 221): sign out, and the finance lead signs in.
+  await page.getByRole('button', { name: /: open your menu$/ }).click();
+  await page.getByRole('menuitem', { name: /Sign out/ }).click();
+  await pickRole(page, /^Finance lead/);
   await page.goto('/#/handover');
   await expect(page.getByRole('heading', { level: 1, name: 'Hand it over' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Invite your tax advisor' })).toHaveCount(0);
@@ -130,8 +134,9 @@ test('tax advisor: sees only the progress before sign-off, and the audit report 
   await expect(page.getByRole('status').getByText(/Angela Martin is invited to the books/)).toBeVisible();
 
   // Now the tax advisor gets the report: what was left open first, then VAT, then the rest as counts.
-  await page.getByRole('button', { name: /: switch role$/ }).click();
-  await page.getByRole('menuitemradio', { name: /Tax advisor/ }).click();
+  await page.getByRole('button', { name: /: open your menu$/ }).click();
+  await page.getByRole('menuitem', { name: /Sign out/ }).click();
+  await pickRole(page, /^Tax advisor/);
   await page.getByRole('button', { name: /^Decision record/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Hand-over from / })).toBeVisible();
   await expect(page.getByText(/^Signed off by the finance lead on /)).toBeVisible();

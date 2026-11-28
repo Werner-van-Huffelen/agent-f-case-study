@@ -198,6 +198,9 @@
     "books.lineage.partner.creditNotes": "Offene Gutschriften",
     "books.lineage.partner.creditNotes.intro": "Diese sind in der Summe oben nicht enthalten.",
     "books.lineage.partner.creditNote.label": "Offener Betrag der Gutschrift {id}",
-    "books.lineage.selection.title.records": "Woraus sich diese Zahl zusammensetzt"
+    "books.lineage.selection.title.records": "Woraus sich diese Zahl zusammensetzt",
+    "books.bank.source.file": "Diese kamen als Datei.",
+    "books.bank.source.connect": "Bank verbinden",
+    "books.bank.source.connected": "Neue Auszüge kommen von Ihrer Bank ({method}), verbunden am {date}."
   }
 }

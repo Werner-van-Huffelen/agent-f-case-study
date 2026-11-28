@@ -696,6 +696,8 @@ export const Celebration = createComponentImplementation(CelebrationApi, ({ prop
           </li>
         ))}
       </ul>
+      {/* The ease question before the way on, so it isn't missed (decision 226). */}
+      <EaseQuestion />
       {live && (
         <Button hierarchy="cta" size="lg" iconTrailing={<Icon name="arrow-right" size={16} />} onClick={press(props.onHandover)}>
           {props.handoverLabel}
@@ -704,6 +706,35 @@ export const Celebration = createComponentImplementation(CelebrationApi, ({ prop
     </article>
   );
 });
+
+/**
+ * How easy was it (decision 225): one question after the last answer, a score from 1 to 10, kept with the
+ * books as a success metric. One click; it can be changed. Only the person who answered the questions sees it.
+ */
+function EaseQuestion() {
+  const t = useT();
+  const { state, actions } = useApp();
+  const { canDecide } = usePermissions();
+  if (!canDecide) return null;
+  const score = state.ease?.score ?? null;
+  return (
+    <fieldset className="ds-review__ease">
+      <legend className="ds-review__ease-question">{t('review.ease.question')}</legend>
+      <div className="ds-review__ease-scale" role="radiogroup" aria-label={t('review.ease.question')}>
+        {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+          <button key={n} type="button" role="radio" aria-checked={score === n} className="ds-review__ease-option" onClick={() => actions.rateEase(n)}>
+            {n}
+          </button>
+        ))}
+      </div>
+      <div className="ds-review__ease-ends" aria-hidden="true">
+        <span>{t('review.ease.hard')}</span>
+        <span>{t('review.ease.easy')}</span>
+      </div>
+      {score !== null && <p className="ds-review__ease-thanks" role="status">{t('review.ease.thanks')}</p>}
+    </fieldset>
+  );
+}
 
 /** The review's catalog: every component the agent may use, with the protocol version it was written for. */
 export const reviewCatalog = new Catalog(

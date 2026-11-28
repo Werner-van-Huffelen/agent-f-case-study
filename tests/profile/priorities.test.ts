@@ -49,11 +49,12 @@ describe('priorities in profiles are the domain rules', () => {
     const tiers = (groups: { tier: string }[]) => [...new Set(groups.map((g) => g.tier))];
     // payments now come before bookings by default (the customer document promises it) ...
     expect(tiers(defaults).indexOf('payments')).toBeLessThan(tiers(defaults).indexOf('bookings'));
-    // ... and a profile can put bookings first again
-    const bookingsFirst = resolvePriorityRules({ priorities: { tiers: ['tax', 'bookings', 'payments', 'other', 'housekeeping', 'safe'] } });
-    const changed = groupDecisions(real, bookingsFirst);
+    // ... and a profile can order the tiers its own way; within a label (decision 222), so safe-to-accept
+    // questions move ahead of the other Can wait ones
+    const safeFirst = resolvePriorityRules({ priorities: { tiers: ['safe', 'tax', 'payments', 'bookings', 'other', 'housekeeping'] } });
+    const changed = groupDecisions(real, safeFirst);
     expect(order(changed)).not.toEqual(order(defaults));
-    expect(tiers(changed).indexOf('bookings')).toBeLessThan(tiers(changed).indexOf('payments'));
+    expect(changed.findIndex((g) => g.tier === 'safe')).toBeLessThan(changed.findIndex((g) => g.tier === 'bookings'));
     // Same groups either way: only the order differs.
     expect([...order(changed)].sort()).toEqual([...order(defaults)].sort());
     // a profile that weighs the VAT at stake more puts the zero-rated question first

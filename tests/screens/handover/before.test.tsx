@@ -128,3 +128,19 @@ describe('before you hand over', () => {
     expect(block.queryByLabelText('Your VAT id')).toBeNull();
   });
 });
+
+describe('a bank connected in the onboarding (decision 217)', () => {
+  it('reads the balances with one click, no second connection', async () => {
+    const books = await loadBooksOnce();
+    const move = bankMovement(books)!;
+    const { storage, block } = await open('finance_lead', { bankConnection: { method: 'online', by: 'finance_lead', at: '2026-11-28T10:00:00.000Z' } });
+    fireEvent.click(row(block, 'Bank balance'));
+    expect(block.getByText(/Your bank is connected/)).toBeTruthy();
+    expect(block.queryByRole('radio', { name: /^Statement file/ })).toBeNull();
+    fireEvent.click(block.getByRole('button', { name: 'Read the balances' }));
+    await waitFor(() => expect(savedOf(storage).handoverChecks.bank).toBeTruthy());
+    const bank = savedOf(storage).handoverChecks.bank!;
+    expect(bank.closingCents - bank.openingCents).toBe(move.netCents);
+    expect(row(block, 'Bank balance').textContent).toContain('Done');
+  });
+});

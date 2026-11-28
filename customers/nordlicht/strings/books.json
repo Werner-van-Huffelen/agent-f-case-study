@@ -198,6 +198,9 @@
     "books.lineage.partner.creditNotes": "Open credit notes",
     "books.lineage.partner.creditNotes.intro": "These are not in the total above.",
     "books.lineage.partner.creditNote.label": "Open amount of credit note {id}",
-    "books.lineage.selection.title.records": "Where this figure adds up from"
+    "books.lineage.selection.title.records": "Where this figure adds up from",
+    "books.bank.source.file": "These came in as a file.",
+    "books.bank.source.connect": "Connect your bank",
+    "books.bank.source.connected": "New statements come from your bank ({method}), connected on {date}."
   }
 }

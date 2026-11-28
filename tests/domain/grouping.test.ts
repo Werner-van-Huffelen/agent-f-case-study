@@ -74,23 +74,25 @@ describe('grouping: 168 questions become 11 groups', () => {
 });
 
 describe('order: by consequence, never by amount_affected', () => {
-  it('tiers run Tax, Payments, Bookings, Housekeeping, Safe to accept, except where a blocker moves up', async () => {
+  it('labels run Do now, Next, Can wait; within a label the tiers keep their order; a blocker moves up (decision 222)', async () => {
     const groups = groupDecisions(await books(), DEFAULT_PRIORITY_RULES);
-    // The possible-duplicate-partner question (housekeeping) blocks an overpayment, so its group
+    expect(groups.map((g) => g.label)).toEqual(['doNow', 'doNow', 'next', 'next', 'canWait', 'next', 'canWait', 'canWait', 'canWait', 'canWait', 'canWait']);
+    // The possible-duplicate-partner question (housekeeping, Can wait) blocks an overpayment, so its group
     // moves up to just before the overpayments group: the dependency is a hard rule (urgency.ts).
     expect(groups.map((g) => g.tier)).toEqual([
-      'tax', 'tax', 'tax',
+      'tax', 'tax',
       'payments', 'payments',
       'housekeeping',
       'payments',
+      'tax',
       'bookings', 'bookings', 'bookings',
       'safe',
     ]);
     const blockerGroup = groups.find((g) => g.decisionType === 'possible_duplicate_partner')!;
     const overpayments = groups.find((g) => g.decisionType === 'overpayment')!;
     expect(blockerGroup.rank).toBe(overpayments.rank - 1);
-    const withoutBlockers = groups.filter((g) => g !== blockerGroup).map((g) => g.tier);
-    expect(withoutBlockers).toEqual(['tax', 'tax', 'tax', 'payments', 'payments', 'payments', 'bookings', 'bookings', 'bookings', 'safe']);
+    const withoutBlockers = groups.filter((g) => g !== blockerGroup);
+    expect(withoutBlockers.map((g) => g.label)).toEqual(['doNow', 'doNow', 'next', 'next', 'next', 'canWait', 'canWait', 'canWait', 'canWait', 'canWait']);
     expect(groups.map((g) => g.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
@@ -131,16 +133,19 @@ describe('order: by consequence, never by amount_affected', () => {
 });
 
 describe('the order is data: the rules are a parameter', () => {
-  it('moving a tier changes the order; the questions it waits on still come first', async () => {
+  it('moving a tier changes the order within its label; the questions it waits on still come first', async () => {
     const rules = rulesWith((r) => {
       r.tiers = ['safe', ...r.tiers.filter((t) => t !== 'safe')];
     });
     const groups = groupDecisions(await books(), rules);
-    const rounding = groups.findIndex((g) => g.decisionType === 'rounding_difference');
+    const index = (pick: (g: (typeof groups)[number]) => boolean) => groups.findIndex(pick);
+    const rounding = index((g) => g.decisionType === 'rounding_difference');
+    // Within Can wait, safe now comes before tax and bookings; Do now and Next still come first (decision 222).
+    expect(rounding).toBeLessThan(index((g) => g.tier === 'tax' && g.label === 'canWait'));
+    expect(rounding).toBeLessThan(index((g) => g.tier === 'bookings'));
+    expect(groups.slice(0, rounding).filter((g) => g.label === 'canWait').map((g) => g.decisionType)).toEqual(['possible_duplicate_partner']);
     // The rounding questions on two partners wait for the partners' master-data questions.
-    expect(groups.slice(0, rounding).map((g) => g.decisionType).sort()).toEqual(['missing_country', 'possible_duplicate_partner']);
-    expect(groups.slice(0, rounding + 1).every((g) => g.tier !== 'bookings')).toBe(true);
-    expect(groups.findIndex((g) => g.tier === 'tax' && g.decisionType === 'malformed_vat_id')).toBeGreaterThan(rounding);
+    expect(index((g) => g.decisionType === 'missing_country')).toBeLessThan(rounding);
   });
 
   // With every weight at zero all scores tie, so the sort keys of the rules decide the order.

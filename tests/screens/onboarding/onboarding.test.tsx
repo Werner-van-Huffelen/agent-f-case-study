@@ -79,11 +79,33 @@ describe('the onboarding overlay', () => {
     // Connect your e-mail (decision 199): pick the mailbox and what may be read; simulated, so nothing is sent.
     expect(dialog().getByRole('heading', { level: 2, name: 'Connect your e-mail' })).toBeTruthy();
     expect((dialog().getByRole('button', { name: 'Choose your mailbox' }) as HTMLButtonElement).disabled).toBe(true);
+    // Bank statements are the bank step's (decision 223): the mailbox reads replies and invoices only.
+    expect(dialog().queryByRole('checkbox', { name: /statements/i })).toBeNull();
     fireEvent.click(dialog().getByRole('radio', { name: /Microsoft 365/ }));
     click('Connect Microsoft 365');
     await waitFor(() => expect(savedOf(storage).mail).toMatchObject({ provider: 'microsoft', scopes: ['replies', 'invoices'] }));
+    // Connect your bank follows (decision 217).
+    expect(dialog().getByRole('heading', { level: 2, name: 'Connect your bank' })).toBeTruthy();
+    click('Later');
     expect(dialog().getByRole('heading', { level: 2, name: "You're all set, Dwight" })).toBeTruthy();
     expect(within(screen.getByRole('list', { name: 'What is done' })).getByText('E-mail connected')).toBeTruthy();
+  });
+
+  it('connects the bank for the statements to come, and the hand-over reads its balances (decision 217)', async () => {
+    const storage = await start();
+    await screen.findByRole('dialog');
+    click("Let's go");
+    click('Next');
+    click('Looks alright');
+    click('Later');
+    expect(dialog().getByRole('heading', { level: 2, name: 'Connect your bank' })).toBeTruthy();
+    expect(dialog().getByText('Statements so far')).toBeTruthy();
+    expect((dialog().getByRole('button', { name: 'Pick how to connect' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(dialog().getByRole('radio', { name: /^EBICS/ }));
+    click('Connect your bank');
+    await waitFor(() => expect(savedOf(storage).bankConnection).toMatchObject({ method: 'ebics' }));
+    expect(savedOf(storage).handoverChecks.bank).toBeUndefined();
+    expect(within(screen.getByRole('list', { name: 'What is done' })).getByText('Bank connected')).toBeTruthy();
   });
 
   it('ends with the things to review: Start review opens the review, and the overlay never comes back', async () => {
@@ -92,6 +114,7 @@ describe('the onboarding overlay', () => {
     click("Let's go");
     click('Next');
     click('Looks alright');
+    click('Later');
     click('Later');
     expect(dialog().getByText('questions left, only you can answer').previousElementSibling!.textContent).toBe(nf.format(summary.counts.open_decisions));
     // What was done, as a checklist, and the first question waiting on the right.
@@ -109,34 +132,17 @@ describe('the onboarding overlay', () => {
     click('Next');
     click('Looks alright');
     click('Later');
+    click('Later');
     click('Skip for now');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(window.location.hash).toBe('#/home');
   });
 });
 
-describe('your company details on home', () => {
-  it('saves with Looks right and thanks with confetti, Next up: Review your books', async () => {
-    const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1] });
-    render(<App load={loadBooksOnce} storage={storage} />);
-    const card = within(await screen.findByRole('region', { name: 'Your company details' }));
-    expect(card.getByText('Angela Martin')).toBeTruthy();
-    expect(card.getByText('Michael Scott')).toBeTruthy();
-    fireEvent.click(card.getByRole('button', { name: 'Looks right' }));
-    const thanks = within(await screen.findByRole('dialog', { name: 'Thank you for choosing Agent F' }));
-    expect(thanks.getByText(/You can always change these in the company settings/)).toBeTruthy();
-    expect(thanks.getByText(/Review your books/)).toBeTruthy();
-    expect(document.querySelector('.ds-confetti')).toBeTruthy();
-    fireEvent.click(thanks.getByRole('button', { name: 'Start review' }));
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/decisions/));
-    expect(savedOf(storage).company?.savedAt).toBeTruthy();
-  });
-
-  it('hides e-mail addresses from the tax advisor', async () => {
-    render(<App load={loadBooksOnce} storage={savedAs(NORDLICHT, { role: 'tax_advisor', completed: [0, 1] })} />);
-    const card = await screen.findByRole('region', { name: 'Your company details' });
-    expect(card.textContent).toContain('Angela Martin');
-    expect(card.textContent).not.toMatch(/@/);
-    expect(within(card).queryByRole('button', { name: 'Looks right' })).toBeNull();
+describe('home', () => {
+  it('has no company details card (decision 216)', async () => {
+    render(<App load={loadBooksOnce} storage={savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1] })} />);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('region', { name: 'Your company details' })).toBeNull();
   });
 });

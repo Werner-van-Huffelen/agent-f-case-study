@@ -10,7 +10,7 @@ const AT = '2026-11-26T10:00:00.000Z';
 
 describe('the app state', () => {
   it('starts with no role, no progress and nothing decided', () => {
-    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, signedOff: null, invited: {}, quickCheck: {}, savedViews: {}, language: null, onboarded: false, company: null, rules: [], added: [], mail: null, handoverChecks: {}, bankConnection: null, findingsRead: {} });
+    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, signedOff: null, invited: {}, quickCheck: {}, savedViews: {}, language: null, onboarded: false, company: null, rules: [], added: [], mail: null, handoverChecks: {}, bankConnection: null, ease: null, findingsRead: {} });
   });
 
   it('keeps the language, the finished onboarding and the company details (decision 146)', () => {
@@ -31,10 +31,10 @@ describe('the app state', () => {
     expect(run([{ type: 'reach', step: 9 }]).step).toBe(0);
   });
 
-  it('completes steps once, in order, and opens the guide when the arrival is done', () => {
+  it('completes steps once, in order, and leaves Search and filter closed (decision 224)', () => {
     const state = run([{ type: 'completeStep', step: 2 }, { type: 'completeStep', step: 1 }, { type: 'completeStep', step: 1 }]);
     expect(state.completed).toEqual([1, 2]);
-    expect(state.guideOpen).toBe(true);
+    expect(state.guideOpen).toBe(false);
     expect(state.step).toBe(2);
   });
 
@@ -176,6 +176,7 @@ describe('saving and resuming', () => {
       mail: null,
       handoverChecks: {},
       bankConnection: null,
+      ease: null,
     });
   });
 

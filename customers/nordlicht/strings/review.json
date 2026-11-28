@@ -513,6 +513,10 @@
     "review.celebrate.records": "records checked",
     "review.celebrate.rules": "rules learned",
     "review.celebrate.rules.one": "rule learned",
-    "review.celebrate.lead.unbalanced": "Every question is answered. You can still undo an answer until you sign off."
+    "review.celebrate.lead.unbalanced": "Every question is answered. You can still undo an answer until you sign off.",
+    "review.ease.question": "How easy was it to complete the migration?",
+    "review.ease.hard": "Very hard",
+    "review.ease.easy": "Very easy",
+    "review.ease.thanks": "Thank you. This helps us make the next migration easier."
   }
 }

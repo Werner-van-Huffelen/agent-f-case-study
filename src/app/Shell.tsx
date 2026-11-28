@@ -129,7 +129,8 @@ export function Shell() {
     add('suppliers', 'truck-01', 'shell.nav.section.contacts');
     add('vat', 'receipt-check', 'shell.nav.section.reports');
     add('handover', 'check-circle', 'shell.nav.section.reports');
-    return [...list, ...myViews.items];
+    // Settings last (decision 218): the company details, the language and the connected accounts.
+    return [...list, ...myViews.items, ...(canOpenView(roleView, 'settings') ? [{ key: 'settings' as View, label: t('settings.title'), icon: <Icon name="settings-01" size={20} />, section: t('shell.nav.section.settings') }] : [])];
   }, [t, roleView, permissions.canDecide, doNow, nextOpen, decidedCount, counts.total, myViews.items, state.signedOff]);
 
   // The arrival is home's first showing (decision 145), so Home stays marked while it plays.

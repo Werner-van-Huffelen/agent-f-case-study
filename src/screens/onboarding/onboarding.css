@@ -35,7 +35,7 @@
 .ds-ob__form { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 8px; width: min(400px, 100%); margin: 0 auto; }
 .ds-ob__progress { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
 .ds-ob__progress-label { font-size: 12px; }
-.ds-ob__segments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ds-ob__segments { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .ds-ob__segment { display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 16px; color: var(--ds-c-61615b); }
 .ds-ob__segment-bar { height: 3px; border-radius: 999px; background-color: var(--ds-neutral-100); }
 .ds-ob__segment--done { color: var(--ds-neutral-950); }

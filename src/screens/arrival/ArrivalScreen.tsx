@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Alert, Button, Disclosure, EmptyState, FigureCard, Icon, Modal, ProgressBar, Timeline } from '../../components';
+import { Alert, Button, Disclosure, EmptyState, FigureCard, Icon, ProgressBar, Timeline } from '../../components';
 import type { TimelineStep } from '../../components/Timeline/Timeline.types';
 import { toCents } from '../../data/money';
 import type { View } from '../../app';
@@ -8,7 +8,6 @@ import { ScreenHeader, stepOfView, stepsFor, useApp, useAppData, useNavigator, u
 import { invoiceFilter } from '../books';
 import type { InvoiceFilter, InvoiceKind } from '../books';
 import { Findings } from '../home/Findings';
-import { CompanyDetailsForm, Confetti } from '../company/CompanyDetails';
 import '../home/home.css';
 import { buildSteps } from './steps';
 import { recordRows, urgencyCounts } from './overview';

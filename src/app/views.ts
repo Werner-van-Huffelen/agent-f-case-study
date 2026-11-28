@@ -1,7 +1,7 @@
 import type { RoleView } from '../profile';
 
 /** The screens. `welcome` is step 0 and is shown without the shell. */
-export const VIEWS = ['welcome', 'arrival', 'home', 'decisions', 'books', 'handover', 'bank', 'accounts', 'customers', 'suppliers', 'vat'] as const;
+export const VIEWS = ['welcome', 'arrival', 'home', 'decisions', 'books', 'handover', 'bank', 'accounts', 'customers', 'suppliers', 'vat', 'settings'] as const;
 export type View = (typeof VIEWS)[number];
 
 export const isView = (value: unknown): value is View => typeof value === 'string' && (VIEWS as readonly string[]).includes(value);

@@ -108,3 +108,23 @@ describe('Bank: a failed load stays visible', () => {
     expect(screen.getByText(/stopped and ran again/)).toBeTruthy();
   });
 });
+
+describe('Bank: where the statements come from (decision 223)', () => {
+  it('says they came as a file and offers to connect, for whoever may sign off', async () => {
+    await open();
+    expect(screen.getByText(/These came in as a file/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect your bank' }));
+    expect(window.location.hash).toBe('#/settings');
+  });
+
+  it('says the bank is connected once it is, marked Demo', async () => {
+    await openScreen('#/bank', 'finance_lead', 'Bank', { bankConnection: { method: 'ebics', by: 'finance_lead', at: '2026-11-28T10:00:00.000Z' } });
+    expect(screen.getByText(/New statements come from your bank \(EBICS\)/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Connect your bank' })).toBeNull();
+  });
+
+  it('offers no Connect to the tax advisor', async () => {
+    await open('tax_advisor');
+    expect(screen.queryByRole('button', { name: 'Connect your bank' })).toBeNull();
+  });
+});

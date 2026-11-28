@@ -513,6 +513,10 @@
     "review.celebrate.records": "Datensätze geprüft",
     "review.celebrate.rules": "Regeln gelernt",
     "review.celebrate.rules.one": "Regel gelernt",
-    "review.celebrate.lead.unbalanced": "Jede Frage ist beantwortet. Bis zur Freigabe können Sie Antworten noch zurücknehmen."
+    "review.celebrate.lead.unbalanced": "Jede Frage ist beantwortet. Bis zur Freigabe können Sie Antworten noch zurücknehmen.",
+    "review.ease.question": "Wie einfach war es, die Migration abzuschließen?",
+    "review.ease.hard": "Sehr schwer",
+    "review.ease.easy": "Sehr einfach",
+    "review.ease.thanks": "Danke. Das hilft uns, die nächste Migration einfacher zu machen."
   }
 }

@@ -74,3 +74,7 @@
 .ds-app__role--collapsed { width: auto; display: flex; justify-content: center; }
 .ds-app__role--collapsed .ds-app__role-button { width: auto; padding: 4px; }
 .ds-app__role--collapsed .ds-app__role-menu { left: 0; bottom: 0; width: 260px; margin-left: 56px; }
+
+/* The profile menu (decision 221): who is signed in on top, then Settings, Sign out and Start again. */
+.ds-app__profile { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.ds-app__role-option--action { display: flex; align-items: center; gap: 8px; }

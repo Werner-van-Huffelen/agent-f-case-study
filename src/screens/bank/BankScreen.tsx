@@ -8,6 +8,7 @@ import { DataList } from '../books/shared/DataList';
 import type { ListColumn } from '../books/shared/DataList';
 import { useRangeChips } from '../books/shared/Chips';
 import { LoadNotice } from '../books/shared/LoadNotice';
+import { BankSource } from './BankSource';
 import { Masked, Money, useCount, useDate, useOpenLineage, useOpenQuestions } from '../books/shared/parts';
 import { selectionTarget } from '../books/shared/selection';
 import { useFilter } from '../books/shared/store';
@@ -116,7 +117,7 @@ export function BankScreen() {
       <ScreenHeader title={t('shell.nav.bank')} titleId="ds-bank-title" subtitle={t('books.bank.lead')} />
       <section aria-labelledby="ds-bank-title">
         <DataList
-          notice={<LoadNotice kinds={['bank_statement']} />}
+          notice={<><BankSource /><LoadNotice kinds={['bank_statement']} /></>}
           columns={columns}
           items={items}
           rowKey={(transaction) => transaction.id}

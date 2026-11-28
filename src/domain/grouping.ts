@@ -6,7 +6,7 @@ import type { Decision } from '../data/types';
 import { isZeroRated, partnerOf, referencedInvoices, type Books, type CentsAmount } from './books';
 import { measureDecision, type RecordAmounts } from './measure';
 import type { DecisionTypeRule, MoneyAtStakeMeasure, PriorityRules, SortKey, TaxRiskKind, TierId } from './priority';
-import { raiseBlockers, scoreGroups, type QuestionUrgency, type UrgencyLabel } from './urgency';
+import { URGENCY_LABELS, raiseBlockers, scoreGroups, type QuestionUrgency, type UrgencyLabel } from './urgency';
 
 /**
  * Money at stake for a group, computed from its linked records. `cents` is in the base currency;
@@ -299,7 +299,12 @@ function sortGroups(groups: DecisionGroup[], rules: PriorityRules): DecisionGrou
     }
   };
 
+  // The label comes first (decision 222): Do now, then Next, then Can wait, so the review never shows a Can wait
+  // card before a Next one. Within a label the tiers keep their order (tax first), then the score.
+  const labelIndex = (label: UrgencyLabel) => URGENCY_LABELS.indexOf(label);
   return [...groups].sort((a, b) => {
+    const byLabel = labelIndex(a.label) - labelIndex(b.label);
+    if (byLabel !== 0) return byLabel;
     const byTier = tierIndex(a.tier) - tierIndex(b.tier);
     if (byTier !== 0) return byTier;
     if (a.topScore !== b.topScore) return b.topScore - a.topScore;

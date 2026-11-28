@@ -9,6 +9,8 @@ import type { Language } from '../profile';
 export interface AppActions {
   /** Stores the role the person is looking as. */
   selectRole: (role: string) => void;
+  /** Signs out: back to the sign-in, keeping the progress and the answers (decision 221). */
+  signOut: () => void;
   /** Notes that a step has been reached (the furthest one is kept). */
   reachStep: (step: number) => void;
   /** Marks a step done. Completing the arrival (step 1) opens the guide. */
@@ -40,6 +42,8 @@ export interface AppActions {
   setHandoverCheck: (checks: Partial<HandoverChecks>) => void;
   /** Connects (simulated) or disconnects the bank account for the bank check (decision 204). Does nothing without `canSignOff`, or after sign-off. */
   connectBank: (method: BankMethod | null) => void;
+  /** Records how easy the migration was, 1 to 10 (decision 225). */
+  rateEase: (score: number) => void;
   /** Takes "read" back. Does nothing after sign-off. */
   unreadFinding: (id: string) => void;
   /** The onboarding overlay is done (finished or skipped). */
@@ -102,6 +106,7 @@ export function AppStateProvider({ storage, now = systemClock, children }: AppSt
   const actions = useMemo<AppActions>(
     () => ({
       selectRole: (role) => dispatch({ type: 'selectRole', role }),
+      signOut: () => dispatch({ type: 'signOut' }),
       reachStep: (step) => dispatch({ type: 'reach', step }),
       completeStep: (step) => dispatch({ type: 'completeStep', step }),
       decide: (decisionIds, option, groupId, value) => {
@@ -128,6 +133,10 @@ export function AppStateProvider({ storage, now = systemClock, children }: AppSt
       deleteView: (id) => dispatch({ type: 'deleteView', id }),
       setLanguage: (language) => dispatch({ type: 'setLanguage', language }),
       finishOnboarding: () => dispatch({ type: 'finishOnboarding' }),
+      rateEase: (score) => {
+        if (!Number.isInteger(score) || score < 1 || score > 10) return;
+        dispatch({ type: 'rateEase', ease: { score, by: live.current.role ?? '', at: live.current.now().toISOString() } });
+      },
       connectBank: (method) => {
         if (!live.current.permissions.canSignOff || live.current.signedOff) return;
         dispatch({ type: 'connectBank', connection: method === null ? null : { method, by: live.current.role ?? '', at: live.current.now().toISOString() } });

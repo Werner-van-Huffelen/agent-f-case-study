@@ -65,6 +65,8 @@ async function throughOverlay(end: RegExp | 'Skip for now' = /^Start with the \d
   fireEvent.click(dialog().getByRole('button', { name: 'Next' }));
   fireEvent.click(dialog().getByRole('button', { name: 'Looks alright' }));
   fireEvent.click(dialog().getByRole('button', { name: 'Later' }));
+  // Connect your bank (decision 217): later too.
+  fireEvent.click(dialog().getByRole('button', { name: 'Later' }));
   fireEvent.click(dialog().getByRole('button', { name: end }));
   // The review opens with how it works the first time (decision 158).
   if (end !== 'Skip for now') fireEvent.click(await screen.findByRole('button', { name: 'Skip the intro' }));
@@ -126,7 +128,7 @@ describe('the shell', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
     expect(screen.queryByRole('banner')).toBeNull(); // no top bar: each screen has its own header
     expect(screen.getByRole('complementary', { name: 'Sidebar navigation' })).toBeTruthy(); // the sidebar's own landmark
-    expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull(); // the guide opens after the arrival
+    expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull(); // closed until the person opens it (decision 224)
     expect(screen.getByText('Getting started')).toBeTruthy();
     expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('0 of 5 done')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^To review/ }).textContent).toMatch(/2 do now/);
@@ -275,7 +277,7 @@ describe('the shell', () => {
     expect(await screen.findByRole('complementary', { name: 'Search and filter' })).toBeTruthy();
   });
 
-  it('moves through the onboarding with the screens\' own buttons, the guide opens after the arrival, and progress counts', async () => {
+  it('moves through the onboarding with the screens\' own buttons, Search and filter stays closed, and progress counts', async () => {
     reducedMotion();
     const storage = fakeStorage();
     const first = await renderApp({ storage });
@@ -285,8 +287,9 @@ describe('the shell', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Welcome, Dwight' })).toBeTruthy();
     expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
     await throughOverlay();
-    // The guide opens after the arrival (it is remembered), but not beside the review: that is a conversation of its own.
-    await waitFor(() => expect(savedOf(storage).guideOpen).toBe(true));
+    // Search and filter stays closed after the arrival (decision 224).
+    await waitFor(() => expect(savedOf(storage).completed).toEqual(expect.arrayContaining([1])));
+    expect(savedOf(storage).guideOpen).toBe(false);
     expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
 
     // 3 the questions: a finance lead with open questions sees the inbox, and the step is reached, not done
@@ -370,26 +373,24 @@ describe('the shell', () => {
     expect(savedOf(storage).guideOpen).toBe(true);
   });
 
-  it('switches role from an overlay on the role in the sidebar, in two clicks, and keeps the progress', async () => {
+  it('shows the person signed in, and a menu with Settings, Sign out and Start again, without roles (decision 221)', async () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2], step: 2 });
     goTo('#/home');
     await renderApp({ storage });
-    // The role at the bottom of the sidebar opens an overlay with every role.
-    fireEvent.click(await button(/switch role/));
-    expect(screen.getByRole('menu', { name: 'Switch role' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Tax advisor/ }));
-    expect(screen.queryByRole('menu', { name: 'Switch role' })).toBeNull();
-    // The tax advisor can see home too, so the view stays.
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome, Angela' })).toBeTruthy();
-    await waitFor(() => expect(savedOf(storage)).toMatchObject({ role: 'tax_advisor', completed: [0, 1, 2] }));
-    expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('Tax advisor')).toBeTruthy();
+    fireEvent.click(await button(/^Dwight Schrute: open your menu$/));
+    const menu = within(screen.getByRole('menu', { name: 'Your account' }));
+    expect(menu.queryAllByRole('menuitemradio')).toHaveLength(0);
+    expect(menu.getByRole('menuitem', { name: /Settings/ })).toBeTruthy();
+    expect(menu.getByRole('menuitem', { name: 'Start again' })).toBeTruthy();
+    fireEvent.click(menu.getByRole('menuitem', { name: /Settings/ }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy();
   });
 
   it('starts the walkthrough again', async () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2], step: 2 });
     goTo('#/home');
     await renderApp({ storage });
-    fireEvent.click(await button(/switch role/));
+    fireEvent.click(await button(/open your menu/));
     expect(screen.queryByRole('button', { name: 'Start again' })).toBeNull(); // not in the footer any more
     fireEvent.click(screen.getByRole('menuitem', { name: 'Start again' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeTruthy();
@@ -424,8 +425,10 @@ describe('resuming', () => {
     await renderApp({ storage }); // the address still says #/home
     expect(await screen.findByText('2 of 5 done')).toBeTruthy();
     expect(window.location.hash).toMatch(/^#\/decisions/);
-    expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull(); // the review has its own conversation
-    expect(savedOf(storage).guideOpen).toBe(true);
+    expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
+    expect(savedOf(storage).guideOpen).toBe(false); // it stays closed until opened (decision 224)
+
+
   });
 
   it('ignores an address that names no screen', async () => {
@@ -605,17 +608,16 @@ describe('loading and failing (F14)', () => {
 });
 
 describe('the role switcher', () => {
-  it('closes with Escape and sends a role that cannot see the view to where it picks up', async () => {
+  it('closes with Escape, and Sign out goes back to the sign-in', async () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2, 3], step: 3 });
     goTo('#/decisions');
     await renderApp({ storage });
-    fireEvent.click(await button(/switch role/));
+    fireEvent.click(await button(/open your menu/));
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('menu', { name: 'Switch role' })).toBeNull();
-    fireEvent.click(await button(/switch role/));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Managing director/ }));
-    // The managing director only sees welcome and home.
-    expect(await screen.findByRole('heading', { level: 1, name: 'Your books' })).toBeTruthy();
+    expect(screen.queryByRole('menu', { name: 'Your account' })).toBeNull();
+    fireEvent.click(await button(/open your menu/));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Sign out/ }));
+    await waitFor(() => expect(window.location.hash).toBe('#/welcome'));
   });
 });
 
@@ -639,7 +641,7 @@ describe('the collapsible sidebar', () => {
     expect(review.querySelector('.ds-nav-item__rail-badge')).toBeTruthy();
     expect(screen.queryByText('Getting started')).toBeNull();
     expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /switch role/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /open your menu/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Expand the menu' })).toBeTruthy();
     await waitFor(() => expect(savedOf(storage).sidebarCollapsed).toBe(true));
 

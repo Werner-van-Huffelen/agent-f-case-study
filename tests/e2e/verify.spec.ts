@@ -212,11 +212,15 @@ test.describe('finance lead', () => {
         await field.press('Escape');
         const closed = await guide.isHidden({ timeout: 3000 }).catch(() => false);
         record(role.name, 'Invoices', 'Escape closes the chat', closed);
-        const focusBack = await page.evaluate(() => {
-          const active = document.activeElement as HTMLElement | null;
-          if (!active || active === document.body) return false;
-          return active.matches('[data-verify-opener]') || active.matches('.ds-page-header__search');
-        });
+        // Focus goes back once the drawer has closed, a moment after it hides (decision 224: it starts closed now).
+        const focusBack = await page
+          .waitForFunction(() => {
+            const active = document.activeElement as HTMLElement | null;
+            if (!active || active === document.body) return false;
+            return active.matches('[data-verify-opener]') || active.matches('.ds-page-header__search');
+          }, undefined, { timeout: 1500 })
+          .then(() => true)
+          .catch(() => false);
         record(role.name, 'Invoices', 'focus returns after Escape', focusBack);
       }
     } catch (error) {

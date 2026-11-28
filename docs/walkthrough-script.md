@@ -4,15 +4,17 @@ Five minutes at most, narrated: about a minute of introduction (for whom, what I
 
 ## Before you record
 
-- Reset: role menu (bottom of the sidebar) → **Start again**, so the onboarding shows.
+- Reset: role menu (bottom of the sidebar) → **Start again**, then open the app in a **new tab**, so both the onboarding and "How the review works" show (the review intro shows once per tab).
 - Language English, sidebar open, browser window at about 1440 × 900, zoom 100 %.
-- Reduced motion off (the records count up and the confetti need it).
-- Close other tabs and notifications. Have the sentence for the chat ready to paste *(optional block)*.
-- Don't name customers or suppliers out loud: the partner names on screen come from the engine output.
+- Reduced motion off (the records count up, the review demos move, the confetti needs it).
+- Close other tabs and notifications. Have the sign-in address ready to paste: `dwight.schrute@nordlicht.example` (any password works).
+- Don't name customers or suppliers out loud: the partner names on screen (on the cards, in the e-mail draft, in the matching card) come from the engine output.
+- Don't let another session edit the app while you record: a live reload blanks the page. If it happens, reload and carry on from where you were.
 
 ---
 
 ## Part 1 · Before the walkthrough
+
 
 ### 0:00 – 0:10 · What this video is, and who it's for
 
@@ -44,71 +46,71 @@ Five minutes at most, narrated: about a minute of introduction (for whom, what I
 
 ### 1:10 – 1:20 · Meet Dwight
 
-**Do:** type Dwight's address (dwight.schrute@nordlicht.example) and any password, then **Sign in**.
+**Do:** paste Dwight's address, type any password, click **Sign in**.
 
 > Meet Dwight, Nordlicht's finance lead. He knows the business inside out, but he's not an accountant, and by the end he has to stand behind every number.
 
-### 1:20 – 2:15 · The onboarding: watch the books arrive
+### 1:20 – 2:10 · The onboarding: watch the books arrive
 
-**Welcome.** Click **Let's go**.
+**Welcome.** Point at the preview on the right (balanced, 168 to review). Click **Let's go**.
 
-**Records.** Let the counters run while the loads play. Click **Next** when they stop.
+**Records.** Let the counters run with the loads on the right. Point at the line under the list. Click **Next**.
 
-> Invoices, customers, suppliers, bank transactions, accounts, all counted from the engine. One bank load stopped halfway and ran again. We show that. Hiding it is how trust gets lost.
+> Invoices, customers, suppliers, bank transactions, accounts, each counted as its load arrives. One bank file stopped halfway and ran again, and we say so: nothing was lost. Hiding that is how trust gets lost.
 
-**Key figures.** Point at the two Balanced badges. Click **Looks alright**.
+**Key figures.** Point at the column of ticks, then the credit-note line. Click **Looks alright**.
 
-> Debits and credits match, almost 25 million on both sides. If something looks wrong, he says so here. It becomes a note for his tax advisor, and the books don't change.
+> His old system's own totals beside ours, to the cent. And the one thing that differs on purpose, the open credit notes, is said out loud, not buried. If something looks wrong, he notes it for his tax advisor.
 
-**Company details.** Click **Deutsch**, wait a beat, click **English**, then **Save**.
+**E-mail and Bank.** Point at the preview on the right, then click **Later** on both.
 
-> His people and his language. The whole interface switches, because the next customer won't be a German tool wholesaler.
+> Connect his mailbox and bank, and replies and statements land in the right place by themselves. He can do that later.
 
-**All set.** Let the confetti land.
+**All set.** Let the check land. Point at the 168 and the First up card.
 
-> 168 things to review. That sounds like a lot, so we tell him right away: we'll go through them together.
+> 168 questions only he can answer. That sounds like a lot, so we say right away: two matter most, and we go through them together.
 
-**Do:** click **Start review**. *(optional: click **Skip for now** instead, show home for ten seconds, then **Start review** on its first card.)*
+**Do:** click **Start with the 2 that matter most**.
 
-### 2:15 – 3:20 · The review: only his decisions, in a sensible order
+### 2:10 – 2:35 · How the review works
 
-**On screen:** the review conversation with the briefing. Click **Start the review**.
+**Do:** on step 1 click **Next** and **Can wait** on the bar, then **Next** through steps 2 and 3. On step 4, let the chat play a beat. Click **Start with the first question**.
 
-> Those questions aren't equally important. Each is scored on its consequence, the money at stake, what it unblocks and how quick it is. The two marked **Do now** can change his first VAT return, so they come first.
+> A chat isn't how people use accounting software, so before the first question we show how it works, on his own data: sorted by what matters, every question with its evidence, a preview of what changes, and he can just ask.
 
-*(optional)* Click **Why is this first?** and let the explanation show for two seconds.
+### 2:35 – 3:30 · The review: only his decisions, in a sensible order
 
-**First question, a missing country.** Point at the source line on the card. Click the suggested answer above the chatbox.
+**First question, a missing country.** Point at the source line on the card. Click **Germany**.
 
-> The card shows the evidence: the VAT id starts with DE, so the engine suggests Germany. He picks it and sees right away what changed in his books. Until he signs off, he can undo it.
+> The evidence first: the VAT id starts with DE, from row 19 of the partner file. He picks Germany and sees right away what changed. Until he signs off, he can undo it.
 
-**Second question, a VAT id that isn't one.** Click **Skip for now**.
+**Second question, a VAT id that isn't one.** Click **Contact …**, let the draft show, then click **Skip for now**.
 
-> Here the books don't have the answer. He can type the right id, which we check against the country, or we draft an e-mail to the customer. He leaves it for now.
+> Here his books don't have the answer, so we draft the e-mail to the customer. In this demo nothing is sent. He leaves it for later.
 
-**Sets.** When a set comes up with one suggested answer, click **Answer all**.
+**Matching.** Point at the payment and the likely customer's open invoices. Click **Continue, leave the rest for later**, twice (payments, then refunds).
 
-> Questions with the same suggested answer come as a set: one decision covers many, and each can still be undone.
+> 25 payments the engine couldn't place, side by side with the likely customer's open invoices. We only recommend a match when the data supports it. Here it doesn't, so he decides, or leaves it.
 
-### 3:20 – 3:55 · Open any number
+**A set.** Answer the duplicate company with **Merge into …**, then on the 18 overpaid invoices click **Keep as credit for all 18 customers**.
 
-**Do:** sidebar → **Home** → **Open receivables**. On Invoices, click the open receivables total under the table.
+> Questions with the same answer come as a set: one decision covers 18, and each can still be undone.
 
-> Nobody trusts a number they can't open. Open receivables lands on exactly those invoices, and the total opens its lineage: down to each invoice and the row in the export file it came from.
+*(optional, 5 s)* Click the **Your changes** tab: every answer in one place, each with Undo.
 
-**Do:** press Escape.
+### 3:30 – 3:55 · Open any number
 
-*(optional, 15 s)* Click **Ask**, paste "show me all credit notes over 1.000 € from March to June", press Enter.
+**Do:** sidebar → **Home** → **Open receivables**. On Invoices, click the open receivables total under the table. Press Escape.
 
-> He can also just ask. The sentence becomes filters he can see and change.
+> Nobody trusts a number they can't open. Open receivables lands on exactly those invoices, and the total opens down to each invoice and the row in the export it came from.
 
-### 3:55 – 4:40 · Hand it over
+### 3:55 – 4:35 · Hand it over
 
-**Do:** sidebar → **Hand it over**. Point at the checklist. Click **Sign off the books**. Keep **Invite the tax advisor** ticked and click **Sign off**.
+**Do:** sidebar → **Hand it over**. Point at **Before you sign off**, then **Before you hand over**. Click **Sign off the books**. Tick **I understand…**, keep **Invite Angela Martin** ticked, click **Sign off**.
 
-> Before he signs, he sees where things stand: the books balance, what's still open, which findings are left to read. Anything left open stays provisional, and his tax advisor sees it first. After sign-off, no answer can change.
+> Before he signs, he sees where things stand: the books balance, what's still open, the checks his tax advisor will make. One question still matters, so he has to say he understands it stays open. After sign-off no answer can change, and the page shows exactly what his tax advisor got.
 
-### 4:40 – 5:00 · What the tax advisor gets
+### 4:35 – 5:00 · What the tax advisor gets
 
 **Do:** role menu → **Tax advisor** → **Decision record**.
 
@@ -118,4 +120,4 @@ Five minutes at most, narrated: about a minute of introduction (for whom, what I
 
 ## If you're running long
 
-There is no buffer left, so cut something on the first run. Cut in this order: the chat sentence, **Why is this first?**, the language switch (just click **Save**), the sets block. In part 1, the choices block can shrink to its first three sentences.
+There is no buffer, so cut something on the first run. Cut in this order: **Your changes**, the e-mail draft (just **Skip for now**), step 1's urgency click in "How the review works" (or **Skip the intro** altogether, and say its line over the first question), the matching block (one **Continue** click, half the line). In part 1, the choices block can shrink to its first three sentences.

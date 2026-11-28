@@ -8,6 +8,7 @@ import { DecisionsScreen } from '../screens/decisions';
 import { HandoverScreen } from '../screens/handover';
 import { HomeScreen } from '../screens/home';
 import { SuppliersScreen } from '../screens/suppliers';
+import { SettingsScreen } from '../screens/settings';
 import { VatScreen } from '../screens/vat';
 import { WelcomeScreen } from '../screens/welcome';
 import type { View } from './views';
@@ -27,4 +28,5 @@ export const SCREENS: Record<View, ComponentType> = {
   customers: CustomersScreen,
   suppliers: SuppliersScreen,
   vat: VatScreen,
+  settings: SettingsScreen,
 };

@@ -70,11 +70,15 @@ export function BeforeHandover() {
   const demoOpening = profile.demo?.bankOpeningBalance;
   const [method, setMethod] = useState<BankMethod | null>(connection?.method ?? null);
   const [bankMode, setBankMode] = useState<'connect' | 'type'>(connection || !demoOpening ? 'type' : 'connect');
-  const connect = () => {
-    if (!method || !bank || !demoOpening) return;
-    actions.connectBank(method);
+  const readBalances = () => {
+    if (!bank || !demoOpening) return;
     const openingCents = toCents(demoOpening);
     actions.setHandoverCheck({ bank: { openingCents, closingCents: openingCents + bank.netCents, at: now() } });
+  };
+  const connect = () => {
+    if (!method) return;
+    actions.connectBank(method);
+    readBalances();
   };
   const bankStatus: Status = !checks.bank || !bank ? 'open' : statementMove === bank.netCents ? 'done' : 'differs';
 
@@ -110,7 +114,7 @@ export function BeforeHandover() {
       title: t('handover.before.bank.title'),
       line:
         bankStatus === 'open'
-          ? t(bankMode === 'connect' ? 'handover.before.bank.open.connect' : 'handover.before.bank.open')
+          ? t(connection ? 'handover.before.bank.open.connected' : bankMode === 'connect' ? 'handover.before.bank.open.connect' : 'handover.before.bank.open')
           : bankStatus === 'done'
             ? t('handover.before.bank.done')
             : t('handover.before.bank.differs', { amount: formatMoney(Math.abs((statementMove ?? 0) - (bank?.netCents ?? 0)), currency, locale) }),
@@ -128,9 +132,15 @@ export function BeforeHandover() {
           {connection && (
             <p className="ds-before__demo">
               <Badge size="sm" color="gray">{t('handover.before.demo')}</Badge>
-              {t('handover.before.bank.connected', { method: t(`handover.before.bank.method.${connection.method}`) })}
+              {t(checks.bank ? 'handover.before.bank.connected' : 'handover.before.bank.connected.unread', { method: t(`handover.before.bank.method.${connection.method}`) })}
               {editable && <Button hierarchy="link-gray" size="sm" onClick={() => { actions.connectBank(null); setBankMode('type'); }}>{t('handover.before.bank.disconnect')}</Button>}
             </p>
+          )}
+          {/* Connected in the onboarding (decision 217): the balances are one click away, not a second connection. */}
+          {editable && connection && !checks.bank && demoOpening && (
+            <div className="ds-before__buttons">
+              <Button hierarchy="secondary" size="sm" onClick={readBalances}>{t('handover.before.bank.read')}</Button>
+            </div>
           )}
           {editable && !connection && bankMode === 'connect' && (
             <>

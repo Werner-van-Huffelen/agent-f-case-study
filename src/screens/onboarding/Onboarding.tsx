@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { stepOfView, useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useT } from '../../app';
-import type { MailProvider, MailScope } from '../../app/state';
-import { MAIL_PROVIDERS, MAIL_SCOPES } from '../../app/state';
+import type { BankMethod, MailProvider, MailScope } from '../../app/state';
+import { BANK_METHODS, MAIL_PROVIDERS, MAIL_SCOPES } from '../../app/state';
+import { bankMovement } from '../../domain';
 import { Amount, Badge, Button, Checkbox, Icon, ProgressBar, TextareaField, Timeline } from '../../components';
 import agentFLogoMark from '../../app/assets/agent-f-mark.png';
 import type { TimelineStep } from '../../components/Timeline/Timeline.types';
@@ -15,11 +16,12 @@ import { titleParams } from '../decisions/model';
 import { markReviewIntroDue } from '../review/intro';
 import './onboarding.css';
 
-// The company details step is gone (decision 200): they stay on home and in the settings.
-const STEPS = ['welcome', 'records', 'figures', 'email', 'done'] as const;
-type Step = (typeof STEPS)[number];
-/** The three steps the progress bar counts; welcome and "all set" stand outside it, as in the inspiration. */
-const COUNTED: Step[] = ['records', 'figures', 'email'];
+// The company details step is gone (decision 200): they stay on home and in the settings. Connect your bank
+// follows the e-mail step (decision 217), for whoever may sign off: it is the same connection the hand-over reads.
+const ALL_STEPS = ['welcome', 'records', 'figures', 'email', 'bank', 'done'] as const;
+type Step = (typeof ALL_STEPS)[number];
+/** The steps the progress bar counts; welcome and "all set" stand outside it, as in the inspiration. */
+const ALL_COUNTED: Step[] = ['records', 'figures', 'email', 'bank'];
 /** How long the loads take to play in the records step, however many there are. */
 const REPLAY_MS = 4500;
 const ARRIVAL = stepOfView('arrival');
@@ -61,6 +63,15 @@ export function Onboarding() {
     actions.connectMail({ provider, scopes: MAIL_SCOPES.filter((x) => scopes.includes(x)) });
     next();
   };
+  // Connect your bank (decision 217): for the statements still to come, simulated like the e-mail.
+  const [bankMethod, setBankMethod] = useState<BankMethod | null>(state.bankConnection?.method ?? null);
+  const connectBank = () => {
+    if (bankMethod === null) return;
+    actions.connectBank(bankMethod);
+    next();
+  };
+  const STEPS = ALL_STEPS.filter((s) => s !== 'bank' || permissions.canSignOff);
+  const COUNTED = ALL_COUNTED.filter((s) => STEPS.includes(s));
   const rootRef = useRef<HTMLDivElement>(null);
   const locale = profile.locale;
   const nf = new Intl.NumberFormat(locale);
@@ -91,6 +102,9 @@ export function Onboarding() {
   const issues = openCounts.total;
   const balance = summary.balance_check;
   const currency = books.baseCurrency;
+  const movement = bankMovement(books);
+  // Months, not days, so the range fits the preview card on one line ("Jan to Nov 2026").
+  const month = (iso: string, year: boolean) => new Intl.DateTimeFormat(locale, year ? { month: 'short', year: 'numeric' } : { month: 'short' }).format(new Date(iso));
   const money = (cents: number) => <Amount cents={cents} currency={currency} locale={locale} align="start" />;
 
   const records: { key: string; count: number }[] = [
@@ -163,7 +177,7 @@ export function Onboarding() {
   ) : null;
 
   // What the person did in the onboarding, for the last step's checklist.
-  const checks = ['records', balance.balanced ? 'balanced' : 'figures', state.quickCheck.figures ? 'noted' : null, state.mail ? 'mail' : null].filter((c): c is string => c !== null);
+  const checks = ['records', balance.balanced ? 'balanced' : 'figures', state.quickCheck.figures ? 'noted' : null, state.mail ? 'mail' : null, state.bankConnection ? 'bank' : null].filter((c): c is string => c !== null);
   // The first question of the review, so the last step shows what comes next.
   const firstGroup = groups.find((g) => g.decisionIds.some((id) => !(id in state.decisions)));
   const firstDecision = firstGroup ? books.decisionById.get(firstGroup.decisionIds[0]) : undefined;
@@ -321,6 +335,34 @@ export function Onboarding() {
         </>
       ),
     },
+    bank: {
+      title: t('onboarding.bank.title'),
+      lead: t('onboarding.bank.lead'),
+      body: (
+        <>
+          <div className="ds-ob__providers" role="radiogroup" aria-label={t('onboarding.bank.method')}>
+            {BANK_METHODS.map((key) => (
+              <button key={key} type="button" role="radio" aria-checked={bankMethod === key} className="ds-ob__provider" onClick={() => setBankMethod(key)}>
+                <span className="ds-ob__icon" aria-hidden="true"><Icon name={key === 'file' ? 'file-02' : 'bank'} size={18} /></span>
+                <span className="ds-ob__stack">
+                  <span className="ds-ob__strong">{t(`handover.before.bank.method.${key}`)}</span>
+                  <span className="ds-ob__muted">{t(`onboarding.bank.method.${key}.note`)}</span>
+                </span>
+                <span className="ds-ob__radio" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <p className="ds-ob__assurance">
+            <Icon name="lock-01" size={14} />
+            {t('handover.before.bank.trust')}
+          </p>
+          <div className="ds-ob__choice">
+            {primary(bankMethod ? t('onboarding.bank.connect', { method: t(`handover.before.bank.method.${bankMethod}`) }) : t('onboarding.bank.connect.pick'), connectBank, bankMethod === null)}
+            <Button hierarchy="link-gray" className="ds-ob__off" onClick={next}>{t('onboarding.email.later')}</Button>
+          </div>
+        </>
+      ),
+    },
     done: {
       title: name ? t('onboarding.done.title.name', { name }) : t('onboarding.done.title'),
       lead: t('onboarding.done.lead.done'),
@@ -424,9 +466,9 @@ export function Onboarding() {
       <div className="ds-ob__card">
         <p className="ds-ob__card-title">{t('onboarding.email.preview.title')}</p>
         <ul className="ds-ob__list">
-          {(['replies', 'invoices', 'statements'] as const).map((scope) => (
+          {MAIL_SCOPES.map((scope) => (
             <li key={scope} className={scopes.includes(scope) ? 'ds-ob__list-item ds-ob__mail' : 'ds-ob__list-item ds-ob__mail ds-ob__mail--off'}>
-              <span className="ds-ob__icon" aria-hidden="true"><Icon name={scope === 'replies' ? 'message-question-circle' : scope === 'invoices' ? 'file-02' : 'bank'} size={16} /></span>
+              <span className="ds-ob__icon" aria-hidden="true"><Icon name={scope === 'replies' ? 'message-question-circle' : 'file-02'} size={16} /></span>
               <span className="ds-ob__stack">
                 <span className="ds-ob__strong">{t(`onboarding.email.preview.${scope}`)}</span>
                 <span className="ds-ob__muted">{t(`onboarding.email.preview.${scope}.to`)}</span>
@@ -436,6 +478,34 @@ export function Onboarding() {
           ))}
         </ul>
         <p className="ds-ob__muted ds-ob__card-line"><Icon name="info-circle" size={14} /> {t('onboarding.email.demo')}</p>
+      </div>
+    ),
+    bank: (
+      <div className="ds-ob__card">
+        <p className="ds-ob__card-title">{t('onboarding.bank.preview.title')}</p>
+        <ul className="ds-ob__list">
+          {movement && (
+            <li className="ds-ob__list-item">
+              <span className="ds-ob__icon" aria-hidden="true"><Icon name="file-02" size={16} /></span>
+              <span className="ds-ob__stack">
+                <span className="ds-ob__strong">{t('onboarding.bank.preview.now')}</span>
+                <span className="ds-ob__muted">{t('onboarding.bank.preview.now.to', { count: nf.format(movement.count), from: month(movement.from, movement.from.slice(0, 4) !== movement.to.slice(0, 4)), to: month(movement.to, true) })}</span>
+              </span>
+              <Badge size="sm" color="gray">{t('onboarding.bank.preview.file')}</Badge>
+            </li>
+          )}
+          {(['statements', 'balances'] as const).map((item) => (
+            <li key={item} className={bankMethod ? 'ds-ob__list-item ds-ob__mail' : 'ds-ob__list-item ds-ob__mail ds-ob__mail--off'}>
+              <span className="ds-ob__icon" aria-hidden="true"><Icon name={item === 'statements' ? 'bank' : 'check'} size={16} /></span>
+              <span className="ds-ob__stack">
+                <span className="ds-ob__strong">{t(`onboarding.bank.preview.${item}`)}</span>
+                <span className="ds-ob__muted">{t(`onboarding.bank.preview.${item}.to`)}</span>
+              </span>
+              <Badge size="sm" color={bankMethod ? 'success' : 'gray'}>{t(bankMethod ? 'onboarding.email.preview.on' : 'onboarding.email.preview.off')}</Badge>
+            </li>
+          ))}
+        </ul>
+        <p className="ds-ob__muted ds-ob__card-line"><Icon name="info-circle" size={14} /> {t('onboarding.bank.demo')}</p>
       </div>
     ),
     done: firstGroup ? (

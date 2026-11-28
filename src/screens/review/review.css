@@ -145,7 +145,7 @@
 .ds-review__celebration-eyebrow { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ds-c-61615b); animation: ds-celebrate-rise 420ms 200ms ease-out both; }
 .ds-review__celebration-title { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; animation: ds-celebrate-rise 420ms 260ms ease-out both; }
 .ds-review__celebration-lead { max-width: 440px; font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); animation: ds-celebrate-rise 420ms 320ms ease-out both; }
-.ds-review__celebration-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: min(520px, 100%); margin: 16px 0 20px; padding: 0; list-style: none; }
+.ds-review__celebration-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: min(520px, 100%); margin: 16px 0 24px; padding: 0; list-style: none; }
 .ds-review__celebration-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-content); font-size: 13px; line-height: 18px; animation: ds-celebrate-rise 420ms ease-out both; }
 .ds-review__celebration-stat:nth-child(1) { animation-delay: 420ms; }
 .ds-review__celebration-stat:nth-child(2) { animation-delay: 500ms; }
@@ -155,3 +155,14 @@
 @keyframes ds-celebrate-rise { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .ds-review__celebration * { animation: none !important; } }
 .ds-review__turn:has(.ds-review__celebration) { width: 100%; }
+
+/* How easy was it (decision 225): ten numbered squares under the celebration, ends labelled, a thank-you once picked. */
+.ds-review__ease { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(520px, 100%); margin: 4px 0 24px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--ds-neutral-200); animation: ds-celebrate-rise 420ms 700ms ease-out both; }
+.ds-review__ease-question { padding: 0; margin-bottom: 4px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.ds-review__ease-scale { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.ds-review__ease-option { height: 36px; border: 1px solid var(--ds-neutral-200); border-radius: 8px; background-color: var(--ds-content); font-family: inherit; font-size: 14px; font-weight: 600; color: var(--ds-neutral-950); cursor: pointer; font-variant-numeric: tabular-nums; transition: border-color 150ms ease, background-color 150ms ease; }
+.ds-review__ease-option:hover { border-color: var(--ds-neutral-300); background-color: var(--ds-neutral-100); }
+.ds-review__ease-option[aria-checked='true'] { border-color: var(--ds-primary); background-color: var(--ds-primary); color: var(--ds-cream); }
+.ds-review__ease-option:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-content), 0 0 0 4px var(--ds-primary); }
+.ds-review__ease-ends { display: flex; justify-content: space-between; width: 100%; font-size: 12px; line-height: 16px; color: var(--ds-c-61615b); }
+.ds-review__ease-thanks { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }

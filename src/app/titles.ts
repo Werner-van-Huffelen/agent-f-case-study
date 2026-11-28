@@ -14,6 +14,7 @@ export const VIEW_TITLE_KEYS: Record<View, string> = {
   customers: 'shell.nav.customers',
   suppliers: 'shell.nav.suppliers',
   vat: 'shell.nav.vat',
+  settings: 'settings.title',
 };
 
 /** Whether the profile has a string for the key, in its language or in English. */

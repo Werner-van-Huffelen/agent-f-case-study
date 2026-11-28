@@ -39,7 +39,7 @@ Welcome ─► Your books are in ─► Home ─► Review ─► Books ─► V
 
 **Why.** "Show before you ask": the customer watches their books arrive before answering anything. The failed load stays in the list, in the error colour, with its retry next to it. Hiding it would be the first broken promise (F1, F14).
 
-**In progress (decision #146, being built).** A guided overlay in five steps: welcome; the records found, counting up while the loads play; the key figures, with "Looks alright" or "Something seems off" (a note for the tax advisor); the company details (currency, English or German for the whole UI, and the other users with their e-mail addresses); then "You're all set", with the things to review and two ways on: Start review, or Skip for now to home.
+**The onboarding (#146, #199, #200, #217).** A guided overlay: welcome; the records found, counting up while the loads play; the key figures, with "Looks alright" or "Something seems off" (a note for the tax advisor); connect your e-mail (replies and invoices; bank statements are the bank's, #223); connect your bank, for the statements still to come, since the ones so far came in as a file (simulated, marked Demo, and the same connection the hand-over reads its balances from); then "You're all set", with the things to review and two ways on: Start review, or Skip for now to home.
 
 **Proof before confirming (#157).** A first-use walkthrough as the finance lead showed that "Looks alright" meant nothing without something to compare against. So the key figures step puts the old system's own totals, from its export, beside what came over, with a check per row, and states the open credit notes the old system leaves out of receivables before anyone confirms. The records appear only with the load that brought them, and one line says what didn't come over and why nothing was lost.
 
@@ -182,3 +182,5 @@ Nothing in `src/` names Nordlicht, tools or wholesale; a check script fails the 
 | 28 Nov 2026 | Sign in (#182): the role cards are replaced by a sign-in page in the onboarding's split frame; the role switcher stays in the sidebar. |
 | 28 Nov 2026 | Before you hand over (#201): bank movements against the statement, VAT of months already filed, opening balances on the cut-off date, and the tax settings, as four rows on the hand-over page. |
 | 28 Nov 2026 | Before you hand over (#204): connect your bank account (simulated, marked Demo) for the statement balances; tax settings prefilled from the old system, marked Demo, to confirm. |
+| 28 Nov 2026 | Connect your bank in the onboarding (#217): after the e-mail step, framed for the statements to come; the hand-over's bank row then reads the balances with one click. |
+| 28 Nov 2026 | After the final walk (#222 to #224): the review runs by label (Do now, Next, Can wait), bank statements come only from the bank and the Bank page says so, and Search and filter no longer opens by itself. |

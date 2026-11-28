@@ -113,6 +113,8 @@ Proof for the case: two practice profiles beyond Nordlicht (a SaaS startup and o
 | Share of suggestions accepted as they are, per tier | 3 | Agent F's own "override rate per tier": are the thresholds right? |
 | Questions the tax advisor sends back after hand-over | 3 | Should fall: the finance lead's decisions hold up |
 | Share of invoices settled by a rule rather than one by one, and rules changed after they were made | 4 | Is the product learning, and learning the right things? |
+| How easy the migration felt: a score from 1 (very hard) to 10 (very easy), asked once after the last answer (decision 225) | 1 | Success rate from the customer's side: the average, and the share who give 8 or more |
+| Completion rate: the share of customers who answer every question, and who sign off | 1 | The other half of success: did they get to the end, and where do the rest stop? |
 
 ---
 
@@ -195,7 +197,7 @@ The guide (F9) leads it; every step is also a screen the customer can use withou
 |---|---|---|
 | 0. Sign in | E-mail and password, in the onboarding's look. A demo: any credentials work; a team member's address signs in as them, any other as the finance lead (decision #182) | F1, below |
 | 1. Your books are in | The replay of the four loads, the failed one included, then an overview of what came over | F1, below |
-| 2. Understand what happened | What arrived and how sure the system is, then a quick check of the company's details, people and language | F1, below |
+| 2. Understand what happened | What arrived and how sure the system is, then a quick check of the key figures; connect e-mail and bank for what comes next (decisions #199, #217) | F1, below |
 | 3. Decide what only you can decide | The 11 groups in order, tax first. Answer, or leave one for later. | F4, F9 |
 | 4. Show where a number came from | The customer opens one figure, the open receivables, and follows it down to a row of the old export. Once done, they know every number works this way. | F7 |
 | 5. Hand it over | Invite the tax advisor; sign off when ready. | F10 |
@@ -238,7 +240,7 @@ The guide (F9) leads it; every step is also a screen the customer can use withou
 The heart of the product.
 - **Grouping:** the 168 questions become 11 groups by root cause. The 89 classifications group by description (3 descriptions).
 - **Order:** by consequence. Tier 3 (tax, master data) first, then tier 2 (classification, money), then housekeeping, then tier 1 (safe to accept). Each group says why it's where it is.
-- **Urgency (decision #65).** Every question gets a score and a label, still grouped by tier:
+- **Urgency (decision #65).** Every question gets a score and a label; the review runs Do now, then Next, then Can wait, with the tiers in order within each label (decision #222):
   - **Score** = consequence (0–40, per kind: VAT possibly owed 40, missing country 32, payments 28, malformed domestic VAT id and classification 20, duplicate partner 12, rounding 4) + money at risk (0–30, log scale up to €100k: how much of what is owed to the tax office, customers or suppliers could change if the answer were wrong; for VAT questions the VAT itself, for a classification only its VAT effect) + unblocks others (0–15) + quick to check (0–15, from effort minutes per type, divided over a batch).
   - **Labels:** Do now (60 and up), Next (40–59), Can wait (below 40; decision #213), plus a "quick" tag for batches.
   - **Dependencies are a hard rule:** a question about a partner's master data comes before every question on that partner's records, whatever the scores; the blocked question says what it's waiting on.
@@ -412,4 +414,5 @@ A deterministic parser turns the sentence into a filter object, using the fields
 | 27 Nov 2026 | F4 and F9: the review is one conversation built with A2UI v1.0; the guide panel no longer opens on the review pages (decision #116, Q15). |
 | 28 Nov 2026 | Added section 7b: what changed since the first drafts. |
 | 28 Nov 2026 | F4: files in the review's chatbox are read in the browser and added to the right list; a Your changes tab (decisions #176, #177). Non-goals narrowed to uploads to a server. |
+| 28 Nov 2026 | Section 6: the ease score asked after the last answer, and the completion rate (decision 225). |
 | 28 Nov 2026 | F1: step 0 is a sign-in page instead of the role cards (decision #182). |

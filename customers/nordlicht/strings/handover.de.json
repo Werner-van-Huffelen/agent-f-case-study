@@ -141,6 +141,9 @@
     "handover.before.bank.read.closing": "Kontostand am {date}, nachher",
     "handover.before.tax.prefilled": "Aus Ihrem alten System gelesen. In dieser Version erfundene Werte: bitte prüfen.",
     "handover.before.tax.confirm": "Stimmt so",
-    "handover.before.bank.open.connect": "Verbinden Sie Ihr Bankkonto, um die Salden des Kontoauszugs zu lesen. Ihre Differenz sollte den Bankbewegungen in den Büchern entsprechen."
+    "handover.before.bank.open.connect": "Verbinden Sie Ihr Bankkonto, um die Salden des Kontoauszugs zu lesen. Ihre Differenz sollte den Bankbewegungen in den Büchern entsprechen.",
+    "handover.before.bank.open.connected": "Ihre Bank ist verbunden. Lesen Sie die Salden des Auszugs: Ihre Differenz sollte den Bankbewegungen in den Büchern entsprechen.",
+    "handover.before.bank.connected.unread": "Mit Ihrer Bank verbunden ({method}), in dieser Demo.",
+    "handover.before.bank.read": "Salden lesen"
   }
 }

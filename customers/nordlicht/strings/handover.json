@@ -141,6 +141,9 @@
     "handover.before.bank.read.closing": "Bank balance on {date}, after",
     "handover.before.tax.prefilled": "Read from your old system. Made-up values in this version: check them.",
     "handover.before.tax.confirm": "These are right",
-    "handover.before.bank.open.connect": "Connect your bank account to read the statement's balances. Their difference should equal the bank movements in the books."
+    "handover.before.bank.open.connect": "Connect your bank account to read the statement's balances. Their difference should equal the bank movements in the books.",
+    "handover.before.bank.open.connected": "Your bank is connected. Read the statement's balances: their difference should equal the bank movements in the books.",
+    "handover.before.bank.connected.unread": "Connected to your bank ({method}) in this demo.",
+    "handover.before.bank.read": "Read the balances"
   }
 }

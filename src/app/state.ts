@@ -51,7 +51,7 @@ export type QuickCheckItem = 'company' | 'people' | 'language' | 'figures';
 export type QuickCheckAnswer = { status: 'confirmed' } | { status: 'corrected'; note: string; by: string };
 
 /** What the connected mailbox may be read for (decision 199). */
-export const MAIL_SCOPES = ['replies', 'invoices', 'statements'] as const;
+export const MAIL_SCOPES = ['replies', 'invoices'] as const;
 export type MailScope = (typeof MAIL_SCOPES)[number];
 export const MAIL_PROVIDERS = ['google', 'microsoft', 'imap'] as const;
 export type MailProvider = (typeof MAIL_PROVIDERS)[number];
@@ -152,6 +152,15 @@ export interface AppState {
   handoverChecks: HandoverChecks;
   /** The bank account connected for the hand-over's bank check, or null (decision 204). Simulated: nothing is connected. */
   bankConnection: BankConnection | null;
+  /** How easy the migration was, 1 to 10, asked once every question is answered (decision 225). */
+  ease: EaseScore | null;
+}
+
+/** The answer to "How easy was it to complete the migration?": a score from 1 (very hard) to 10 (very easy). */
+export interface EaseScore {
+  score: number;
+  by: string;
+  at: string;
 }
 
 export const BANK_METHODS = ['online', 'file', 'ebics'] as const;
@@ -204,10 +213,14 @@ export const initialState = (): AppState => ({
   mail: null,
   handoverChecks: {},
   bankConnection: null,
+  ease: null,
 });
 
 export type AppAction =
   | { type: 'selectRole'; role: string }
+  /** Signs the person out: no role until someone signs in; the progress and the answers stay (decision 221). */
+  | { type: 'signOut' }
+  | { type: 'rateEase'; ease: EaseScore }
   | { type: 'reach'; step: number }
   | { type: 'completeStep'; step: number }
   | { type: 'decide'; decisionIds: string[]; option: string; at: string; groupId?: string; value?: string }
@@ -240,6 +253,8 @@ export function reducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'setLanguage':
       return { ...state, language: action.language };
+    case 'rateEase':
+      return { ...state, ease: action.ease };
     case 'connectBank':
       return state.signedOff ? state : { ...state, bankConnection: action.connection };
     case 'setHandoverCheck':
@@ -270,6 +285,9 @@ export function reducer(state: AppState, action: AppAction): AppState {
     case 'selectRole':
       return state.role === action.role ? state : { ...state, role: action.role };
 
+    case 'signOut':
+      return state.role === null ? state : { ...state, role: null };
+
     case 'reach':
       return validStep(action.step) && action.step > state.step ? { ...state, step: action.step } : state;
 
@@ -280,8 +298,7 @@ export function reducer(state: AppState, action: AppAction): AppState {
         ...state,
         step: Math.max(state.step, action.step),
         completed: first ? [...state.completed, action.step].sort((a, b) => a - b) : state.completed,
-        // The guide opens by itself once, when the arrival is done; after that it stays as the person left it.
-        guideOpen: first && action.step === 1 ? true : state.guideOpen,
+        // Search and filter no longer opens by itself after the arrival (decision 224): it stays as the person left it.
       };
     }
 
@@ -506,6 +523,10 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       bankConnection:
         isRecord(saved.bankConnection) && (BANK_METHODS as readonly string[]).includes(saved.bankConnection.method as string) && typeof saved.bankConnection.by === 'string' && typeof saved.bankConnection.at === 'string'
           ? { method: saved.bankConnection.method as BankMethod, by: saved.bankConnection.by, at: saved.bankConnection.at }
+          : null,
+      ease:
+        isRecord(saved.ease) && typeof saved.ease.score === 'number' && Number.isInteger(saved.ease.score) && saved.ease.score >= 1 && saved.ease.score <= 10 && typeof saved.ease.by === 'string' && typeof saved.ease.at === 'string'
+          ? { score: saved.ease.score, by: saved.ease.by, at: saved.ease.at }
           : null,
     };
   } catch {

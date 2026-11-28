@@ -1,0 +1,42 @@
+/* Settings (decision 218): the company details and the connected accounts, as two cards. */
+.ds-settings { display: flex; flex-direction: column; gap: 24px; max-width: 880px; font-family: var(--ds-font-sans); color: var(--ds-neutral-950); }
+.ds-settings__card { display: flex; flex-direction: column; gap: 12px; padding: 24px; border: 1px solid var(--ds-neutral-200); border-radius: 16px; background-color: var(--ds-content); }
+.ds-settings__title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; }
+.ds-settings__lead { margin: 0; font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+.ds-settings__rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--ds-neutral-200); border-radius: 14px; }
+.ds-settings__row { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
+.ds-settings__row + .ds-settings__row { border-top: 1px solid var(--ds-neutral-100); }
+.ds-settings__row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ds-settings__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background-color: var(--ds-canvas); }
+.ds-settings__row-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 200px; }
+.ds-settings__strong { font-size: 14px; line-height: 20px; font-weight: 600; }
+.ds-settings__muted { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+.ds-settings__picker { display: flex; flex-direction: column; gap: 12px; padding-left: 48px; }
+.ds-settings__choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.ds-settings__choice { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-content); font-family: inherit; text-align: left; color: inherit; cursor: pointer; }
+.ds-settings__choice:hover { border-color: var(--ds-neutral-300); }
+.ds-settings__choice[aria-checked='true'] { border-color: var(--ds-coral); box-shadow: 0 0 0 1px var(--ds-coral); }
+.ds-settings__choice:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-content), 0 0 0 4px var(--ds-primary); }
+.ds-settings__scopes { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }
+.ds-settings__actions { display: flex; align-items: center; gap: 12px; }
+.ds-settings { padding-top: 24px; } /* Below the header's tabs (decision 219). */
+
+/* Settings as a settings page (decision 220): each section with its name and a line on the left, its fields on
+   the right, hairlines between sections, and a bar that saves or discards the changes. No cards. */
+.ds-settings { gap: 0; max-width: 1040px; padding-top: 8px; }
+.ds-settings__section { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 16px 48px; padding: 28px 0; border-top: 1px solid var(--ds-neutral-200); }
+.ds-settings__section:first-child { border-top: 0; }
+.ds-settings__about { display: flex; flex-direction: column; gap: 4px; }
+.ds-settings__section-title { margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; }
+.ds-settings__fields { display: flex; flex-direction: column; gap: 16px; max-width: 560px; min-width: 0; }
+.ds-settings__fields .ds-btn-group, .ds-settings__fields .ds-button-group { align-self: flex-start; }
+.ds-settings__people { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--ds-neutral-200); border-radius: 12px; }
+.ds-settings__person { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: 12px 16px; padding: 16px; }
+.ds-settings__person + .ds-settings__person { border-top: 1px solid var(--ds-neutral-100); }
+.ds-settings__avatar { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background-color: var(--ds-primary); color: var(--ds-cream); font-weight: 600; }
+.ds-settings__person-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.ds-settings__person-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ds-settings__role { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.ds-settings__bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 0; border-top: 1px solid var(--ds-neutral-200); background-color: var(--ds-content); }
+.ds-settings__bar > .ds-settings__muted { margin-right: auto; }
+@media (max-width: 860px) { .ds-settings__section { grid-template-columns: 1fr; } }

@@ -1,23 +1,22 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Avatar, Icon, Tooltip } from '../components';
-import { getPermissions, useProfile, useT } from '../profile';
-import { useAppData } from './AppData';
+import { useProfile, useT } from '../profile';
 import { useApp } from './AppState';
 import { useNavigator } from './Navigation';
 import { initialsOf, roleIdToWords } from './titles';
-import { canOpenView, resumeView } from './views';
+import { useCompanyDetails } from '../screens/company/CompanyDetails';
 
 /**
- * The current role at the bottom of the sidebar. Clicking it opens an overlay listing every role in the
- * engine's users; picking one switches role and keeps the onboarding progress. If the new role can't see
- * the current view, it goes to where that role picks up.
+ * The person signed in, at the bottom of the sidebar (decision 221): their name and role, with their initials.
+ * Clicking opens their menu: who they are, Settings, Sign out (back to the sign-in, where another person of the
+ * team can sign in) and Start again. Roles are no longer switched from here; a person is their role.
  */
 export function RoleSwitcher({ collapsed = false }: { /** Only the avatar, for the collapsed sidebar. */ collapsed?: boolean }) {
   const t = useT();
   const profile = useProfile();
-  const { books } = useAppData();
+
   const { state, actions } = useApp();
-  const { view, go } = useNavigator();
+  const { go } = useNavigator();
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -27,18 +26,15 @@ export function RoleSwitcher({ collapsed = false }: { /** Only the avatar, for t
     const definition = Object.prototype.hasOwnProperty.call(profile.roles, roleId) ? profile.roles[roleId] : undefined;
     return definition ? t(definition.nameKey) : roleIdToWords(roleId);
   };
-  const descriptionOf = (roleId: string) => {
-    const definition = Object.prototype.hasOwnProperty.call(profile.roles, roleId) ? profile.roles[roleId] : undefined;
-    return definition ? t(definition.descriptionKey) : t('welcome.role.restricted.description');
-  };
-  const roles = books.summary.customer.users
-    .map((user) => user.role)
-    .filter((role, index, all) => all.indexOf(role) === index);
   const current = state.role ?? '';
+  // The person in this role: the company details as saved, else the profile's team.
+  const people = useCompanyDetails().people;
+  const person = people[current] ?? profile.team?.find((m) => m.role === current);
+  const name = person?.name || nameOf(current);
 
   useEffect(() => {
     if (!open) return;
-    menuRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"], [role="menuitemradio"]')?.focus();
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
@@ -71,16 +67,17 @@ export function RoleSwitcher({ collapsed = false }: { /** Only the avatar, for t
     go('welcome');
   };
 
-  const pick = (roleId: string) => {
+  const signOut = () => {
     setOpen(false);
-    buttonRef.current?.focus();
-    if (roleId === current) return;
-    actions.selectRole(roleId);
-    const roleView = getPermissions(profile, roleId).view;
-    if (!canOpenView(roleView, view)) go(resumeView(state.completed, roleView));
+    actions.signOut();
+    go('welcome');
+  };
+  const settings = () => {
+    setOpen(false);
+    go('settings');
   };
 
-  const switchLabel = t('shell.role.switchLabel', { role: nameOf(current) });
+  const switchLabel = t('shell.profile.label', { name });
   const trigger = (
       <button
         ref={buttonRef}
@@ -92,12 +89,12 @@ export function RoleSwitcher({ collapsed = false }: { /** Only the avatar, for t
         aria-label={switchLabel}
         onClick={() => setOpen((value) => !value)}
       >
-        <Avatar size="sm" initials={initialsOf(nameOf(current))} />
+        <Avatar size="sm" initials={initialsOf(name)} />
         {!collapsed && (
           <>
             <span className="ds-app__role-button-text">
-              <span className="ds-app__who-name">{nameOf(current)}</span>
-              <span className="ds-app__role-hint">{t('shell.role.hint')}</span>
+              <span className="ds-app__who-name">{name}</span>
+              <span className="ds-app__role-hint">{nameOf(current)}</span>
             </span>
             <Icon name="chevron-selector-vertical" size={16} />
           </>
@@ -109,28 +106,25 @@ export function RoleSwitcher({ collapsed = false }: { /** Only the avatar, for t
     <div className={collapsed ? 'ds-app__role ds-app__role--collapsed' : 'ds-app__role'}>
       {collapsed ? <Tooltip content={switchLabel} placement="right">{trigger}</Tooltip> : trigger}
       {open && (
-        <div ref={menuRef} id={menuId} className="ds-app__role-menu" role="menu" aria-label={t('shell.role.menuTitle')}>
-          <p className="ds-app__role-menu-title">{t('shell.role.menuTitle')}</p>
-          {roles.map((roleId) => (
-            <button
-              key={roleId}
-              type="button"
-              role="menuitemradio"
-              aria-checked={roleId === current}
-              className="ds-app__role-option"
-              onClick={() => pick(roleId)}
-            >
-              <Avatar size="sm" initials={initialsOf(nameOf(roleId))} />
-              <span className="ds-app__role-option-text">
-                <span className="ds-app__role-option-name">{nameOf(roleId)}</span>
-                <span className="ds-app__role-option-description">{descriptionOf(roleId)}</span>
-              </span>
-              {roleId === current && <Icon name="check" size={16} />}
-            </button>
-          ))}
+        <div ref={menuRef} id={menuId} className="ds-app__role-menu" role="menu" aria-label={t('shell.profile.menu')}>
+          <div className="ds-app__profile">
+            <Avatar size="sm" initials={initialsOf(name)} />
+            <span className="ds-app__role-option-text">
+              <span className="ds-app__role-option-name">{name}</span>
+              <span className="ds-app__role-option-description">{nameOf(current)}</span>
+              {person?.email && <span className="ds-app__role-option-description">{person.email}</span>}
+            </span>
+          </div>
+          <hr className="ds-app__role-divider" />
+          <button type="button" role="menuitem" className="ds-app__role-option ds-app__role-option--action" onClick={settings}>
+            <Icon name="settings-01" size={16} /> {t('settings.title')}
+          </button>
+          <button type="button" role="menuitem" className="ds-app__role-option ds-app__role-option--action" onClick={signOut}>
+            <Icon name="log-out-01" size={16} /> {t('shell.profile.signOut')}
+          </button>
           <hr className="ds-app__role-divider" />
           <button type="button" role="menuitem" className="ds-app__role-option ds-app__role-option--action" onClick={restart}>
-            {t('shell.restart')}
+            <Icon name="refresh-cw-01" size={16} /> {t('shell.restart')}
           </button>
         </div>
       )}
