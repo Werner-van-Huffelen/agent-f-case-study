@@ -36,8 +36,12 @@ interface Payment {
  * with the difference to the payment, a search over every open record, and one button for the rest.
  * Each answer is recorded as in the review and can be undone until sign-off.
  */
-export function MatchView({ onClose, kind: fixedKind, embedded = false }: {
+export function MatchView({ onClose, kind: fixedKind, embedded = false, decisionId: startAt, doneLabel }: {
   onClose: () => void;
+  /** The close button's words where the view isn't in the review ("Back to Bank"). */
+  doneLabel?: string;
+  /** Open at this payment's question (from Bank, decision 241): its kind, and the payment selected. */
+  decisionId?: string;
   /** One kind only, without the tabs: in the conversation, payments first, then refunds (decision 166). */
   kind?: Kind;
   /** Inside the review's conversation: no fixed height, and the way on is "Continue the review". */
@@ -47,9 +51,10 @@ export function MatchView({ onClose, kind: fixedKind, embedded = false }: {
   const profile = useProfile();
   const { books, groups } = useAppData();
   const { state, actions } = useApp();
-  const [chosenKind, setKind] = useState<Kind>(fixedKind ?? 'receipts');
+  const startKind: Kind | undefined = startAt === undefined ? undefined : groups.find((g) => g.decisionIds.includes(startAt))?.decisionType === TYPE.refunds ? 'refunds' : 'receipts';
+  const [chosenKind, setKind] = useState<Kind>(fixedKind ?? startKind ?? 'receipts');
   const kind = fixedKind ?? chosenKind;
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(startAt ?? null);
   const [query, setQuery] = useState('');
   const [confirmBulk, setConfirmBulk] = useState(false);
   const money = (cents: number, currency = books.baseCurrency) => formatMoney(cents, currency, profile.locale);
@@ -299,7 +304,7 @@ export function MatchView({ onClose, kind: fixedKind, embedded = false }: {
             <Button hierarchy="secondary" onClick={() => setConfirmBulk(true)}>{t('match.bulk', { count: open.length })}</Button>
           )}
           {kind === 'refunds' && open.length > 0 && <span className="ds-match__muted">{t('match.refunds.rest')}</span>}
-          <Button hierarchy={embedded ? 'cta' : 'primary'} onClick={onClose}>{t(embedded ? (open.length === 0 ? 'match.continue' : 'match.continue.later') : 'match.done')}</Button>
+          <Button hierarchy={embedded ? 'cta' : 'primary'} onClick={onClose}>{embedded ? t(open.length === 0 ? 'match.continue' : 'match.continue.later') : (doneLabel ?? t('match.done'))}</Button>
         </div>
       </div>
 

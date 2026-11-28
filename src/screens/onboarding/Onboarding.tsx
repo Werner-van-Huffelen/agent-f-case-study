@@ -7,7 +7,7 @@ import { bankMovement } from '../../domain';
 import { Amount, Badge, Button, Checkbox, Icon, ProgressBar, TextareaField, Timeline } from '../../components';
 import agentFLogoMark from '../../app/assets/agent-f-mark.png';
 import type { TimelineStep } from '../../components/Timeline/Timeline.types';
-import { formatMoney, toCents } from '../../data/money';
+import { toCents } from '../../data/money';
 import { useProfile } from '../../profile';
 import { buildSteps } from '../arrival/steps';
 import { exportTotals, openCreditNotes, urgencyCounts } from '../arrival/overview';
@@ -254,24 +254,6 @@ export function Onboarding() {
               ))}
             </tbody>
           </table>
-          <dl className="ds-ob__rows" aria-label={t('arrival.key.label')}>
-            <div className="ds-ob__row ds-ob__row--stack">
-              <span className="ds-ob__row-line">
-                <dt className="ds-ob__row-label">{t('home.figure.receivables')}</dt>
-                <dd className="ds-ob__row-value">{money(books.openItems.receivables)}</dd>
-              </span>
-              {creditNotes.count > 0 && (
-                <p className="ds-ob__caveat">
-                  <Icon name="alert-triangle" size={14} />
-                  {t('onboarding.figures.creditNotes', { count: creditNotes.count, amount: formatMoney(creditNotes.cents, currency, locale), net: formatMoney(books.openItems.receivables - creditNotes.cents, currency, locale) })}
-                </p>
-              )}
-            </div>
-            <div className="ds-ob__row">
-              <dt className="ds-ob__row-label">{t('home.figure.payables')}</dt>
-              <dd className="ds-ob__row-value">{money(books.openItems.payables)}</dd>
-            </div>
-          </dl>
           {off ? (
             <>
               <TextareaField label={t('onboarding.figures.off.label')} value={note} onChange={(e) => setNote(e.target.value)} hintText={t('onboarding.figures.off.hint')} />
@@ -446,6 +428,8 @@ export function Onboarding() {
       </div>
     ),
     figures: (
+      // Still open today sits on the right (decision 237), so the left keeps its buttons above the fold.
+      <div className="ds-ob__stack-cards">
       <div className="ds-ob__card">
         <p className="ds-ob__card-title">{t('onboarding.preview.balance')}</p>
         <div className="ds-ob__scale" aria-hidden="true">
@@ -460,6 +444,27 @@ export function Onboarding() {
           {balancedBadge}
           <span className="ds-ob__muted">{money(toCents(balance.debits_eur))}</span>
         </p>
+      </div>
+              {/* What is still unpaid today, as a visible sum (decision 227): the open credit notes the old system keeps
+                  apart are taken off in a row of their own, so the gap reads as arithmetic, not a warning. */}
+              <section className="ds-ob__open ds-ob__card" aria-labelledby="ds-ob-open-title">
+                <h3 className="ds-ob__open-title" id="ds-ob-open-title">{t('onboarding.open.title')}</h3>
+                <dl className="ds-ob__rows">
+                  <OpenRow label={t('home.figure.receivables')} hint={t('onboarding.open.receivables.hint')} value={money(books.openItems.receivables)} />
+                  {creditNotes.count > 0 && (
+                    <>
+                      <OpenRow label={t('onboarding.open.creditNotes')} hint={t('onboarding.open.creditNotes.hint')} value={money(-creditNotes.cents)} />
+                      <OpenRow
+                        total
+                        label={t('onboarding.open.net')}
+                        hint={t('onboarding.open.net.note')}
+                        value={money(books.openItems.receivables - creditNotes.cents)}
+                      />
+                    </>
+                  )}
+                  <OpenRow label={t('home.figure.payables')} hint={t('onboarding.open.payables.hint')} value={money(books.openItems.payables)} />
+                </dl>
+              </section>
       </div>
     ),
     email: (
@@ -582,7 +587,7 @@ export function Onboarding() {
             <span className="ds-ob__emblem ds-ob__emblem--done" aria-hidden="true">
               <Icon name="check" size={56} />
             </span>
-          ) : (
+          ) : step === 'figures' ? null : (
             <span className="ds-ob__emblem" aria-hidden="true">
               <img src={agentFLogoMark} alt="" />
             </span>
@@ -590,6 +595,19 @@ export function Onboarding() {
           {preview[step]}
         </aside>
       </div>
+    </div>
+  );
+}
+
+/** One row of "Still open today": the term, a short line on what it is, the amount. */
+function OpenRow({ label, hint, value, total = false }: { label: string; hint: string; value: ReactNode; total?: boolean }) {
+  return (
+    <div className={total ? 'ds-ob__row ds-ob__open-row ds-ob__open-row--total' : 'ds-ob__row ds-ob__open-row'}>
+      <dt className="ds-ob__open-term">
+        <span className="ds-ob__row-label">{label}</span>
+        <span className="ds-ob__open-hint">{hint}</span>
+      </dt>
+      <dd className="ds-ob__row-value">{value}</dd>
     </div>
   );
 }

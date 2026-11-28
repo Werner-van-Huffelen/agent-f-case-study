@@ -7,7 +7,7 @@ import { DataList } from '../books/shared/DataList';
 import type { ListColumn } from '../books/shared/DataList';
 import { useRangeChips } from '../books/shared/Chips';
 import type { Chip } from '../books/shared/Chips';
-import { Money, useCount, useOpenQuestions } from '../books/shared/parts';
+import { Money, useCount, useOpenQuestions, useOpenLineage } from '../books/shared/parts';
 import { selectionTarget } from '../books/shared/selection';
 import { useFilter } from '../books/shared/store';
 import { ACCOUNT_TYPES, accountFilter, accountRows, applyAccountFilter, hasAccountFilters, isWholeBooks } from './filter';
@@ -27,6 +27,7 @@ const TYPE_COLORS: Record<AccountType, BadgeColor> = { asset: 'blue-light', liab
  */
 export function AccountsScreen() {
   const t = useT();
+  const openRow = useOpenLineage();
   const { books } = useAppData();
   const permissions = usePermissions();
   const questions = useOpenQuestions();
@@ -94,12 +95,14 @@ export function AccountsScreen() {
 
   return (
     <>
-      <ScreenHeader title={t('shell.nav.accounts')} titleId="ds-accounts-title" subtitle={t('books.accounts.lead')} />
+      <ScreenHeader noSearch title={t('shell.nav.accounts')} titleId="ds-accounts-title" subtitle={t('books.accounts.lead')} />
       <section aria-labelledby="ds-accounts-title">
         <DataList
           columns={columns}
           items={items}
           rowKey={(row) => row.account}
+          // A click on the row opens where it came from (decision 240).
+          onRowClick={(row) => openRow({ kind: 'account', id: row.account })}
           segments={{
             label: t('books.accounts.filter.label'),
             value: types.length === 1 ? types[0] : 'all',

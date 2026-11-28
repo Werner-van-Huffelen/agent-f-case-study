@@ -157,10 +157,10 @@ test('finance lead: types a sentence on Invoices and sees the chips and the coun
   await page.goto('/#/books');
   await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
 
-  // Search and filter may be open after the onboarding; hide it, then open it from the header's search field (decision 208): the cursor goes to its field.
+  // Search and filter may be open after the onboarding; hide it, then open it from the list's Search and filter field (decisions 208, 245): the cursor goes to its field.
   const chat = page.getByRole('complementary', { name: 'Search and filter' });
   if (await chat.isVisible().catch(() => false)) await chat.getByRole('textbox', { name: 'Search or give a command' }).press('Escape');
-  await page.locator('.ds-page-header').getByRole('button', { name: /^Search/ }).click();
+  await page.locator('.ds-list__toolbar').getByRole('button', { name: /^Search and filter/ }).click();
   await expect(chat).toBeVisible();
   await expect(chat.getByRole('textbox', { name: 'Search or give a command' })).toBeFocused();
   await chat.getByRole('textbox', { name: 'Search or give a command' }).fill('show me all credit notes over 1.000 € from March to June');

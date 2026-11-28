@@ -9,7 +9,7 @@ import { DataList } from './shared/DataList';
 import type { ListColumn } from './shared/DataList';
 import { useRangeChips } from './shared/Chips';
 import { LoadNotice } from './shared/LoadNotice';
-import { Money, useCount, useDate, useOpenQuestions } from './shared/parts';
+import { Money, useCount, useDate, useOpenQuestions, useOpenLineage } from './shared/parts';
 import { selectionTarget } from './shared/selection';
 import { useFilter } from './shared/store';
 import { applyInvoiceFilter, clearedInvoiceFilter, hasInvoiceFilters, invoiceFilter, isWholeTotal } from './filter';
@@ -55,6 +55,7 @@ const STATUS_LABELS: Record<InvoiceStatus, { key: string; color: BadgeColor }> =
  */
 export function BooksScreen() {
   const t = useT();
+  const openRow = useOpenLineage();
   const { books } = useAppData();
   const { state, actions } = useApp();
   const { go } = useNavigator();
@@ -163,13 +164,15 @@ export function BooksScreen() {
 
   return (
     <>
-      <ScreenHeader title={t('shell.nav.books')} titleId="ds-books-title" subtitle={t('books.invoices.lead')} actions={action} />
+      <ScreenHeader noSearch title={t('shell.nav.books')} titleId="ds-books-title" subtitle={t('books.invoices.lead')} actions={action} />
       <section aria-labelledby="ds-books-title">
         <DataList
           notice={<LoadNotice kinds={['initial_export', 'delta_export']} />}
           columns={columns}
           items={items}
           rowKey={(invoice) => invoice.id}
+          // A click on the row opens where it came from (decision 240).
+          onRowClick={(invoice) => openRow({ kind: 'invoice', id: invoice.id })}
           tabs={{
             label: t('books.invoices.kind.label'),
             value: kind,

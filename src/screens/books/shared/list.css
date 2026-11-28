@@ -70,3 +70,7 @@
 .ds-list__table .ds-table__cell { white-space: nowrap; }
 .ds-list__primary, .ds-list__secondary { display: block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-list__cell { min-width: 0; }
+
+/* Tighter between the toggle, the filter tags and the table (decision 247); Clear filters sits with the tags. */
+.ds-list { gap: 12px; }
+.ds-list__chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

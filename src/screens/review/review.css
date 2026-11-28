@@ -166,3 +166,8 @@
 .ds-review__ease-option:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-content), 0 0 0 4px var(--ds-primary); }
 .ds-review__ease-ends { display: flex; justify-content: space-between; width: 100%; font-size: 12px; line-height: 16px; color: var(--ds-c-61615b); }
 .ds-review__ease-thanks { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+
+/* Tighter under the chatbox (decision 233): 8px between the chatbox and its questions, 16px below them to the card's edge.
+   The 16px is the composer's own padding, not the card's, so its background covers it and nothing scrolls into view below (decision 234). */
+.ds-review__composer { gap: 8px; padding-bottom: 16px; }
+.ds-shell__main:has(.ds-review__composer) { padding-bottom: 0; }

@@ -88,7 +88,8 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   const [liveSurface, setLiveSurface] = useState<string | null>(null);
   const liveRef = useRef<string | null>(null);
   liveRef.current = liveSurface;
-  const [focusOn, setFocusOn] = useState<{ surface: string | null; target: NonNullable<Reply['focus']>; n: number } | null>(null);
+  const [focusOn, setFocusOn] = useState<{ surface: string | null; target: NonNullable<Reply['focus']>; n: number; quiet?: boolean; polite?: boolean } | null>(null);
+  const [glideTo, setGlideTo] = useState<{ surface: string; n: number } | null>(null);
   const [scrollOn, setScrollOn] = useState<{ surface: string; n: number; block: 'start' | 'nearest' } | null>(null);
   const [spec, setSpec] = useState<ComposerSpec>({ placeholder: t('review.ask.placeholder'), typing: null });
   /** What is in the chatbox, so it can suggest matches while a value is awaited. */
@@ -102,7 +103,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   }
 
   /** Hands a reply's messages to the renderer, and moves the thread on. */
-  const apply = useCallback((reply: Reply, then?: { focus: boolean }) => {
+  const apply = useCallback((reply: Reply, then?: { focus?: boolean; polite?: boolean }) => {
     if (reply.messages.length > 0) processor.current!.processMessages(reply.messages as A2uiMessage[] as never);
     memory.current = reply.memory;
     setSpec(reply.composer);
@@ -111,9 +112,17 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
     if (reply.live !== null) setLiveSurface(reply.live);
     // A question asked again: the agent says where the answer is, and the thread goes back to it.
     if (reply.scrollTo !== null) setScrollOn({ surface: reply.scrollTo, n: (counter.current += 1), block: 'start' });
-    else if (reply.focus !== null && then?.focus !== false) setFocusOn({ surface: reply.live, target: reply.focus, n: (counter.current += 1) });
-    // An answer to a question is a turn of its own: it comes into view where it was added.
-    else if (reply.live === null && reply.added.length > 0) setScrollOn({ surface: reply.added[reply.added.length - 1], n: (counter.current += 1), block: 'nearest' });
+    else if (reply.focus !== null && then?.focus !== false) setFocusOn({ surface: reply.live, target: reply.focus, n: (counter.current += 1), polite: then?.polite });
+    // A turn added without a focus of its own (the reply to a chip under the chatbox, an answer shown as a
+    // turn) glides to the middle of the screen like a new question (decision 232).
+    else if (reply.added.length > 0) setGlideTo({ surface: reply.added[reply.added.length - 1], n: (counter.current += 1) });
+    // The answer keeps the focus (decision 232): after a turn that sets none (a reply to a chip, an answer
+    // shown as a turn), focus goes back to the suggested answer above the chatbox, or the live card's own
+    // control, without scrolling away from what was just said. Not after typing: then the chatbox keeps it.
+    if (reply.focus === null && reply.scrollTo === null && then?.focus !== false) {
+      if (reply.memory.live) setFocusOn({ surface: null, target: 'dock', n: (counter.current += 1), quiet: true });
+      else if ((reply.live ?? liveRef.current) !== null) setFocusOn({ surface: reply.live ?? liveRef.current, target: 'turn', n: (counter.current += 1), quiet: true });
+    }
     if (reply.address && reply.address.groupId !== written.current) {
       written.current = reply.address.groupId;
       latest.current.go('decisions', { groupId: reply.address.groupId, replace: true });
@@ -125,7 +134,9 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   useEffect(() => {
     if (opened.current) return;
     opened.current = true;
-    apply(open(latest.current.ctx, memory.current), { focus: false });
+    // On opening, the briefing's Start or the question's answer has the focus (decision 232).
+    // Polite: it never takes the focus from somewhere else on the page (the sidebar link just clicked).
+    apply(open(latest.current.ctx, memory.current), { polite: true });
   }, [apply]);
 
   // An address the thread didn't write: someone went to the review from outside, so it starts again there.
@@ -208,7 +219,10 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   useEffect(() => {
     if (!focusOn) return;
     let tries = 0;
+    // A newer focus target cancels this one, so an earlier search never steals the focus back.
+    let cancelled = false;
     const find = () => {
+      if (cancelled) return;
       const turn = focusOn.surface === null ? undefined : turns.current.get(focusOn.surface);
       let control: HTMLElement | null | undefined;
       if (focusOn.target === 'composer') control = composer.current?.querySelector<HTMLElement>('textarea');
@@ -221,20 +235,38 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
           turn?.querySelector<HTMLElement>('button:not([disabled]), input, textarea, select, [href]');
       }
       const ready = control && (focusOn.target !== 'turn' || turn) && (focusOn.surface === null || turn);
+      // A polite focus moves only when nothing has the focus, or it is already in the review (decision 245).
+      const active = document.activeElement;
+      if (ready && focusOn.polite && active && active !== document.body && !root.current?.contains(active)) return;
       if (ready) {
         control!.focus({ preventScroll: true });
         // The new question to the middle of the screen, with a short ease-out glide (decision 185).
-        if (turn) centreInView(turn, composer.current, spacer.current);
+        if (turn && !focusOn.quiet) centreInView(turn, composer.current, spacer.current);
       } else if (tries++ < 10) {
         window.requestAnimationFrame(find);
       }
     };
     find();
+    return () => {
+      cancelled = true;
+    };
   }, [focusOn]);
 
   useEffect(() => {
     if (scrollOn) turns.current.get(scrollOn.surface)?.scrollIntoView?.({ block: scrollOn.block });
   }, [scrollOn]);
+
+  // The newest turn to the middle, once it is on the page (decision 232).
+  useEffect(() => {
+    if (!glideTo) return;
+    let tries = 0;
+    const find = () => {
+      const turn = turns.current.get(glideTo.surface);
+      if (turn) centreInView(turn, composer.current, spacer.current);
+      else if (tries++ < 10) window.requestAnimationFrame(find);
+    };
+    find();
+  }, [glideTo]);
 
   const root = useRef<HTMLDivElement>(null);
   /** Room under the last turn, so a new question can come to the middle of the screen. */

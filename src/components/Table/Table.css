@@ -402,3 +402,7 @@
 .ds-table__cell .ds-masked { display: flex; flex-wrap: nowrap; align-items: baseline; max-width: 200px; overflow-wrap: normal; }
 .ds-table__cell .ds-masked__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-table__cell .ds-masked__toggle { flex: none; }
+
+/* A row that opens its record (decision 240): the whole row is the target, with a soft hover. */
+.ds-table__row--clickable { cursor: pointer; }
+.ds-table__row--clickable:hover > td { background-color: var(--ds-neutral-50); }

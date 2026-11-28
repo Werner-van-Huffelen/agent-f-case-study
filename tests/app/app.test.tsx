@@ -116,7 +116,7 @@ describe('signing in (step 0)', () => {
 
   it("signs a team member's address in as them: the managing director gets the one overview screen", async () => {
     await renderApp({ storage: fakeStorage() });
-    await signIn('Michael.Scott@nordlicht.example');
+    await signIn('Michael.Scott@nordlicht.de');
     expect(await screen.findByRole('heading', { level: 1, name: 'Your books' })).toBeTruthy();
     expect(window.location.hash).toBe('#/home');
   });
@@ -129,8 +129,7 @@ describe('the shell', () => {
     expect(screen.queryByRole('banner')).toBeNull(); // no top bar: each screen has its own header
     expect(screen.getByRole('complementary', { name: 'Sidebar navigation' })).toBeTruthy(); // the sidebar's own landmark
     expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull(); // closed until the person opens it (decision 224)
-    expect(screen.getByText('Getting started')).toBeTruthy();
-    expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('0 of 5 done')).toBeTruthy();
+    expect(screen.queryByText('Getting started')).toBeNull(); // no progress card in the sidebar (decision 231)
     expect(screen.getByRole('button', { name: /^To review/ }).textContent).toMatch(/2 do now/);
     expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('Finance lead')).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'You are here' })).toBeNull(); // no breadcrumb
@@ -150,17 +149,18 @@ describe('the shell', () => {
     expect(readFileSync(resolve(__dirname, '../../src/styles/theme.css'), 'utf8')).toMatch(/--ds-content: #ffffff;/);
   });
 
-  it('gives each screen its own header with title, one line and the search, which opens Search and filter (decision 208)', async () => {
+  it('gives a list one search: Search and filter in its toolbar, not in the header (decisions 208, 245)', async () => {
     goTo('#/books');
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
     const heading = await screen.findByRole('heading', { level: 1, name: 'Invoices' });
     const header = heading.closest('.ds-page-header') as HTMLElement;
     expect(header.querySelector('.ds-page-header__subtitle')!.textContent!.length).toBeGreaterThan(0);
-    expect(within(header).getByText('⌘K')).toBeTruthy();
+    expect(within(header).queryByRole('button', { name: /Search/ })).toBeNull();
+    expect(screen.queryByRole('searchbox')).toBeNull();
     // The guide is the floating chat, not a header button (decision 129).
     expect(within(header).queryByRole('button', { name: 'Ask your guide' })).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
-    fireEvent.click(within(header).getByRole('button', { name: /Search/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Search and filter/ }));
     expect(await screen.findByRole('complementary', { name: 'Search and filter' })).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull(); // no palette any more
   });
@@ -182,7 +182,6 @@ describe('the shell', () => {
   });
 
   it.each([
-    ['#/books', 'Invoices'],
     ['#/handover', 'Hand it over'],
   ])('renders its own header with title, one line, search and the guide on %s', async (hash, title) => {
     goTo(hash);
@@ -295,7 +294,6 @@ describe('the shell', () => {
     // 3 the questions: a finance lead with open questions sees the inbox, and the step is reached, not done
     await waitFor(() => expect(window.location.hash).toMatch(/^#\/decisions/));
     await waitFor(() => expect(savedOf(storage).completed).toEqual([0, 1, 2]));
-    expect(await screen.findByText('2 of 5 done')).toBeTruthy();
     first.unmount();
 
     // 3 to 5, after the questions were answered (a reload with the answers saved)
@@ -373,17 +371,16 @@ describe('the shell', () => {
     expect(savedOf(storage).guideOpen).toBe(true);
   });
 
-  it('shows the person signed in, and a menu with Settings, Sign out and Start again, without roles (decision 221)', async () => {
+  it('shows the person signed in, and a menu with Sign out and Start again, without roles or Settings (decisions 221, 246)', async () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2], step: 2 });
     goTo('#/home');
     await renderApp({ storage });
     fireEvent.click(await button(/^Dwight Schrute: open your menu$/));
     const menu = within(screen.getByRole('menu', { name: 'Your account' }));
     expect(menu.queryAllByRole('menuitemradio')).toHaveLength(0);
-    expect(menu.getByRole('menuitem', { name: /Settings/ })).toBeTruthy();
+    expect(menu.queryByRole('menuitem', { name: /Settings/ })).toBeNull();
+    expect(menu.getByRole('menuitem', { name: /Sign out/ })).toBeTruthy();
     expect(menu.getByRole('menuitem', { name: 'Start again' })).toBeTruthy();
-    fireEvent.click(menu.getByRole('menuitem', { name: /Settings/ }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy();
   });
 
   it('starts the walkthrough again', async () => {
@@ -419,11 +416,12 @@ describe('resuming', () => {
     const first = await renderApp({ storage });
     await signIn();
     await throughOverlay(); // arrival done
-    await screen.findByText('2 of 5 done');
+    await waitFor(() => expect(savedOf(storage).completed).toEqual(expect.arrayContaining([0, 1, 2])));
     first.unmount();
 
     await renderApp({ storage }); // the address still says #/home
-    expect(await screen.findByText('2 of 5 done')).toBeTruthy();
+    // The progress survives the reload (no sidebar card any more, decision 231: read it from the saved state).
+    await waitFor(() => expect(savedOf(storage).completed).toEqual(expect.arrayContaining([0, 1, 2])));
     expect(window.location.hash).toMatch(/^#\/decisions/);
     expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
     expect(savedOf(storage).guideOpen).toBe(false); // it stays closed until opened (decision 224)
@@ -632,7 +630,6 @@ describe('the collapsible sidebar', () => {
     await renderApp({ storage });
     await screen.findByRole('heading', { level: 1 });
     expect(isCollapsed()).toBe(false);
-    expect(screen.getByText('Getting started')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Collapse the menu' }));
     expect(isCollapsed()).toBe(true);
@@ -647,7 +644,6 @@ describe('the collapsible sidebar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Expand the menu' }));
     expect(isCollapsed()).toBe(false);
-    expect(screen.getByText('Getting started')).toBeTruthy();
   });
 
   it('shows only the Agent F mark, with the company name beside it while expanded', async () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { accountFilter, accountRows, applyAccountFilter } from '../../../src/screens/accounts';
 import { sumCents, toCents } from '../../../src/data/money';
 import summary from '../../../engine-output/summary.json';
@@ -51,9 +51,9 @@ describe('Accounts: balances from the postings', () => {
     const b = await books();
     await open();
     const first = b.accounts[0];
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: first.account } });
+    act(() => accountFilter.set({ text: first.account })); // the list's own search box is Search and filter now (decision 245)
     expect(totals()).toContain(`${nf.format(applyAccountFilter(accountRows(b), { text: first.account }).length)} accounts`);
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'no such account' } });
+    act(() => accountFilter.set({ text: 'no such account' })); // the list's own search box is Search and filter now (decision 245)
     expect(screen.getByText('Nothing matches these filters')).toBeTruthy();
   });
 

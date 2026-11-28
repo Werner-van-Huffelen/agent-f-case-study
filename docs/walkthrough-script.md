@@ -7,7 +7,7 @@ Five minutes at most, narrated: about a minute of introduction (for whom, what I
 - Reset: role menu (bottom of the sidebar) → **Start again**, then open the app in a **new tab**, so both the onboarding and "How the review works" show (the review intro shows once per tab).
 - Language English, sidebar open, browser window at about 1440 × 900, zoom 100 %.
 - Reduced motion off (the records count up, the review demos move, the confetti needs it).
-- Close other tabs and notifications. Have the sign-in address ready to paste: `dwight.schrute@nordlicht.example` (any password works).
+- Close other tabs and notifications. Have the sign-in address ready to paste: `dwight.schrute@nordlicht.de` (any password works).
 - Don't name customers or suppliers out loud: the partner names on screen (on the cards, in the e-mail draft, in the matching card) come from the engine output.
 - Don't let another session edit the app while you record: a live reload blanks the page. If it happens, reload and carry on from where you were.
 
@@ -38,7 +38,7 @@ Five minutes at most, narrated: about a minute of introduction (for whom, what I
 
 **On screen:** still the sign-in page.
 
-> So: the books arrive before any question. Every number opens to its source. The 168 questions are ranked by consequence, VAT first, and one answer covers many. It ends in a hand-over the tax advisor can check, not "import done". And everything specific to this customer lives in a settings file, so the next one gets their own version without new code.
+> So, a few choices you'll see. Before we ask anything, we show what came over. Every number can be traced back to where it came from. Questions are sorted by what matters most, and similar ones are answered together. It ends with a hand-over the tax advisor can check, not just "import done". And the product adapts to each customer without new code.
 
 ---
 
@@ -58,9 +58,9 @@ Five minutes at most, narrated: about a minute of introduction (for whom, what I
 
 > Invoices, customers, suppliers, bank transactions, accounts, each counted as its load arrives. One bank file stopped halfway and ran again, and we say so: nothing was lost. Hiding that is how trust gets lost.
 
-**Key figures.** Point at the column of ticks, then the credit-note line. Click **Looks alright**.
+**Key figures.** Point at the column of ticks, then run down **Still open today**: receivables, credit notes, the shaded row. Click **Looks alright**.
 
-> His old system's own totals beside ours, to the cent. And the one thing that differs on purpose, the open credit notes, is said out loud, not buried. If something looks wrong, he notes it for his tax advisor.
+> His old system's own totals beside ours, to the cent. Below, what's still unpaid: customers owe him 5,2 million, but there are also credit notes he owes back. We show both and the difference, and his tax advisor decides which counts. If something looks wrong, he notes it for her.
 
 **E-mail and Bank.** Point at the preview on the right, then click **Later** on both.
 

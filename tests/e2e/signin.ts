@@ -2,9 +2,9 @@ import { expect, type Page } from '@playwright/test';
 
 /** The team's addresses from the profile: signing in with one signs in as that person (decision 182). */
 const ADDRESS: [RegExp, string][] = [
-  [/Finance lead/, 'dwight.schrute@nordlicht.example'],
-  [/Tax advisor/, 'angela.martin@kanzlei-martin.example'],
-  [/Managing director/, 'michael.scott@nordlicht.example'],
+  [/Finance lead/, 'dwight.schrute@nordlicht.de'],
+  [/Tax advisor/, 'angela.martin@kanzlei-martin.de'],
+  [/Managing director/, 'michael.scott@nordlicht.de'],
 ];
 
 /** Opens the app and signs in as the role named; any password works. */

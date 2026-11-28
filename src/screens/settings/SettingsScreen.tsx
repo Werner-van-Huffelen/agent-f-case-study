@@ -10,6 +10,7 @@ import { Badge, Button, ButtonGroup, Checkbox, Icon, InputField, Select, Tabs } 
 import { useProfile, useT } from '../../profile';
 import { useCompanyDetails } from '../company/CompanyDetails';
 import { roleNameOf } from '../home/roles';
+import { PlaidFlow } from './PlaidFlow';
 import './settings.css';
 
 /**
@@ -24,6 +25,7 @@ export function SettingsScreen() {
   return (
     <>
       <ScreenHeader
+        noSearch
         title={t('settings.title')}
         titleId="ds-settings-title"
         subtitle={t(page === 'company' ? 'settings.lead.company' : 'settings.lead.connections')}
@@ -72,6 +74,9 @@ function Row({ title, description, children }: { title: string; description: str
 }
 
 const CURRENCIES = ['EUR', 'USD', 'CHF', 'GBP'];
+/** People added in Settings are kept under `role#n`, so a role can have more than one person (decision 230). */
+const roleOfKey = (key: string) => key.split('#')[0];
+const isAdded = (key: string) => key.includes('#');
 
 /**
  * The company page (decision 220): the company and its currency, the language, and the people, each a
@@ -92,6 +97,24 @@ function CompanySettings() {
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const valid = Object.values(draft.people).every((p) => p.name.trim() !== '' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim()));
   const language: Language = state.language ?? (profile.language as Language);
+  const roleIds = Object.keys(profile.roles);
+  const [newRole, setNewRole] = useState(roleIds.find((r) => r === 'tax_advisor') ?? roleIds[0] ?? '');
+  const addPerson = () => {
+    setJustSaved(false);
+    setDraft((d) => {
+      let n = 1;
+      while (`${newRole}#${n}` in d.people) n += 1;
+      return { ...d, people: { ...d.people, [`${newRole}#${n}`]: { name: '', email: '' } } };
+    });
+  };
+  const removePerson = (key: string) => {
+    setJustSaved(false);
+    setDraft((d) => {
+      const people = { ...d.people };
+      delete people[key];
+      return { ...d, people };
+    });
+  };
   const setPerson = (role: string, field: 'name' | 'email', value: string) => {
     setJustSaved(false);
     setDraft((d) => ({ ...d, people: { ...d.people, [role]: { ...d.people[role], [field]: value } } }));
@@ -122,8 +145,11 @@ function CompanySettings() {
               <span className="ds-settings__avatar" aria-hidden="true">{person.name.trim().slice(0, 1) || '?'}</span>
               <div className="ds-settings__person-body">
                 <span className="ds-settings__role">
-                  <Badge size="sm" color="gray">{roleNameOf(profile, t, role)}</Badge>
+                  <Badge size="sm" color="gray">{roleNameOf(profile, t, roleOfKey(role))}</Badge>
                   {role === state.role && <span className="ds-settings__muted">{t('company.you')}</span>}
+                  {isAdded(role) && canDecide && (
+                    <Button hierarchy="link-gray" size="sm" className="ds-settings__remove" onClick={() => removePerson(role)}>{t('settings.people.remove')}</Button>
+                  )}
                 </span>
                 <div className="ds-settings__person-fields">
                   <InputField size="sm" label={t('company.person.name')} value={person.name} disabled={!canDecide} onChange={(e) => setPerson(role, 'name', e.target.value)} />
@@ -135,6 +161,13 @@ function CompanySettings() {
             </li>
           ))}
         </ul>
+        {canDecide && (
+          <div className="ds-settings__add">
+            <Select label={t('settings.people.role')} options={roleIds.map((r) => ({ key: r, label: roleNameOf(profile, t, r) }))} value={newRole} onChange={setNewRole} />
+            <Button hierarchy="secondary" size="sm" iconLeading={<Icon name="plus" size={16} />} onClick={addPerson}>{t('settings.people.add')}</Button>
+          </div>
+        )}
+        <p className="ds-settings__muted">{t('settings.people.invite')}</p>
       </Row>
       {canDecide && (
         <div className="ds-settings__bar">
@@ -171,7 +204,6 @@ function MailRow() {
       <div className="ds-settings__row-head">
         <span className="ds-settings__icon" aria-hidden="true"><Icon name="mail-01" size={18} /></span>
         <span className="ds-settings__row-text">
-          <span className="ds-settings__strong">{t('settings.mail.title')}</span>
           <span className="ds-settings__muted">
             {mail ? t('settings.mail.connected', { provider: t(`onboarding.email.provider.${mail.provider}`), scopes: mail.scopes.map((s) => t(`onboarding.email.scope.${s}`)).join(', ') }) : t('settings.mail.none')}
           </span>
@@ -234,13 +266,19 @@ function BankRow() {
   const editable = canSignOff && state.signedOff === null;
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState<BankMethod | null>(bank?.method ?? null);
+  const [plaid, setPlaid] = useState(false);
   return (
     <li className="ds-settings__row">
       <div className="ds-settings__row-head">
         <span className="ds-settings__icon" aria-hidden="true"><Icon name="bank" size={18} /></span>
         <span className="ds-settings__row-text">
-          <span className="ds-settings__strong">{t('settings.bank.title')}</span>
-          <span className="ds-settings__muted">{bank ? t('settings.bank.connected', { method: t(`handover.before.bank.method.${bank.method}`) }) : t('settings.bank.none')}</span>
+          <span className="ds-settings__muted">
+            {bank?.bank && bank.account
+              ? t('settings.bank.plaid', { bank: bank.bank, account: bank.account })
+              : bank
+                ? t('settings.bank.connected', { method: t(`handover.before.bank.method.${bank.method}`) })
+                : t('settings.bank.none')}
+          </span>
         </span>
         <Badge size="sm" color={bank ? 'success' : 'gray'}>{t(bank ? 'settings.connected' : 'settings.notConnected')}</Badge>
         {editable && !open && (
@@ -268,6 +306,11 @@ function BankRow() {
               disabled={method === null}
               onClick={() => {
                 if (method === null) return;
+                // Online banking goes through the demo Plaid flow first (decision 229).
+                if (method === 'online') {
+                  setPlaid(true);
+                  return;
+                }
                 actions.connectBank(method);
                 setOpen(false);
               }}
@@ -279,6 +322,15 @@ function BankRow() {
           <p className="ds-settings__muted">{t('settings.bank.demo')}</p>
         </div>
       )}
+      <PlaidFlow
+        open={plaid}
+        onClose={() => setPlaid(false)}
+        onConnected={(details) => {
+          actions.connectBank('online', details);
+          setPlaid(false);
+          setOpen(false);
+        }}
+      />
     </li>
   );
 }

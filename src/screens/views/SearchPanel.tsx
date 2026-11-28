@@ -4,6 +4,7 @@ import { canOpenView, useAppData, useApp, useNavigator, usePermissions, useProfi
 import type { View } from '../../app';
 import { VIEW_TITLE_KEYS } from '../../app/titles';
 import { readUpload } from '../../domain/upload';
+import { FilterControls } from './FilterControls';
 import { toCents } from '../../data/money';
 import type { UploadRead } from '../../domain/upload';
 import type { ViewReply } from './reply';
@@ -100,14 +101,27 @@ export function SearchPanel({ onClose, closeLabel, closeAriaLabel }: SearchPanel
       .map(([id]) => books.partnerById.get(id)?.name)
       .find((name): name is string => name !== undefined && nameCount.get(name) === 1);
     const plain = (key: string, icon: string) => ({ key, icon, label: t(`views.search.preset.${key}`), query: t(`views.search.preset.${key}`) });
-    return [
-      plain('open', 'coins-stacked-01'),
-      ...(top ? [{ key: 'partner', icon: 'users-01', label: t('views.search.preset.partner'), query: t('views.search.preset.partner.query', { name: top }) }] : []),
-      plain('credit', 'coins-swap-01'),
-      plain('supplier', 'truck-01'),
-      plain('unmatched', 'bank'),
-    ];
-  }, [books, t]);
+    const asked = (key: string, icon: string, params?: Record<string, string>) => ({ key, icon, label: t(`views.search.preset.${key}`, params), query: t(`views.search.preset.${key}.query`, params) });
+    const partner = top ? [asked('partner', 'users-01', { name: top })] : [];
+    // The searches fit the screen it opens on (decision 244): payments on Bank, customers' invoices on
+    // Customers, and so on. Each runs as a sentence the search understands; other screens get the general set.
+    switch (navigator.view) {
+      case 'books':
+        return [plain('open', 'coins-stacked-01'), ...partner, plain('credit', 'coins-swap-01'), plain('supplier', 'truck-01')];
+      case 'bank':
+        return [plain('unmatched', 'bank'), plain('bankBig', 'coins-stacked-01'), asked('bankOut', 'arrow-up-right'), plain('bankSpring', 'calendar')];
+      case 'customers':
+        return [...partner, plain('salesOverdue', 'alert-triangle'), plain('salesBig', 'coins-stacked-01'), plain('credit', 'coins-swap-01')];
+      case 'suppliers':
+        return [plain('supplier', 'truck-01'), plain('supplierBig', 'coins-stacked-01'), plain('supplierOverdue', 'alert-triangle')];
+      case 'accounts':
+        return [plain('accountsBig', 'coins-stacked-01'), plain('accountsMid', 'list'), asked('account', 'file-02', { name: books.accountById.get('4400')?.name ?? '' })];
+      case 'vat':
+        return [plain('vatSep', 'calendar'), plain('vatHalf', 'calendar'), plain('vatBig', 'coins-stacked-01')];
+      default:
+        return [plain('open', 'coins-stacked-01'), ...partner, plain('credit', 'coins-swap-01'), plain('supplier', 'truck-01'), plain('unmatched', 'bank')];
+    }
+  }, [books, t, navigator.view]);
 
   /**
    * "Go to VAT", "open the hand-over": a command only when the rest of the sentence is just a screen's name,
@@ -168,6 +182,7 @@ export function SearchPanel({ onClose, closeLabel, closeAriaLabel }: SearchPanel
       </header>
       {/* No disclaimer line under the title (decision 211). */}
 
+      <div className="ds-search__filters-wrap"><FilterControls /></div>
       <div className="ds-guide__conversation" role="log" aria-live="polite" aria-label={t('views.search.log')} aria-relevant="additions">
         {log.length === 0 && (
           <div className="ds-search__start">

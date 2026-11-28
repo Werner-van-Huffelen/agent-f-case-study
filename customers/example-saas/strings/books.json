@@ -201,6 +201,14 @@
     "books.lineage.selection.title.records": "Where this figure adds up from",
     "books.bank.source.file": "These came in as a file.",
     "books.bank.source.connect": "Connect your bank",
-    "books.bank.source.connected": "New statements come from your bank ({method}), connected on {date}."
+    "books.bank.source.connected": "New statements come from your bank ({method}), connected on {date}.",
+    "books.bank.match.find": "Find a match",
+    "books.bank.match.yours": "Matched by you",
+    "books.bank.match.left": "Left open",
+    "books.bank.match.bar": "{count} payments match no invoice yet. Match them side by side, as in the review.",
+    "books.bank.match.all": "Match side by side",
+    "books.bank.match.title": "Match payments",
+    "books.bank.match.done": "Back to Bank",
+    "books.list.searchAndFilter": "Search and filter"
   }
 }

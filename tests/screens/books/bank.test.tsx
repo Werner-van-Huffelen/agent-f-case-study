@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { bankFilter, applyBankFilter } from '../../../src/screens/bank';
 import { sumCents, toCents } from '../../../src/data/money';
 import summary from '../../../engine-output/summary.json';
@@ -68,15 +68,30 @@ describe('Bank: the real counts and totals', () => {
 });
 
 describe('Bank: bank details are masked, and not there for the tax advisor', () => {
-  it('masks the counterparty and the reference until the finance lead asks', async () => {
-    const b = await books();
+  it('shows the counterparty and the reference as they are to the finance lead (decision 239)', async () => {
     await open();
-    const first = b.bankTransactions.find((t) => t.counterparty_name !== '')!;
-    expect(document.body.textContent).not.toContain(first.counterparty_name);
-    expect(screen.getAllByRole('button', { name: 'Show name' }).length).toBeGreaterThan(0);
-    const shown = within(document.querySelector('tbody tr') as HTMLElement).getByRole('button', { name: 'Show name' });
-    fireEvent.click(shown);
-    expect(shown.getAttribute('aria-pressed')).toBe('true');
+    const row = document.querySelector('tbody tr') as HTMLElement;
+    expect(within(row).queryByRole('button', { name: /^Show / })).toBeNull();
+    expect(screen.queryAllByRole('button', { name: 'Show name' })).toHaveLength(0);
+  });
+
+  it('opens where a payment came from when its row is clicked (decision 240)', async () => {
+    await open();
+    const row = document.querySelector('tbody tr') as HTMLElement;
+    const id = row.querySelector('.ds-list__primary')!.textContent!;
+    fireEvent.click(row.querySelectorAll('td')[1]);
+    expect(await screen.findByRole('dialog', { name: `Where payment ${id} came from` })).toBeTruthy();
+  });
+
+  it('matches a payment from Bank in the review\'s side-by-side view (decision 241)', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('radio', { name: 'Not matched' }));
+    expect(await screen.findByRole('button', { name: 'Match side by side' })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Find a match' })[0]);
+    const view = within(await screen.findByRole('dialog', { name: 'Match payments' }));
+    fireEvent.click(view.getAllByRole('button', { name: /^Match/ }).find((b) => b.textContent === 'Match')!);
+    fireEvent.click(view.getByRole('button', { name: 'Back to Bank' }));
+    expect(await screen.findAllByText('Matched by you')).toHaveLength(1);
   });
 
   it('gives the tax advisor neither column nor value', async () => {
@@ -95,17 +110,16 @@ describe('Bank: bank details are masked, and not there for the tax advisor', () 
     const b = await books();
     await open('tax_advisor');
     const name = b.bankTransactions.find((t) => t.counterparty_name.length > 3)!.counterparty_name;
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: name } });
+    act(() => bankFilter.set({ text: name })); // the list's own search box is Search and filter now (decision 245)
     expect(screen.getByText('Nothing matches these filters')).toBeTruthy();
   });
 });
 
-describe('Bank: a failed load stays visible', () => {
-  it('says the stopped bank statement ran again', async () => {
+describe('Bank: the match banner instead of the load notice (decision 243)', () => {
+  it('offers Match side by side on any view, and no longer explains the re-run load here', async () => {
     await open();
-    const failed = summary.loads.find((l) => l.status === 'failed' && l.kind === 'bank_statement');
-    expect(failed).toBeTruthy();
-    expect(screen.getByText(/stopped and ran again/)).toBeTruthy();
+    expect(screen.queryByText(/stopped and ran again/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Match side by side' })).toBeTruthy();
   });
 });
 

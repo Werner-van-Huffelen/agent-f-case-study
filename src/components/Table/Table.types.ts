@@ -54,6 +54,8 @@ export interface TableProps {
   onSelectionChange?: (keys: string[]) => void;
   /** Sort callback */
   onSort?: (columnKey: string, direction: TableSortDirection) => void;
+  /** A click anywhere on a row, outside its own controls (decision 240). */
+  onRowClick?: (row: TableRow) => void;
   /** Additional CSS class */
   className?: string;
 }

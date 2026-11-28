@@ -141,3 +141,7 @@
   .ds-arrival__step .ds-home__check > .ds-home__check-actions { grid-column: 2; grid-row: 1 / span 2; }
   .ds-arrival__step .ds-home__check > .ds-home__correct { grid-column: 1 / -1; }
 }
+
+/* Found while checking inside its card (decision 238): the row lines run to the card's border, not past it. */
+.ds-arrival__findings { --ds-shell-bleed: -20px; --ds-shell-pad: 20px; padding-bottom: 0; overflow: hidden; }
+.ds-arrival__findings .ds-home__finding:last-child { border-bottom: 0; }

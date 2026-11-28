@@ -1,0 +1,21 @@
+/* Connect a bank through Plaid, as a demo (decision 229): four steps, our own look, no Plaid branding. */
+.ds-plaid__steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
+.ds-plaid__step { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--ds-c-61615b); }
+.ds-plaid__step--now { font-weight: 600; color: var(--ds-neutral-950); }
+.ds-plaid__dot { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background-color: var(--ds-neutral-100); font-size: 11px; }
+.ds-plaid__step--now .ds-plaid__dot { background-color: var(--ds-coral); color: var(--ds-primary); }
+.ds-plaid__body { display: flex; flex-direction: column; gap: 12px; }
+.ds-plaid__list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.ds-plaid__option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--ds-neutral-200); border-radius: 10px; background-color: var(--ds-content); font-family: inherit; font-size: 14px; line-height: 20px; text-align: left; color: inherit; cursor: pointer; }
+.ds-plaid__option:hover { border-color: var(--ds-neutral-300); }
+.ds-plaid__option[aria-checked='true'] { border-color: var(--ds-coral); box-shadow: 0 0 0 1px var(--ds-coral); }
+.ds-plaid__option:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-content), 0 0 0 4px var(--ds-primary); }
+.ds-plaid__tile { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background-color: var(--ds-canvas); font-weight: 600; }
+.ds-plaid__signin { align-items: center; padding: 8px 0; text-align: left; }
+.ds-plaid__lock, .ds-plaid__check { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 999px; background-color: var(--ds-canvas); }
+.ds-plaid__check { background-color: var(--ds-coral); color: var(--ds-primary); }
+.ds-plaid__facts { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 20px; }
+.ds-plaid__facts li { display: flex; align-items: flex-start; gap: 8px; }
+.ds-plaid__done { align-items: center; padding: 8px 0; text-align: center; }
+.ds-plaid__strong { font-weight: 600; }
+.ds-plaid__demo { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 12px; line-height: 16px; color: var(--ds-c-61615b); }

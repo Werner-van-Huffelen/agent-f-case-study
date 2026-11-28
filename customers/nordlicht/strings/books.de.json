@@ -201,6 +201,14 @@
     "books.lineage.selection.title.records": "Woraus sich diese Zahl zusammensetzt",
     "books.bank.source.file": "Diese kamen als Datei.",
     "books.bank.source.connect": "Bank verbinden",
-    "books.bank.source.connected": "Neue Auszüge kommen von Ihrer Bank ({method}), verbunden am {date}."
+    "books.bank.source.connected": "Neue Auszüge kommen von Ihrer Bank ({method}), verbunden am {date}.",
+    "books.bank.match.find": "Zuordnen",
+    "books.bank.match.yours": "Von Ihnen zugeordnet",
+    "books.bank.match.left": "Offen gelassen",
+    "books.bank.match.bar": "{count} Zahlungen passen noch zu keiner Rechnung. Ordnen Sie sie nebeneinander zu, wie in der Prüfung.",
+    "books.bank.match.all": "Nebeneinander zuordnen",
+    "books.bank.match.title": "Zahlungen zuordnen",
+    "books.bank.match.done": "Zurück zur Bank",
+    "books.list.searchAndFilter": "Suchen und filtern"
   }
 }

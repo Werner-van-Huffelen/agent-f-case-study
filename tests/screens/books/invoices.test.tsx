@@ -71,10 +71,10 @@ describe('Invoices: the real counts and totals', () => {
     await open();
     status('All');
     const first = b.invoices.find((i) => i.direction === 'receivable' && i.type === 'invoice')!;
-    const box = screen.getByRole('searchbox', { name: 'Search by number or name' });
-    fireEvent.change(box, { target: { value: first.id } });
+    // The list's own search box is Search and filter now (decision 245): the text filter is set as it would set it.
+    act(() => invoiceFilter.set({ text: first.id }));
     expect(totals()).toContain(`${nf.format(applyInvoiceFilter(b.invoices, { kind: 'sales', text: first.id }).length)} sales invoices`);
-    fireEvent.change(box, { target: { value: 'no such invoice' } });
+    act(() => invoiceFilter.set({ text: 'no such invoice' }));
     expect(screen.getByText('Nothing matches these filters')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0]);
     expect(totals()).toContain(`${nf.format(b.invoices.filter((i) => i.direction === 'receivable' && i.type === 'invoice').length)} sales invoices`);

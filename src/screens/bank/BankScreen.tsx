@@ -1,15 +1,16 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Badge, Button } from '../../components';
 import type { BadgeColor } from '../../components';
 import { sumCents, toCents } from '../../data/money';
 import type { BankTransaction, MatchKind } from '../../data/types';
-import { ScreenHeader, useAppData, usePermissions, useT } from '../../app';
+import { ScreenHeader, useApp, useAppData, usePermissions, useT } from '../../app';
+import { MatchView } from '../review/MatchView';
 import { DataList } from '../books/shared/DataList';
 import type { ListColumn } from '../books/shared/DataList';
 import { useRangeChips } from '../books/shared/Chips';
-import { LoadNotice } from '../books/shared/LoadNotice';
 import { BankSource } from './BankSource';
-import { Masked, Money, useCount, useDate, useOpenLineage, useOpenQuestions } from '../books/shared/parts';
+import './bank.css';
+import { Money, useCount, useDate, useOpenLineage, useOpenQuestions } from '../books/shared/parts';
 import { selectionTarget } from '../books/shared/selection';
 import { useFilter } from '../books/shared/store';
 import { BANK_STATUS_FILTERS, applyBankFilter, bankFilter, clearedBankFilter, hasBankFilters, isMatched, sortTransactions } from './filter';
@@ -31,8 +32,33 @@ const LISTED = 2;
  */
 export function BankScreen() {
   const t = useT();
-  const { books } = useAppData();
+  const { books, groups } = useAppData();
   const permissions = usePermissions();
+  const { state } = useApp();
+  // Matching from Bank (decision 241): the payments the engine couldn't place are questions in the review;
+  // here they get the same side-by-side matching, opened at one payment or for all of them.
+  const [matching, setMatching] = useState<{ decisionId?: string } | null>(null);
+  const canMatch = permissions.canDecide && state.signedOff === null;
+  useEffect(() => {
+    if (!matching) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMatching(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [matching]);
+  const questionOf = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const g of groups) {
+      if (g.decisionType !== 'unmatched_receipt' && g.decisionType !== 'unexplained_refund') continue;
+      for (const id of g.decisionIds) {
+        const tx = books.decisionById.get(id)?.references.find((r) => r.transaction)?.transaction;
+        if (tx) map.set(tx, id);
+      }
+    }
+    return map;
+  }, [groups, books]);
+  const unmatchedLeft = [...questionOf.values()].filter((id) => !state.decisions[id]).length;
   const questions = useOpenQuestions();
   const open = useOpenLineage();
   const count = useCount();
@@ -57,8 +83,9 @@ export function BankScreen() {
     },
     ...(see
       ? [
-          { key: 'counterparty', label: t('books.bank.col.counterparty'), cell: (transaction: BankTransaction) => <Masked kind="contact" value={transaction.counterparty_name} name={t('books.bank.counterparty.name')} /> },
-          { key: 'reference', label: t('books.bank.col.reference'), cell: (transaction: BankTransaction) => <Masked kind="contact" value={transaction.reference} name={t('books.bank.reference.name')} /> },
+          // Shown as they are (decision 239): a role that may see bank details sees who paid and the reference; the rest get neither column.
+          { key: 'counterparty', label: t('books.bank.col.counterparty'), cell: (transaction: BankTransaction) => <span className="ds-list__primary">{transaction.counterparty_name}</span> },
+          { key: 'reference', label: t('books.bank.col.reference'), cell: (transaction: BankTransaction) => <span className="ds-list__secondary">{transaction.reference}</span> },
         ]
       : []),
     {
@@ -66,7 +93,26 @@ export function BankScreen() {
       label: t('books.bank.col.invoices'),
       cell: (transaction) => {
         const ids = transaction.match?.invoices ?? [];
-        if (ids.length === 0) return <span className="ds-list__unknown">{t('books.bank.invoices.none')}</span>;
+        const question = questionOf.get(transaction.id);
+        const answer = question ? state.decisions[question] : undefined;
+        // Matched here or in the review: the record picked, marked as yours.
+        if (ids.length === 0 && answer?.value) {
+          return (
+            <span className="ds-list__links">
+              <Button hierarchy="link-gray" size="sm" aria-label={t('books.bank.invoice.open', { id: answer.value })} onClick={() => open({ kind: 'invoice', id: answer.value! })}>
+                {answer.value}
+              </Button>
+              <Badge size="sm" color="success">{t('books.bank.match.yours')}</Badge>
+            </span>
+          );
+        }
+        if (ids.length === 0) {
+          return question && canMatch && !answer ? (
+            <Button hierarchy="secondary" size="sm" onClick={() => setMatching({ decisionId: question })}>{t('books.bank.match.find')}</Button>
+          ) : (
+            <span className="ds-list__unknown">{t(answer ? 'books.bank.match.left' : 'books.bank.invoices.none')}</span>
+          );
+        }
         return (
           <span className="ds-list__links">
             {ids.slice(0, LISTED).map((id) => (
@@ -114,13 +160,27 @@ export function BankScreen() {
 
   return (
     <>
-      <ScreenHeader title={t('shell.nav.bank')} titleId="ds-bank-title" subtitle={t('books.bank.lead')} />
+      <ScreenHeader noSearch title={t('shell.nav.bank')} titleId="ds-bank-title" subtitle={t('books.bank.lead')} />
       <section aria-labelledby="ds-bank-title">
         <DataList
-          notice={<><BankSource /><LoadNotice kinds={['bank_statement']} /></>}
+          // The load notice is gone (decision 243): in its place, the way to match the payments no invoice fits,
+          // whichever view is on, as long as there are some left and the person decides.
+          notice={
+            <>
+              <BankSource />
+              {canMatch && unmatchedLeft > 0 && (
+                <div className="ds-bank__match-bar">
+                  <span>{t('books.bank.match.bar', { count: count(unmatchedLeft) })}</span>
+                  <Button hierarchy="primary" size="sm" onClick={() => setMatching({})}>{t('books.bank.match.all')}</Button>
+                </div>
+              )}
+            </>
+          }
           columns={columns}
           items={items}
           rowKey={(transaction) => transaction.id}
+          // A click on the row opens where it came from (decision 240).
+          onRowClick={(transaction) => open({ kind: 'transaction', id: transaction.id })}
           segments={{
             label: t('books.bank.filter.label'),
             value: status,
@@ -143,6 +203,13 @@ export function BankScreen() {
           empty={{ title: t('books.bank.empty.title'), description: t('books.bank.empty.description') }}
         />
       </section>
+      {matching && (
+        <div className="ds-bank__match" role="dialog" aria-modal="true" aria-label={t('books.bank.match.title')}>
+          <div className="ds-bank__match-frame">
+            <MatchView decisionId={matching.decisionId} doneLabel={t('books.bank.match.done')} onClose={() => setMatching(null)} />
+          </div>
+        </div>
+      )}
     </>
   );
 }

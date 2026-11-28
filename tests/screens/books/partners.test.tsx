@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { customerFilter, partnerRows } from '../../../src/screens/customers';
 import { supplierFilter } from '../../../src/screens/suppliers';
 import { partnerOf } from '../../../src/domain';
@@ -61,9 +61,9 @@ describe.each(KINDS)('$title: the real counts and totals', (kind) => {
     const b = await books();
     await open();
     const first = b.partners.find((p) => p.type === kind.type)!;
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: first.id } });
+    act(() => kind.store.set({ text: first.id })); // the list's own search box is Search and filter now (decision 245)
     expect(totals()).toContain(`1 ${kind.noun.replace(/s$/, '')}`.replace('1 customer', '1 customers').replace('1 supplier', '1 suppliers'));
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'no such partner' } });
+    act(() => kind.store.set({ text: 'no such partner' })); // the list's own search box is Search and filter now (decision 245)
     expect(screen.getByText('Nothing matches these filters')).toBeTruthy();
   });
 
@@ -95,7 +95,7 @@ describe.each(KINDS)('$title: masking and roles', (kind) => {
     const b = await books();
     await openScreen(kind.hash, 'finance_lead', kind.title);
     const first = b.partners.find((p) => p.type === kind.type && p.email !== '' && p.iban !== '')!;
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: first.id } });
+    act(() => kind.store.set({ text: first.id })); // the list's own search box is Search and filter now (decision 245)
     expect(document.body.textContent).not.toContain(first.email);
     expect(document.body.textContent).not.toContain(first.iban);
     const row = document.querySelector('tbody tr') as HTMLElement;
@@ -130,9 +130,9 @@ describe('Customers: what is missing shows as unknown', () => {
     expect(noCountry).toBeTruthy();
     expect(wrongVat).toBeTruthy();
     await openScreen('#/customers', 'finance_lead', 'Customers');
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: noCountry!.id } });
+    act(() => customerFilter.set({ text: noCountry!.id })); // the list's own search box is Search and filter now (decision 245)
     expect(within(document.querySelector('tbody tr') as HTMLElement).getByText('Unknown')).toBeTruthy();
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: wrongVat!.id } });
+    act(() => customerFilter.set({ text: wrongVat!.id })); // the list's own search box is Search and filter now (decision 245)
     expect(within(document.querySelector('tbody tr') as HTMLElement).getByText('Looks wrong')).toBeTruthy();
   });
 });

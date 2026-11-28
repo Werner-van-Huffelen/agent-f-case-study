@@ -8,10 +8,10 @@
 .ds-settings__row + .ds-settings__row { border-top: 1px solid var(--ds-neutral-100); }
 .ds-settings__row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .ds-settings__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background-color: var(--ds-canvas); }
-.ds-settings__row-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 200px; }
+.ds-settings__row-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 160px; }
 .ds-settings__strong { font-size: 14px; line-height: 20px; font-weight: 600; }
 .ds-settings__muted { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
-.ds-settings__picker { display: flex; flex-direction: column; gap: 12px; padding-left: 48px; }
+.ds-settings__picker { display: flex; flex-direction: column; gap: 12px; }
 .ds-settings__choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
 .ds-settings__choice { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-content); font-family: inherit; text-align: left; color: inherit; cursor: pointer; }
 .ds-settings__choice:hover { border-color: var(--ds-neutral-300); }
@@ -40,3 +40,14 @@
 .ds-settings__bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 0; border-top: 1px solid var(--ds-neutral-200); background-color: var(--ds-content); }
 .ds-settings__bar > .ds-settings__muted { margin-right: auto; }
 @media (max-width: 860px) { .ds-settings__section { grid-template-columns: 1fr; } }
+.ds-settings__person-fields > *, .ds-settings__person-fields input { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+/* Adding a person (decision 230): pick the role, add a row to fill in; added rows can be removed. */
+.ds-settings__add { display: flex; align-items: flex-end; gap: 12px; }
+.ds-settings__add > :first-child { flex: 1; max-width: 260px; }
+.ds-settings__remove { margin-left: auto; }
+
+/* The save bar reaches the card's bottom edge (decision 246): its own padding, white, covers what scrolls
+   under it, instead of the card's padding showing the fields below. */
+.ds-shell__main:has(.ds-settings__bar) { padding-bottom: 0; }
+.ds-settings__bar { padding-bottom: 24px; z-index: 2; }

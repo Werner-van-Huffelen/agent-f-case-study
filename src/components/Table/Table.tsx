@@ -12,6 +12,7 @@ const Table: React.FC<TableProps> = ({
   selectedRows = [],
   onSelectionChange,
   onSort,
+  onRowClick,
   className = '',
 }) => {
   const lastClickedIndex = useRef<number | null>(null);
@@ -158,9 +159,19 @@ const Table: React.FC<TableProps> = ({
                   dividers === 'alternating-fills' && rowIdx % 2 === 1
                     ? 'ds-table__row--alt'
                     : '',
+                  onRowClick ? 'ds-table__row--clickable' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
+                onClick={
+                  onRowClick
+                    ? (e) => {
+                        // The row's own buttons, links and fields keep their own click.
+                        if ((e.target as HTMLElement).closest('button, a, input, select, textarea, label, [role="checkbox"]')) return;
+                        onRowClick(row);
+                      }
+                    : undefined
+                }
               >
                 {selectable && (
                   <td className="ds-table__cell ds-table__cell--action">

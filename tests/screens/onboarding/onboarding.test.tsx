@@ -56,6 +56,19 @@ describe('the onboarding overlay', () => {
     expect(dialog().getByRole('heading', { level: 2, name: 'Your key figures' })).toBeTruthy();
   });
 
+  it('shows what is still open as a sum: receivables, minus the open credit notes, and payables (decision 227)', async () => {
+    await start();
+    await screen.findByRole('dialog');
+    click("Let's go");
+    click('Next');
+    const open = within(dialog().getByRole('region', { name: 'Still open today' }));
+    expect(open.getByText('Open receivables')).toBeTruthy();
+    expect(open.getByText('Open credit notes')).toBeTruthy();
+    expect(open.getByText('Receivables after credit notes')).toBeTruthy();
+    expect(open.getByText(/Your tax advisor decides which figure counts/)).toBeTruthy();
+    expect(open.getByText('Open payables')).toBeTruthy();
+  });
+
   it('notes "Something seems off" for the tax advisor and moves on', async () => {
     const storage = await start();
     await screen.findByRole('dialog');

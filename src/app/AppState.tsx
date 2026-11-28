@@ -41,7 +41,7 @@ export interface AppActions {
   /** Records checks before handing over (decision 201). Does nothing without `canSignOff`, or after sign-off. */
   setHandoverCheck: (checks: Partial<HandoverChecks>) => void;
   /** Connects (simulated) or disconnects the bank account for the bank check (decision 204). Does nothing without `canSignOff`, or after sign-off. */
-  connectBank: (method: BankMethod | null) => void;
+  connectBank: (method: BankMethod | null, details?: { bank: string; account: string }) => void;
   /** Records how easy the migration was, 1 to 10 (decision 225). */
   rateEase: (score: number) => void;
   /** Takes "read" back. Does nothing after sign-off. */
@@ -137,9 +137,9 @@ export function AppStateProvider({ storage, now = systemClock, children }: AppSt
         if (!Number.isInteger(score) || score < 1 || score > 10) return;
         dispatch({ type: 'rateEase', ease: { score, by: live.current.role ?? '', at: live.current.now().toISOString() } });
       },
-      connectBank: (method) => {
+      connectBank: (method, details) => {
         if (!live.current.permissions.canSignOff || live.current.signedOff) return;
-        dispatch({ type: 'connectBank', connection: method === null ? null : { method, by: live.current.role ?? '', at: live.current.now().toISOString() } });
+        dispatch({ type: 'connectBank', connection: method === null ? null : { method, ...(details ?? {}), by: live.current.role ?? '', at: live.current.now().toISOString() } });
       },
       setHandoverCheck: (checks) => {
         if (!live.current.permissions.canSignOff || live.current.signedOff) return;

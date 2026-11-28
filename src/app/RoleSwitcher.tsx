@@ -8,7 +8,7 @@ import { useCompanyDetails } from '../screens/company/CompanyDetails';
 
 /**
  * The person signed in, at the bottom of the sidebar (decision 221): their name and role, with their initials.
- * Clicking opens their menu: who they are, Settings, Sign out (back to the sign-in, where another person of the
+ * Clicking opens their menu: who they are, Sign out (back to the sign-in, where another person of the
  * team can sign in) and Start again. Roles are no longer switched from here; a person is their role.
  */
 export function RoleSwitcher({ collapsed = false }: { /** Only the avatar, for the collapsed sidebar. */ collapsed?: boolean }) {
@@ -72,10 +72,6 @@ export function RoleSwitcher({ collapsed = false }: { /** Only the avatar, for t
     actions.signOut();
     go('welcome');
   };
-  const settings = () => {
-    setOpen(false);
-    go('settings');
-  };
 
   const switchLabel = t('shell.profile.label', { name });
   const trigger = (
@@ -116,9 +112,6 @@ export function RoleSwitcher({ collapsed = false }: { /** Only the avatar, for t
             </span>
           </div>
           <hr className="ds-app__role-divider" />
-          <button type="button" role="menuitem" className="ds-app__role-option ds-app__role-option--action" onClick={settings}>
-            <Icon name="settings-01" size={16} /> {t('settings.title')}
-          </button>
           <button type="button" role="menuitem" className="ds-app__role-option ds-app__role-option--action" onClick={signOut}>
             <Icon name="log-out-01" size={16} /> {t('shell.profile.signOut')}
           </button>

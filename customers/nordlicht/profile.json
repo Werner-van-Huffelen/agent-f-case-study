@@ -8,17 +8,17 @@
     {
       "role": "finance_lead",
       "name": "Dwight Schrute",
-      "email": "dwight.schrute@nordlicht.example"
+      "email": "dwight.schrute@nordlicht.de"
     },
     {
       "role": "tax_advisor",
       "name": "Angela Martin",
-      "email": "angela.martin@kanzlei-martin.example"
+      "email": "angela.martin@kanzlei-martin.de"
     },
     {
       "role": "owner",
       "name": "Michael Scott",
-      "email": "michael.scott@nordlicht.example"
+      "email": "michael.scott@nordlicht.de"
     }
   ],
   "demo": {

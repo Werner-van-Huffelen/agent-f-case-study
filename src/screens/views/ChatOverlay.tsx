@@ -41,7 +41,8 @@ export function ChatOverlay({ open, onOpenChange }: Props) {
 function focusComposer(root: HTMLElement | null): void {
   // The panel mounts in the same commit; wait a frame for the field.
   const find = (tries: number) => {
-    const field = root?.querySelector<HTMLElement>('textarea, input[type="text"]');
+    // The typing box, not the filter fields above it (decision 248).
+    const field = root?.querySelector<HTMLElement>('.ds-askbox textarea') ?? root?.querySelector<HTMLElement>('textarea');
     if (field) field.focus();
     else if (tries > 0) window.requestAnimationFrame(() => find(tries - 1));
   };

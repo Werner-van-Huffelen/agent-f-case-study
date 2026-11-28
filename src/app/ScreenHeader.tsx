@@ -13,6 +13,9 @@ const PageChromeContext = createContext<PageChrome | null>(null);
 /** Provided by the shell, so a screen only says what is its own: title, one line, back link and actions. */
 export const PageChromeProvider = PageChromeContext.Provider;
 
+/** The shell's shared parts, for a list that shows Search and filter in its own toolbar (decision 245). */
+export const usePageChrome = (): PageChrome | null => useContext(PageChromeContext);
+
 export interface ScreenHeaderProps {
   title: string;
   /** Id of the h1, for a section named by it. */

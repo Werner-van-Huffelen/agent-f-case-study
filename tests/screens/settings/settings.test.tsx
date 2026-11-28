@@ -42,4 +42,42 @@ describe('Settings', () => {
     fireEvent.click(mail.getByRole('button', { name: 'Disconnect' }));
     await waitFor(() => expect(savedOf(storage).mail).toBeNull());
   });
+
+  it('connects a bank through the demo Plaid flow: bank, sign in, account, done (decision 229)', async () => {
+    const storage = finance();
+    render(<App load={loadBooksOnce} storage={storage} />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Connections' }));
+    const bank = within(screen.getByRole('region', { name: 'Bank account' }));
+    fireEvent.click(bank.getByRole('button', { name: 'Connect' }));
+    fireEvent.click(bank.getByRole('radio', { name: /Online banking through Plaid/ }));
+    fireEvent.click(bank.getByRole('button', { name: 'Connect' }));
+    const flow = within(await screen.findByRole('dialog', { name: 'Choose your bank' }));
+    fireEvent.click(flow.getByRole('radio', { name: /Sparkasse/ }));
+    fireEvent.click(flow.getByRole('button', { name: 'Continue' }));
+    // No password field: the bank's own page would open here.
+    expect(document.querySelector('input[type=password]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue as if signed in' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Business account/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Connect this account' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(savedOf(storage).bankConnection).toMatchObject({ method: 'online', bank: 'Sparkasse', account: 'Business account ••4821' }));
+    expect(bank.getByText('Sparkasse · Business account ••4821, through Plaid, read-only')).toBeTruthy();
+  });
+
+  it('adds a person with a role, saves them, and can remove them again (decision 230)', async () => {
+    const storage = finance();
+    render(<App load={loadBooksOnce} storage={storage} />);
+    const people = within(await screen.findByRole('region', { name: 'People' }));
+    fireEvent.click(people.getByRole('button', { name: 'Add person' }));
+    const names = people.getAllByLabelText('Name') as HTMLInputElement[];
+    const emails = people.getAllByLabelText('E-mail') as HTMLInputElement[];
+    fireEvent.change(names[names.length - 1], { target: { value: 'Kevin Malone' } });
+    fireEvent.change(emails[emails.length - 1], { target: { value: 'kevin.malone@kanzlei-martin.de' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(savedOf(storage).company?.people['tax_advisor#1']).toEqual({ name: 'Kevin Malone', email: 'kevin.malone@kanzlei-martin.de' }));
+    fireEvent.click(people.getByRole('button', { name: 'Remove' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(savedOf(storage).company?.people['tax_advisor#1']).toBeUndefined());
+  });
 });
+

@@ -235,7 +235,8 @@
 .ds-shell__sidebar .ds-sidebar__top > .ds-tooltip {
   position: absolute;
   top: 20px;
-  right: -18px;
+  /* Centred on the card's left border (decision 235): the 12px gap, half the 24px button, half the 1px line. */
+  right: -24.5px;
   z-index: 5;
 }
 .ds-shell__sidebar .ds-sidebar__collapse {
@@ -339,3 +340,7 @@
 @media (max-width: 1100px) {
   .ds-shell__panel--docked { position: fixed; top: var(--ds-drawer-gap); right: var(--ds-drawer-gap); bottom: var(--ds-drawer-gap); z-index: 30; height: auto; width: min(480px, calc(100vw - 2 * var(--ds-drawer-gap))); box-shadow: var(--ds-shadow-lg); }
 }
+/* The back link in a page header lines up with the logo and the chevron beside it (decision 236). */
+.ds-shell__main .ds-page-header__back { margin-top: -3px; }
+/* The open sidebar's logo row on the same centre line as the chevron and the collapsed logo (decision 236). */
+.ds-shell__sidebar:not(.ds-shell__sidebar--collapsed) .ds-sidebar__top { min-height: 40px; }

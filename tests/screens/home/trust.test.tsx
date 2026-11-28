@@ -46,7 +46,10 @@ describe('the onboarding shows its proof', () => {
     const expected = normal(formatMoney(toCents(summary.totals_by_currency_original['receivable:invoice:EUR']), 'EUR', 'de-DE'));
     expect(within(sales).getAllByRole('cell').slice(0, 2).map((c) => normal(c.textContent ?? ''))).toEqual([expected, expected]);
     expect(table.getAllByLabelText('Matches')).toHaveLength(Object.keys(summary.totals_by_currency_original).length);
-    expect(dialog().getByText(/40 open credit notes/)).toBeTruthy();
+    // Decision 227: the open credit notes are a row of their own in "Still open today", taken off the receivables.
+    const open = within(dialog().getByRole('region', { name: 'Still open today' }));
+    expect(open.getByText('Open credit notes')).toBeTruthy();
+    expect(open.getByText('Receivables after credit notes')).toBeTruthy();
   });
 });
 

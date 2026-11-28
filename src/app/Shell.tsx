@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { AppShell, Button, Icon, SidebarNavigation, useCommandPaletteShortcut } from '../components';
+import { AppShell, Icon, SidebarNavigation, useCommandPaletteShortcut } from '../components';
 import type { NavItem } from '../components';
 import { useT } from '../profile';
 import agentFLogoMark from './assets/agent-f-mark.png';
@@ -13,7 +13,7 @@ import { PageChromeProvider } from './ScreenHeader';
 import { ProfileNoticeAlert } from './ProfileNoticeAlert';
 import { SCREENS } from './screens';
 import { VIEW_TITLE_KEYS } from './titles';
-import { canOpenView, stepOfView, stepsFor, viewOfStep } from './views';
+import { canOpenView, stepOfView } from './views';
 import type { View } from './views';
 import { LineagePanel } from '../screens/lineage';
 import { ChatOverlay, useMyViews } from '../screens/views';
@@ -139,10 +139,7 @@ export function Shell() {
   const { isMine, open: openMine } = myViews;
   const onItemClick = (key: string) => (isMine(key) ? openMine(key) : go(key as View));
 
-  // "Getting started n of N": the steps this role has, and the one to do next.
-  const steps = stepsFor(roleView);
-  const done = steps.filter((step) => state.completed.includes(step)).length;
-  const nextToDo = steps.find((step) => !state.completed.includes(step));
+  // No "Getting started" card in the sidebar (decision 231): home's What's next shows the way on.
 
   // What every page header shares: the search field that opens Search and filter (decision 208). The review
   // has its own chatbox, so its header has none.
@@ -174,23 +171,6 @@ export function Shell() {
             items={items}
             currentKey={currentKey}
             onItemClick={onItemClick}
-            featuredCard={
-              // After the sign-off there is nothing left to get started on (decision 157).
-              nextToDo === undefined || state.signedOff !== null
-                ? undefined
-                : {
-                    title: t('shell.progress.title'),
-                    showCloseButton: false,
-                    progress: done,
-                    progressMax: steps.length,
-                    progressLabel: t('shell.progress.label', { done, total: steps.length }),
-                    children: (
-                      <Button hierarchy="link-color" size="sm" onClick={() => go(viewOfStep(nextToDo))}>
-                        {t('shell.progress.next', { step: t(`onboarding.step${nextToDo}.title`) })}
-                      </Button>
-                    ),
-                  }
-            }
             footer={
               <div className="ds-app__sidebar-footer">
                 <RoleSwitcher collapsed={sidebarCollapsed} />

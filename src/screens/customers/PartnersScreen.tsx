@@ -9,7 +9,7 @@ import { DataList } from '../books/shared/DataList';
 import type { ListColumn } from '../books/shared/DataList';
 import { useRangeChips } from '../books/shared/Chips';
 import type { Chip } from '../books/shared/Chips';
-import { Masked, Money, useCount, useOpenQuestions } from '../books/shared/parts';
+import { Masked, Money, useCount, useOpenQuestions, useOpenLineage } from '../books/shared/parts';
 import { selectionTarget } from '../books/shared/selection';
 import { useFilter } from '../books/shared/store';
 import type { FilterStore } from '../books/shared/store';
@@ -67,6 +67,7 @@ export const SUPPLIERS: Kind = {
  */
 export function PartnersScreen({ kind, store }: { kind: Kind; store: FilterStore<PartnerFilter> }) {
   const t = useT();
+  const openRow = useOpenLineage();
   const profile = useProfile();
 
   const { books } = useAppData();
@@ -143,12 +144,14 @@ export function PartnersScreen({ kind, store }: { kind: Kind; store: FilterStore
 
   return (
     <>
-      <ScreenHeader title={t(kind.title)} titleId={`ds-partners-title-${kind.type}`} subtitle={t(kind.words.lead)} />
+      <ScreenHeader noSearch title={t(kind.title)} titleId={`ds-partners-title-${kind.type}`} subtitle={t(kind.words.lead)} />
       <section aria-labelledby={`ds-partners-title-${kind.type}`}>
         <DataList
           columns={columns}
           items={items}
           rowKey={(row) => row.id}
+          // A click on the row opens where it came from (decision 240).
+          onRowClick={(row) => openRow({ kind: 'partner', id: row.id, dateFrom: filter.dateFrom, dateTo: filter.dateTo })}
           segments={{
             label: t('books.partners.filter.label'),
             value: status,

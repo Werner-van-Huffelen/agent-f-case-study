@@ -77,7 +77,7 @@ export function VatScreen() {
 
   return (
     <>
-      <ScreenHeader title={t('shell.nav.vat')} titleId="ds-vat-title" subtitle={t('books.vat.lead')} />
+      <ScreenHeader noSearch title={t('shell.nav.vat')} titleId="ds-vat-title" subtitle={t('books.vat.lead')} />
       <section aria-labelledby="ds-vat-title">
         <DataList
           notice={

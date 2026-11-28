@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Alert, Button, ButtonGroup, EmptyState, InputField, Skeleton, Table, TableFooter, Tabs } from '../../../components';
+import { Alert, Button, ButtonGroup, EmptyState, Icon, InputField, Skeleton, Table, TableFooter, Tabs } from '../../../components';
+import { usePageChrome } from '../../../app/ScreenHeader';
 import type { TabItem, TableColumn, TableRow } from '../../../components';
 import { useProfile, useT } from '../../../profile';
 import { FilterChips } from './Chips';
@@ -30,6 +31,8 @@ export interface DataListProps<T> {
   /** The rows after the filters. */
   items: T[];
   rowKey: (item: T) => string;
+  /** A click on a row (outside its controls) opens the item, e.g. its lineage (decision 240). */
+  onRowClick?: (item: T) => void;
   /** Tabs above the table, for the kind of record. */
   tabs?: { label: string; items: TabItem[]; value: string; onChange: (key: string) => void };
   segments?: Segments;
@@ -52,6 +55,8 @@ export interface DataListProps<T> {
   empty: { title: string; description: string };
   /** Alerts above the table: a failed load, a warning. */
   notice?: ReactNode;
+  /** Something about the rows shown, between the filters and the table (decision 242). */
+  beforeTable?: ReactNode;
   pageSizes?: number[];
 }
 
@@ -61,7 +66,7 @@ const DEFAULT_SIZES = [25, 50, 100];
  * The shared shape of a list in the books: tabs and filters on top, the table in the middle, then the
  * count and the totals and the pages. Only the page on view is rendered, so 1,280 invoices stay fast.
  */
-export function DataList<T>({ status = 'ready', onRetry, columns, items, rowKey, tabs, segments, search, chips = [], filtered, onClear, resetKey, count, sums, note, empty, notice, pageSizes = DEFAULT_SIZES }: DataListProps<T>) {
+export function DataList<T>({ status = 'ready', onRetry, columns, items, rowKey, onRowClick, tabs, segments, search, chips = [], filtered, onClear, resetKey, count, sums, note, empty, notice, beforeTable, pageSizes = DEFAULT_SIZES }: DataListProps<T>) {
   const t = useT();
   const { locale } = useProfile();
   const nf = useMemo(() => new Intl.NumberFormat(locale), [locale]);
@@ -83,6 +88,7 @@ export function DataList<T>({ status = 'ready', onRetry, columns, items, rowKey,
       })),
     [columns],
   );
+  const chrome = usePageChrome();
   const rows = useMemo<TableRow[]>(() => shown.map((item) => ({ key: rowKey(item), item })), [shown, rowKey]);
 
   if (status === 'loading') {
@@ -127,7 +133,14 @@ export function DataList<T>({ status = 'ready', onRetry, columns, items, rowKey,
           <span />
         )}
         <div className="ds-list__filters">
-          {search && (
+          {/* Inside the shell, Search and filter takes the list's search place, one search per screen (decision 245). */}
+          {chrome ? (
+            <button type="button" className="ds-page-header__search ds-list__search-and-filter" onClick={chrome.search.onOpen}>
+              <Icon name="search-lg" size={16} />
+              <span className="ds-page-header__search-label">{t('books.list.searchAndFilter')}</span>
+              {chrome.search.shortcut && <kbd className="ds-page-header__search-shortcut">{chrome.search.shortcut}</kbd>}
+            </button>
+          ) : search && (
             <InputField
               className="ds-list__search"
               size="sm"
@@ -138,14 +151,20 @@ export function DataList<T>({ status = 'ready', onRetry, columns, items, rowKey,
               onChange={(event) => search.onChange(event.target.value)}
             />
           )}
+        </div>
+      </div>
+      {/* The filter tags with Clear filters right beside them (decision 247). */}
+      {(chips.length > 0 || filtered) && (
+        <div className="ds-list__chip-row">
+          <FilterChips chips={chips} />
           {filtered && (
             <Button hierarchy="link-gray" size="sm" onClick={onClear}>
               {t('books.list.clear')}
             </Button>
           )}
         </div>
-      </div>
-      <FilterChips chips={chips} />
+      )}
+      {beforeTable}
 
       {none ? (
         <EmptyState
@@ -161,7 +180,7 @@ export function DataList<T>({ status = 'ready', onRetry, columns, items, rowKey,
         />
       ) : (
         <div className="ds-list__table">
-          <Table columns={tableColumns} rows={rows} size="md" />
+          <Table columns={tableColumns} rows={rows} size="md" onRowClick={onRowClick ? (row) => onRowClick((row as TableRow & { item: T }).item) : undefined} />
         </div>
       )}
 

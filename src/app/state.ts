@@ -168,6 +168,9 @@ export type BankMethod = (typeof BANK_METHODS)[number];
 /** How the bank's statement balances are read: online banking, a statement file (camt.053, MT940), or EBICS. */
 export interface BankConnection {
   method: BankMethod;
+  /** Through Plaid (decision 229): the bank and the account chosen in the demo flow. */
+  bank?: string;
+  account?: string;
   by: string;
   at: string;
 }
@@ -522,7 +525,13 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       handoverChecks: readHandoverChecks(saved.handoverChecks),
       bankConnection:
         isRecord(saved.bankConnection) && (BANK_METHODS as readonly string[]).includes(saved.bankConnection.method as string) && typeof saved.bankConnection.by === 'string' && typeof saved.bankConnection.at === 'string'
-          ? { method: saved.bankConnection.method as BankMethod, by: saved.bankConnection.by, at: saved.bankConnection.at }
+          ? {
+              method: saved.bankConnection.method as BankMethod,
+              ...(typeof saved.bankConnection.bank === 'string' ? { bank: saved.bankConnection.bank } : {}),
+              ...(typeof saved.bankConnection.account === 'string' ? { account: saved.bankConnection.account } : {}),
+              by: saved.bankConnection.by,
+              at: saved.bankConnection.at,
+            }
           : null,
       ease:
         isRecord(saved.ease) && typeof saved.ease.score === 'number' && Number.isInteger(saved.ease.score) && saved.ease.score >= 1 && saved.ease.score <= 10 && typeof saved.ease.by === 'string' && typeof saved.ease.at === 'string'

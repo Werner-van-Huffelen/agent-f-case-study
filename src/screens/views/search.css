@@ -13,3 +13,13 @@
 .ds-search__upload { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-md); }
 .ds-search__upload-head { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; }
 .ds-search__upload-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Filters, the usual way (decision 248): four fields in two columns, above the ready-made searches. */
+.ds-search__filters { display: flex; flex-direction: column; gap: 10px; padding-bottom: 16px; margin-bottom: 4px; border-bottom: 1px solid var(--ds-neutral-200); }
+.ds-search__filters > .ds-btn { align-self: flex-start; }
+.ds-search__filters-title { margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ds-c-61615b); }
+.ds-search__filters-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.ds-search__filters-wrap { flex: none; padding: 12px 16px 0; }
+.ds-search__filters-wrap:empty { display: none; }
+.ds-search__filters-grid > *, .ds-search__filters-grid input { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.ds-search__filters-wrap { padding-right: 16px; overflow: hidden; }

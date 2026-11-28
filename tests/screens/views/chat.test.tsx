@@ -100,6 +100,15 @@ describe('the overlay', () => {
     expect(lastReply().textContent).toContain('Done. Invoices now shows this view.');
   });
 
+  it('fits its ready-made searches to the screen it opens on (decision 244)', async () => {
+    await openAt('#/bank', 'finance_lead', { guideOpen: false });
+    const presets = within(await openSearch()).getByRole('list', { name: 'Ready-made searches' });
+    expect(within(presets).getByRole('button', { name: /^Money going out/ })).toBeTruthy();
+    expect(within(presets).queryByRole('button', { name: /^Credit notes over 1\.000 €/ })).toBeNull();
+    fireEvent.click(within(presets).getByRole('button', { name: /^Unmatched bank transactions/ }));
+    await waitFor(() => expect(bankFilter.get()).toMatchObject({ status: 'unmatched' }));
+  });
+
   it('runs "the company with the most open invoices" for the company the data names, without a name in the label', async () => {
     await openAt('#/books', 'finance_lead', { guideOpen: false });
     const presets = within(await openSearch()).getByRole('list', { name: 'Ready-made searches' });
