@@ -76,7 +76,7 @@ The same page is home from then on: the sidebar's Home and where the app opens w
 
 **Why.**
 - **168 questions are about 10 decisions.** The data groups into 11 root causes, so one answer often settles a whole group ("Answer all 37").
-- **Not equally important.** Each question gets an urgency score from consequence (40), money at risk (30), whether it unblocks others (15) and how quick it is to check (15). The labels: Do now from 60, Next from 35. VAT comes first because a wrong VAT id costs more than a large but harmless classification (#2, #65, #66).
+- **Not equally important.** Each question gets an urgency score from consequence (40), money at risk (30), whether it unblocks others (15) and how quick it is to check (15). The labels: Do now from 60 (it changes the VAT owed), Next from 40 (money not yet settled), Can wait below (no amount changes): 2 / 51 / 115. VAT comes first because a wrong VAT id costs more than a large but harmless classification (#2, #65, #66, #213).
 - **The finance lead isn't an accountant.** Every suggestion says where it comes from and what it changes, in plain words with the standard finance terms kept (#104, #105, #128).
 
 **Rejected.**

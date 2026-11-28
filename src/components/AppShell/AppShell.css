@@ -98,9 +98,7 @@
 /* Every page fills the card: no screen sets its own narrower column (decision 119). */
 .ds-shell__main > * { width: 100%; box-sizing: border-box; }
 
-/* Room for the chat overlay, so it never covers the last rows of a table: its bar when it is hidden, its whole height when it is open. */
-.ds-shell__main--overlay { padding-bottom: calc(var(--ds-shell-overlay-bar-height) + 32px); }
-.ds-shell__main--overlay-open { padding-bottom: calc(var(--ds-shell-overlay-height) + 32px); }
+/* The search drawer, when open, takes room on the right (see Drawers below); there is no floating bar to make room for any more (decision 208). */
 
 .ds-shell__overlay {
   /* The page scrolls, not the card, so the overlay sticks to the bottom of the window while the card is

@@ -675,7 +675,7 @@ export const WaitingCard = createComponentImplementation(WaitingCardApi, ({ prop
 });
 
 /**
- * The migration is complete (decision 204): confetti, a coral check that pops in with a ring, the title, what
+ * The migration is complete (decision 206): confetti, a coral check that pops in with a ring, the title, what
  * was done as three figures rising in one after another, and the coral way to the hand-over. Still under
  * reduced motion.
  */

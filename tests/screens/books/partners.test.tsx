@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { customerFilter, partnerRows } from '../../../src/screens/customers';
 import { supplierFilter } from '../../../src/screens/suppliers';
 import { partnerOf } from '../../../src/domain';
@@ -67,15 +67,14 @@ describe.each(KINDS)('$title: the real counts and totals', (kind) => {
     expect(screen.getByText('Nothing matches these filters')).toBeTruthy();
   });
 
-  it('links a partner with an open question to its group in the review', async () => {
+  it('filters to partners with an open question, without a questions column (decision 210)', async () => {
     const b = await books();
     await open();
     fireEvent.click(within(screen.getByRole('group', { name: 'Show' })).getByRole('radio', { name: 'With a question' }));
     const expected = partnersWithQuestions(b, kind.type);
     expect(expected.size).toBeGreaterThan(0);
     expect(totals()).toContain(`${nf.format(expected.size)} ${kind.noun}`);
-    fireEvent.click(screen.getAllByRole('button', { name: /^Open the question about / })[0]);
-    await waitFor(() => expect(window.location.hash).toMatch(/^#\/decisions\/.+/));
+    expect(screen.queryAllByRole('button', { name: /^Open the question about / })).toHaveLength(0);
   });
 
   it('takes a typed filter from outside: several partners, a range of open amounts', async () => {

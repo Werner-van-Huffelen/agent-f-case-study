@@ -15,12 +15,14 @@ interface Props {
   onShow: (reply: ViewReply) => void;
   onSave: (reply: ViewReply) => void;
   onChoose: (reply: ViewReply, partnerId: string, name: string) => void;
+  /** Every partner that fits (decision 209); offered when the question has more than one. */
+  onChooseAll?: (reply: ViewReply, label: string) => void;
 }
 
 const quote = (words: string[], t: ReturnType<typeof useT>) => words.map((word) => t('views.reply.quote', { word })).join(', ');
 
 /** One answer of the chat overlay to a sentence: what it understood, what it could not place, what matches. */
-export const ViewReplyView = forwardRef<HTMLElement, Props>(function ViewReplyView({ reply, latest, saved, onShow, onSave, onChoose }, ref) {
+export const ViewReplyView = forwardRef<HTMLElement, Props>(function ViewReplyView({ reply, latest, saved, onShow, onSave, onChoose, onChooseAll }, ref) {
   const t = useT();
   const { locale } = useProfile();
   const count = useCount();
@@ -55,6 +57,11 @@ export const ViewReplyView = forwardRef<HTMLElement, Props>(function ViewReplyVi
 
       {asking && latest && (
         <div className="ds-guide__options">
+          {onChooseAll && reply.question!.candidates.length > 1 && (
+            <Button size="sm" hierarchy="primary" onClick={() => onChooseAll(reply, t('views.reply.all', { count: reply.question!.candidates.length }))}>
+              {t('views.reply.all', { count: reply.question!.candidates.length })}
+            </Button>
+          )}
           {reply.question!.candidates.map((candidate) => (
             <Button key={candidate.id} size="sm" hierarchy="secondary" onClick={() => onChoose(reply, candidate.id, candidate.name)}>
               {t('views.reply.candidate', { name: candidate.name, id: candidate.id })}

@@ -172,7 +172,7 @@ function endTurn(ctx: AgentContext, draft: Draft, fresh = false): void {
       : [{ label: ctx.say('review.end.handover'), hierarchy: 'cta', onPress: act('handover') }];
   const clusters = ctx.groups.flatMap((g) => decidedClusters(g, ctx.decisions));
   const total = clusters.reduce((sum, c) => sum + c.ids.length, 0);
-  // Nothing left, nothing waiting: the migration is complete, and the thread celebrates it (decision 204).
+  // Nothing left, nothing waiting: the migration is complete, and the thread celebrates it (decision 206).
   if (laterCount === 0 && waiting === 0) {
     const nf = new Intl.NumberFormat(ctx.locale);
     const { books } = ctx;

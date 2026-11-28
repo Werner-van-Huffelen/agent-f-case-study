@@ -1,6 +1,6 @@
 // Ask for your own view (F18, decision 118): the chat overlay on every screen, "My views" in the sidebar, and the
 // command palette's "Show this view". The parser itself is in `src/domain/views/`.
-export { ChatOverlay, isChatShortcut } from './ChatOverlay';
+export { ChatOverlay } from './ChatOverlay';
 export { ViewReplyView } from './ViewReplyView';
 export { clearChatInbox, sendToChat, useChatInbox } from './inbox';
 export { useMyViews } from './MyViews';

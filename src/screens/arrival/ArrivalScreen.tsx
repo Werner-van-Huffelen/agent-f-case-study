@@ -56,7 +56,6 @@ export function ArrivalScreen() {
   const { view, go, openPanel } = useNavigator();
   const permissions = usePermissions();
   const openCounts = useOpenCounts();
-  const [thanks, setThanks] = useState(false);
   const [showFindings, setShowFindings] = useState(false);
   const { summary } = books;
   const locale = profile.locale;
@@ -226,13 +225,8 @@ export function ArrivalScreen() {
 
             <section className="ds-arrival__section" aria-labelledby="ds-arrival-key">
               <h3 id="ds-arrival-key" className="ds-arrival__section-title">{t('arrival.key.title')}</h3>
-              <ul className="ds-arrival__figures ds-arrival__figures--with-company" aria-label={t('arrival.key.label')}>
-                <li className="ds-arrival__figure ds-arrival__company">
-                  <section className="ds-arrival__company-card" aria-labelledby="ds-arrival-company">
-                    <h4 id="ds-arrival-company" className="ds-arrival__company-title">{t('company.title')}</h4>
-                    <CompanyDetailsForm onSaved={() => setThanks(true)} />
-                  </section>
-                </li>
+              {/* No company details on home (decision 216). */}
+              <ul className="ds-arrival__figures" aria-label={t('arrival.key.label')}>
                 {(['debits', 'credits'] as const).map((side) => (
                   <li key={side} className="ds-arrival__figure">
                     <FigureCard
@@ -378,25 +372,6 @@ export function ArrivalScreen() {
                 </table>
               </div>
             </section>
-
-            <Modal
-              open={thanks}
-              className="ds-arrival__thanks"
-              title={t('company.thanks.title')}
-              description={t('company.thanks.body')}
-              confirmLabel={t('arrival.next.review.action')}
-              cancelLabel={t('company.thanks.close')}
-              onCancel={() => setThanks(false)}
-              onConfirm={() => {
-                setThanks(false);
-                start();
-              }}
-            >
-              <Confetti />
-              <p className="ds-arrival__thanks-next">
-                <span className="ds-arrival__thanks-label">{t('company.thanks.next')}</span> {t('arrival.next.review.title')}
-              </p>
-            </Modal>
 
             <Disclosure label={t('arrival.replay.title')}>
               {replay}

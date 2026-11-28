@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { Badge, Button } from '../../components';
+import { Badge } from '../../components';
 import type { BadgeColor } from '../../components';
-import { ScreenHeader, useAppData, useNavigator, useOpenCounts, usePermissions, useProfile, useT } from '../../app';
+import { ScreenHeader, useAppData, useOpenCounts, usePermissions, useProfile, useT } from '../../app';
 import { wordsLocale } from '../../profile';
 import type { Partner } from '../../data/types';
 import { AddedRecords } from '../books/shared/Added';
@@ -73,7 +73,6 @@ export function PartnersScreen({ kind, store }: { kind: Kind; store: FilterStore
   const permissions = usePermissions();
   const openCounts = useOpenCounts();
   const questions = useOpenQuestions();
-  const { go } = useNavigator();
   const count = useCount();
   const [filter, set] = useFilter(store);
   const rangeChips = useRangeChips(filter, set);
@@ -131,16 +130,7 @@ export function PartnersScreen({ kind, store }: { kind: Kind; store: FilterStore
       align: 'right',
       cell: (row) => <Money cents={row.open} currency={base} target={{ kind: 'partner', id: row.id, dateFrom: filter.dateFrom, dateTo: filter.dateTo }} label={t(kind.words.amountLabel, { id: row.id })} provisional={kind.type === 'customer' && row.groupId !== null} />,
     },
-    {
-      key: 'question',
-      label: t('books.partners.col.question'),
-      cell: (row) =>
-        row.groupId === null ? null : (
-          <Button hierarchy="link-color" size="sm" aria-label={t('books.partners.question.label', { id: row.id })} onClick={() => go('decisions', { groupId: row.groupId })}>
-            {t('books.partners.question')}
-          </Button>
-        ),
-    },
+    // No questions column (decision 210): the open questions live in the review, and the filter can still show partners with one.
   ];
 
   const countries = filter.countries ?? [];

@@ -114,5 +114,12 @@
 
 /* Attach (decision 173): a paperclip beside the send button; the file input itself stays out of sight. */
 .ds-askbox__file { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.ds-askbox__attach { position: absolute; right: 48px; bottom: 10px; }
+.ds-askbox__attach { position: absolute; right: 50px; bottom: 10px; }
+/* The paperclip and send are one pair (Werner, 28 Nov): the same 32px square on one line, the paperclip outlined. */
+.ds-askbox__send, .ds-askbox__attach { width: 32px; height: 32px; min-height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.ds-askbox__attach { border: 1px solid var(--ds-neutral-200); background-color: var(--ds-content); color: var(--ds-c-61615b); }
+.ds-askbox__attach.ds-btn:hover { border-color: var(--ds-neutral-300); background-color: var(--ds-neutral-100); color: var(--ds-neutral-950); } /* A light hover, so the paperclip stays visible (decision 214). */
 .ds-askbox__field:has(.ds-askbox__attach) .ds-askbox__input { padding-right: 96px; }
+/* Send is coral once there is something to send (decision 215); empty, it stays grey, so a screen keeps one coral button at rest. */
+.ds-askbox__send.ds-btn:not(:disabled) { background-color: var(--ds-coral); color: var(--ds-primary); }
+.ds-askbox__send.ds-btn:not(:disabled):hover { background-color: var(--ds-coral-hover); }

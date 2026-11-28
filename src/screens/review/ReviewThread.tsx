@@ -170,7 +170,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
     setEntries((before) => [...before, { kind: 'you', id: `you${(counter.current += 1)}`, text: '', files: [{ name: file.name, size: file.size }] }]);
     const name = file.name.toLocaleLowerCase();
     let read: FileRead;
-    if (name.endsWith('.csv')) {
+    if (name.endsWith('.csv') || name.endsWith('.json')) {
       const result = readUpload(latest.current.ctx.books, file.name, await textOfFile(file));
       read = { file: file.name, demo: false, kind: result.rows.length === 0 ? 'unknown' : result.kind, rows: result.rows };
     } else if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
@@ -309,7 +309,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
             hint={matches.hint}
             onAttach={attach}
             attachLabel={t('review.attach.label')}
-            accept="application/pdf,image/*,.csv,.xlsx"
+            accept="application/pdf,image/*,.csv,.json,application/json,.xlsx"
           />
           <SurfaceOf processor={processor.current!} id={CONTEXT} />
         </div>

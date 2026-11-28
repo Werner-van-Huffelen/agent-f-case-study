@@ -87,16 +87,25 @@ export function SearchPanel({ onClose, closeLabel, closeAriaLabel }: SearchPanel
   }, [log.length]);
 
   // Ready-made searches, from the data: the customer with the most open, and amounts that make sense here.
+  // A ready-made search shows a label and runs a query: "the company with the most open invoices" runs as
+  // "open invoices of <that company>", found from the data (Werner, 28 Nov: a name in the label is too specific).
   const presets = useMemo(() => {
-    const open = new Map<string, number>();
-    for (const inv of books.invoices) if (inv.direction === 'receivable') open.set(inv.partner_name, (open.get(inv.partner_name) ?? 0) + toCents(inv.payment.open.amount));
-    const top = [...open.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    // Counted per partner; a name two partners share (a possible duplicate) would make the search ask "which one?", so the top unique name runs.
+    const openCount = new Map<string, number>();
+    for (const inv of books.invoices) if (inv.direction === 'receivable' && inv.type === 'invoice' && toCents(inv.payment.open.amount) > 0) openCount.set(inv.partner_id, (openCount.get(inv.partner_id) ?? 0) + 1);
+    const nameCount = new Map<string, number>();
+    for (const p of books.partners) nameCount.set(p.name, (nameCount.get(p.name) ?? 0) + 1);
+    const top = [...openCount.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([id]) => books.partnerById.get(id)?.name)
+      .find((name): name is string => name !== undefined && nameCount.get(name) === 1);
+    const plain = (key: string, icon: string) => ({ key, icon, label: t(`views.search.preset.${key}`), query: t(`views.search.preset.${key}`) });
     return [
-      { key: 'open', icon: 'coins-stacked-01', text: t('views.search.preset.open') },
-      ...(top ? [{ key: 'partner', icon: 'users-01', text: t('views.search.preset.partner', { name: top }) }] : []),
-      { key: 'credit', icon: 'coins-swap-01', text: t('views.search.preset.credit') },
-      { key: 'supplier', icon: 'truck-01', text: t('views.search.preset.supplier') },
-      { key: 'unmatched', icon: 'bank', text: t('views.search.preset.unmatched') },
+      plain('open', 'coins-stacked-01'),
+      ...(top ? [{ key: 'partner', icon: 'users-01', label: t('views.search.preset.partner'), query: t('views.search.preset.partner.query', { name: top }) }] : []),
+      plain('credit', 'coins-swap-01'),
+      plain('supplier', 'truck-01'),
+      plain('unmatched', 'bank'),
     ];
   }, [books, t]);
 
@@ -113,20 +122,35 @@ export function SearchPanel({ onClose, closeLabel, closeAriaLabel }: SearchPanel
     return GO_VIEWS.find((view) => canOpenView(permissions.view, view) && t(VIEW_TITLE_KEYS[view]).toLocaleLowerCase(profile.locale) === rest) ?? null;
   };
 
-  const send = (text: string) => {
+  /** "all", "all of them", "all 21", "alle", "beide": a whole answer meaning every one, in the profile's words. */
+  const meansAll = (text: string): boolean => {
+    const plain = text.trim().toLocaleLowerCase(profile.locale).replace(/[.!?]+$/, '').replace(/\s*\d+\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    return t('views.search.allWords').split(',').map((w) => w.trim().toLocaleLowerCase(profile.locale)).includes(plain);
+  };
+
+  const send = (said: string) => {
+    // A ready-made search (from the list or a chip) runs its query; the thread shows what was picked.
+    const preset = presets.find((p) => p.label === said);
+    const text = preset?.query ?? said;
+    // While a question "which one?" waits, "all of them" (or "all 21", "alle") takes every partner that fits (decision 209).
+    const last = log[log.length - 1];
+    if (last?.kind === 'view' && last.reply.question && meansAll(text)) {
+      append(key, { kind: 'you', text: said }, { kind: 'view', reply: views.chooseAll(last.reply) });
+      return;
+    }
     const view = screenIn(text);
     if (view) {
-      append(key, { kind: 'you', text }, { kind: 'went', view });
+      append(key, { kind: 'you', text: said }, { kind: 'went', view });
       navigator.go(view);
       return;
     }
-    append(key, { kind: 'you', text }, { kind: 'view', reply: views.answer(text) ?? views.nothing(text) });
+    append(key, { kind: 'you', text: said }, { kind: 'view', reply: views.answer(text) ?? views.nothing(text) });
   };
   useChatInbox(send);
 
   const attach = async (files: File[]) => {
     for (const file of files) {
-      const csv = /\.(csv|txt)$/i.test(file.name);
+      const csv = /\.(csv|txt|json)$/i.test(file.name); // JSON too (decision 212)
       const read = csv ? readUpload(books, file.name, await readText(file)) : null;
       append(key, { kind: 'you', text: t('views.search.attached', { file: file.name }) }, { kind: 'upload', file: file.name, read });
     }
@@ -142,7 +166,7 @@ export function SearchPanel({ onClose, closeLabel, closeAriaLabel }: SearchPanel
           {closeLabel ?? t('shell.panel.close')}
         </Button>
       </header>
-      <p className="ds-guide__trust">{t('views.search.trust')}</p>
+      {/* No disclaimer line under the title (decision 211). */}
 
       <div className="ds-guide__conversation" role="log" aria-live="polite" aria-label={t('views.search.log')} aria-relevant="additions">
         {log.length === 0 && (
@@ -151,9 +175,9 @@ export function SearchPanel({ onClose, closeLabel, closeAriaLabel }: SearchPanel
             <ul className="ds-search__presets" aria-label={t('views.search.presets')}>
               {presets.map((p) => (
                 <li key={p.key}>
-                  <button type="button" className="ds-search__preset" onClick={() => send(p.text)}>
+                  <button type="button" className="ds-search__preset" onClick={() => send(p.label)}>
                     <span className="ds-search__preset-icon" aria-hidden="true"><Icon name={p.icon} size={16} /></span>
-                    <span className="ds-search__preset-text">{p.text}</span>
+                    <span className="ds-search__preset-text">{p.label}</span>
                     <Icon name="arrow-right" size={14} />
                   </button>
                 </li>
@@ -183,6 +207,7 @@ export function SearchPanel({ onClose, closeLabel, closeAriaLabel }: SearchPanel
                 onShow={views.show}
                 onSave={views.save}
                 onChoose={(reply, partnerId, name) => append(key, { kind: 'you', text: name }, { kind: 'view', reply: views.choose(reply, partnerId) })}
+                onChooseAll={(reply, label) => append(key, { kind: 'you', text: label }, { kind: 'view', reply: views.chooseAll(reply) })}
               />
             );
           }
@@ -224,12 +249,12 @@ export function SearchPanel({ onClose, closeLabel, closeAriaLabel }: SearchPanel
           placeholder={t('views.search.placeholder')}
           sendLabel={t('guide.ask.send')}
           onSend={send}
-          suggestions={log.length === 0 ? [] : presets.slice(0, 3).map((p) => ({ key: p.key, label: p.text }))}
+          suggestions={log.length === 0 ? [] : presets.slice(0, 3).map((p) => ({ key: p.key, label: p.label }))}
           suggestionsLabel={t('views.search.presets')}
           suggestionMode="send"
           onAttach={(files) => void attach(files)}
           attachLabel={t('views.search.attach')}
-          accept=".csv,text/csv,.txt"
+          accept=".csv,text/csv,.txt,.json,application/json"
         />
       </div>
     </div>

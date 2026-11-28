@@ -64,4 +64,9 @@ describe('attaching a file in the chatbox', () => {
     fireEvent.click(screen.getByRole('button', { name: copy('changes.added.remove') }));
     expect(await screen.findByText(copy('changes.empty.title'))).toBeTruthy();
   });
+
+  it('reads a JSON file of customers too (decision 212)', async () => {
+    await attach(new File(['[{"name":"Alpha Test GmbH","country":"DE"}]'], 'kunden.json', { type: 'application/json' }));
+    expect(await screen.findByRole('article', { name: copy('review.upload.title.customer.one') })).toBeTruthy();
+  });
 });

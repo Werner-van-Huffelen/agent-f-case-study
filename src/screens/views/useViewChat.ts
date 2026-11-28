@@ -16,6 +16,8 @@ export interface ViewChat {
   nothing: (sentence: string) => ViewReply;
   /** Answers a question ("which Schneider?") with one partner, and sets the view when nothing is left to ask. */
   choose: (reply: ViewReply, partnerId: string) => ViewReply;
+  /** Answers a question with every partner that fits ("all of them", decision 209), and asks the next name, if any. */
+  chooseAll: (reply: ViewReply) => ViewReply;
   /** Goes to the screen of a reply with its filter set. */
   show: (reply: ViewReply) => void;
   /** Goes to the screen of a saved view (the filter as text). */
@@ -106,6 +108,15 @@ export function useViewChat(): ViewChat {
     [reply],
   );
 
+  const chooseAll = useCallback<ViewChat['chooseAll']>(
+    (previous) => {
+      const ids = previous.question?.candidates.map((c) => c.id) ?? [];
+      const filter: ViewFilter = ids.reduce((f, id) => withPartner(f, id), filterFromJson(previous.filter));
+      return reply(previous.sentence, { target: previous.target, filter, unknown: previous.unknown, ambiguous: previous.later });
+    },
+    [reply],
+  );
+
   const open = useCallback(
     (filterJson: string) => {
       const filter = filterFromJson(filterJson);
@@ -121,7 +132,7 @@ export function useViewChat(): ViewChat {
   const save = useCallback((r: ViewReply) => actions.saveView(r.label, r.filter), [actions]);
   const isSaved = useCallback((r: ViewReply) => mine.some((saved) => saved.filter === r.filter), [mine]);
 
-  return { answer, nothing, choose, show, open, save, isSaved };
+  return { answer, nothing, choose, chooseAll, show, open, save, isSaved };
 }
 
 /** Whether the role may open the screen a saved view belongs to. */

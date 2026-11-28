@@ -61,3 +61,7 @@
 /* The drawer's header: the guide's name as a title, the trust line under it on a quiet band (decision 151). */
 .ds-chat .ds-guide__name { font-size: 18px; line-height: 28px; }
 .ds-chat .ds-guide__trust { margin: 0 -20px; padding: 8px 20px; background-color: var(--ds-tint); }
+/* A long chip (21 partners) stays inside the drawer, cut with "…" (decision 209); the screen's own chips list every partner. */
+.ds-views__chips > li { min-width: 0; max-width: 100%; }
+.ds-views__chips .ds-tag { max-width: 100%; }
+.ds-views__chips .ds-tag, .ds-views__chips .ds-tag * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

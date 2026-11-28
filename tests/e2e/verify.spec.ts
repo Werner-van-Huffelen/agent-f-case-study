@@ -173,21 +173,27 @@ test.describe('finance lead', () => {
   });
 
   // Each flow starts from a fresh browser state, so an earlier step cannot change what this one sees.
-  test('chat on Invoices: Control+/, type, Enter, Escape', async ({ page }) => {
+  test('search on Invoices: Control+K, type, Enter, Escape', async ({ page }) => {
     await startRole(page, role.pick);
 
-    // Chat: Control+/ on Invoices, type, Enter, then Escape.
+    // Search and filter: Control+K on Invoices, type, Enter, then Escape (decision 208).
     try {
       await openScreen(page, SCREENS_FULL[2]);
       await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
+      // It may already be open after the onboarding: start from closed, as someone who wants to open it.
+      const already = page.getByRole('complementary', { name: 'Search and filter' });
+      if (await already.isVisible({ timeout: 1000 }).catch(() => false)) {
+        await already.getByRole('textbox', { name: 'Search or give a command' }).press('Escape');
+        await already.waitFor({ state: 'hidden' });
+      }
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.setAttribute('data-verify-opener', '1'));
-      await page.keyboard.press('Control+/');
+      await page.keyboard.press('Control+k');
       const guide = page.getByRole('complementary', { name: 'Search and filter' });
       if (!(await guide.isVisible({ timeout: 2000 }).catch(() => false))) {
-        await page.keyboard.press('Meta+/');
+        await page.keyboard.press('Meta+k');
       }
       const opened = await guide.isVisible({ timeout: 3000 }).catch(() => false);
-      record(role.name, 'Invoices', 'Control+/ opens the chat', opened);
+      record(role.name, 'Invoices', 'Control+K opens search and filter', opened);
       if (opened) {
         const field = guide.getByRole('textbox', { name: 'Search or give a command' });
         const focusedOnOpen = await field.evaluate((el) => el === document.activeElement).catch(() => false);
@@ -209,7 +215,7 @@ test.describe('finance lead', () => {
         const focusBack = await page.evaluate(() => {
           const active = document.activeElement as HTMLElement | null;
           if (!active || active === document.body) return false;
-          return active.matches('[data-verify-opener]') || active.textContent?.trim() === 'Open search and filter' || active.getAttribute('aria-label') === 'Open search and filter';
+          return active.matches('[data-verify-opener]') || active.matches('.ds-page-header__search');
         });
         record(role.name, 'Invoices', 'focus returns after Escape', focusBack);
       }
@@ -278,14 +284,14 @@ test.describe('tax advisor', () => {
       record(role.name, 'Decision record', 'record could be opened', false, (error as Error).message.split('\n')[0]);
     }
 
-    // Chat on Invoices, opened with Control+/.
+    // Search and filter on Invoices, opened with Control+K.
     try {
       await openScreen(page, SCREENS_TAX[2]);
-      await page.keyboard.press('Control+/');
+      await page.keyboard.press('Control+k');
       const guide = page.getByRole('complementary', { name: 'Search and filter' });
-      if (!(await guide.isVisible({ timeout: 2000 }).catch(() => false))) await page.keyboard.press('Meta+/');
+      if (!(await guide.isVisible({ timeout: 2000 }).catch(() => false))) await page.keyboard.press('Meta+k');
       const opened = await guide.isVisible({ timeout: 3000 }).catch(() => false);
-      record(role.name, 'Invoices', 'Control+/ opens the chat', opened);
+      record(role.name, 'Invoices', 'Control+K opens search and filter', opened);
       if (opened) {
         const field = guide.getByRole('textbox', { name: 'Search or give a command' });
         if (!(await field.evaluate((el) => el === document.activeElement).catch(() => false))) await field.focus();

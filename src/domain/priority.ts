@@ -177,7 +177,7 @@ export const DEFAULT_PRIORITY_RULES: PriorityRules = {
     },
     defaultEffortMinutes: 5,
     effortCapMinutes: 5,
-    labels: { doNow: 60, next: 35 },
+    labels: { doNow: 60, next: 40 },
     masterDataTypes: ['missing_country', 'malformed_vat_id', 'possible_duplicate_partner'],
   },
 };

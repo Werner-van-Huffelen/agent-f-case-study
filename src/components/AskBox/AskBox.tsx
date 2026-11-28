@@ -152,7 +152,7 @@ const AskBox = ({
               }}
             />
             <Button
-              hierarchy="link-gray"
+              hierarchy="secondary"
               size="sm"
               iconOnly
               iconLeading={<Icon name="paperclip" size={16} />}

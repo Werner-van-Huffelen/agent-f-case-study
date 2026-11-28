@@ -139,7 +139,7 @@
 .ds-review__offer-label { font-size: 15px; line-height: 22px; font-weight: 600; }
 .ds-review__offer-effect { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
 
-/* The migration is complete (decision 204): a celebration in the thread. */
+/* The migration is complete (decision 206): a celebration in the thread. */
 .ds-review__celebration { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; overflow: hidden; padding: 40px 32px 32px; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-lg); background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--ds-coral) 14%, var(--ds-content)) 0%, var(--ds-content) 60%); text-align: center; }
 .ds-review__celebration-emblem { display: inline-flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin-bottom: 12px; border-radius: 999px; background-color: var(--ds-coral); color: var(--ds-primary); box-shadow: 0 0 0 12px color-mix(in srgb, var(--ds-coral) 22%, transparent), 0 16px 40px color-mix(in srgb, var(--ds-coral) 30%, transparent); animation: ds-celebrate-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .ds-review__celebration-eyebrow { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ds-c-61615b); animation: ds-celebrate-rise 420ms 200ms ease-out both; }

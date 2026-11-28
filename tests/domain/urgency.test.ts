@@ -24,12 +24,14 @@ describe('every question gets a score and a label', () => {
       expect(Number.isInteger(q.score), q.decisionId).toBe(true);
       expect(q.score, q.decisionId).toBeGreaterThanOrEqual(0);
       expect(q.score, q.decisionId).toBeLessThanOrEqual(100);
-      const expected = q.score >= 60 ? 'doNow' : q.score >= 35 ? 'next' : 'canWait';
+      const expected = q.score >= 60 ? 'doNow' : q.score >= 40 ? 'next' : 'canWait';
       expect(q.label, q.decisionId).toBe(expected);
     }
     const counts = { doNow: 0, next: 0, canWait: 0 };
     for (const q of scores) counts[q.label]++;
     expect(counts.doNow + counts.next + counts.canWait).toBe(168);
+    // Decision 213: Next starts at 40, so classifications that change nothing owed (35) can wait.
+    expect(counts).toEqual({ doNow: 2, next: 51, canWait: 115 });
   });
 
   it('the score is the rounded sum of the four factors, each within its range', async () => {

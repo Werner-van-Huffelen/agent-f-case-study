@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsv, readUpload } from '../../src/domain/upload';
+import { parseCsv, parseJson, readUpload } from '../../src/domain/upload';
 import { books } from './fixtures';
 
 // Decision 177: a CSV from the review's chatbox is read in the browser; what it holds comes from its columns.
@@ -47,3 +47,25 @@ describe('uploadDetail', () => {
     expect(uploadDetail({ Name: 'Alpha Test GmbH', Land: 'DE', Mail: 'info@alpha.example', IBAN: 'DE89 3704 0044 0532 0130 00', Typ: 'Lieferant' }, 'Alpha Test GmbH')).toBe('DE · Lieferant');
   });
 });
+
+// Decision 212: a JSON file is read the same way, as rows with the objects' keys as columns.
+describe('JSON files', () => {
+  it('reads an array of objects, or an object holding one, and leaves nested values out', () => {
+    expect(parseJson('[{"name":"Alpha Test GmbH","country":"DE","tags":["a"]},{"name":"Beta Test AG","vat":null}]')).toEqual([
+      ['name', 'country', 'vat'],
+      ['Alpha Test GmbH', 'DE', ''],
+      ['Beta Test AG', '', ''],
+    ]);
+    expect(parseJson('{"suppliers":[{"Name":"Alpha Test GmbH","Land":"DE"}]}')).toEqual([['Name', 'Land'], ['Alpha Test GmbH', 'DE']]);
+    expect(parseJson('not json')).toEqual([]);
+  });
+
+  it('tells what a JSON file holds, like a CSV', async () => {
+    const b = await books();
+    expect(readUpload(b, 'lieferanten.json', '[{"Name":"Alpha Test GmbH","Land":"DE"}]').kind).toBe('supplier');
+    const invoices = readUpload(b, 'export.json', '{"invoices":[{"invoice_number":"ZZ-0001","gross":119.0}]}');
+    expect(invoices.kind).toBe('invoice');
+    expect(invoices.rows[0]).toMatchObject({ name: 'ZZ-0001', known: false });
+  });
+});
+

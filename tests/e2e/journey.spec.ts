@@ -152,10 +152,10 @@ test('finance lead: types a sentence on Invoices and sees the chips and the coun
   await page.goto('/#/books');
   await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
 
-  // The chat opened when the onboarding ended (it completes the arrival); hide it, then open it from its bar: the cursor goes to its field.
+  // Search and filter may be open after the onboarding; hide it, then open it from the header's search field (decision 208): the cursor goes to its field.
   const chat = page.getByRole('complementary', { name: 'Search and filter' });
   if (await chat.isVisible().catch(() => false)) await chat.getByRole('textbox', { name: 'Search or give a command' }).press('Escape');
-  await page.getByRole('button', { name: 'Open search and filter' }).click();
+  await page.locator('.ds-page-header').getByRole('button', { name: /^Search/ }).click();
   await expect(chat).toBeVisible();
   await expect(chat.getByRole('textbox', { name: 'Search or give a command' })).toBeFocused();
   await chat.getByRole('textbox', { name: 'Search or give a command' }).fill('show me all credit notes over 1.000 € from March to June');
@@ -178,10 +178,10 @@ test('finance lead: types a sentence on Invoices and sees the chips and the coun
   await expect(page.getByText(new RegExp(`^${count} credit notes`))).toBeVisible();
   await expect(page.getByRole('tab', { name: /^Credit notes/ })).toHaveAttribute('aria-selected', 'true');
 
-  // Hide it with Escape: the small bar stays, and ⌘/ brings it back.
+  // Hide it with Escape: no floating button stays behind, and Ctrl+K brings it back.
   await chat.getByRole('textbox', { name: 'Search or give a command' }).press('Escape');
   await expect(chat).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Open search and filter' })).toBeVisible();
-  await page.keyboard.press('Control+/');
+  await expect(page.getByRole('button', { name: 'Open search and filter' })).toHaveCount(0);
+  await page.keyboard.press('Control+k');
   await expect(page.getByRole('complementary', { name: 'Search and filter' })).toBeVisible();
 });

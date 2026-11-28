@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppShell, Button, CommandPalette, Icon, SidebarNavigation, useCommandPaletteShortcut } from '../components';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { AppShell, Button, Icon, SidebarNavigation, useCommandPaletteShortcut } from '../components';
 import type { NavItem } from '../components';
 import { useT } from '../profile';
 import agentFLogoMark from './assets/agent-f-mark.png';
@@ -16,7 +16,7 @@ import { VIEW_TITLE_KEYS } from './titles';
 import { canOpenView, stepOfView, stepsFor, viewOfStep } from './views';
 import type { View } from './views';
 import { LineagePanel } from '../screens/lineage';
-import { ChatOverlay, useMyViews, usePaletteView } from '../screens/views';
+import { ChatOverlay, useMyViews } from '../screens/views';
 
 /** The product frame around every screen but the welcome: sidebar, top bar, the screen and the right-hand panel. */
 export function Shell() {
@@ -26,16 +26,25 @@ export function Shell() {
   const permissions = usePermissions();
   const { view, groupId, panel, go, closePanel } = useNavigator();
   const counts = useOpenCounts();
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  useCommandPaletteShortcut(() => setPaletteOpen((open) => !open));
   const myViews = useMyViews();
 
   // The review is a conversation of its own, so the guide's chat overlay isn't shown there; "Ask your guide"
   // takes the person to the conversation's composer instead (Q15).
   const inReview = view === 'decisions' && permissions.canDecide;
   const overlayOpen = state.guideOpen && !inReview;
-  const paletteViews = usePaletteView(query, !inReview);
+  // One search (Werner, 28 Nov, decision 208): the header's search field and ⌘K open Search and filter; the
+  // palette and the floating button are gone. Closing puts focus back on the header's search field.
+  const { setGuideOpen } = actions;
+  const setSearchOpen = useCallback(
+    (open: boolean) => {
+      setGuideOpen(open);
+      if (!open) window.requestAnimationFrame(() => document.querySelector<HTMLElement>('.ds-page-header__search')?.focus());
+    },
+    [setGuideOpen],
+  );
+  useCommandPaletteShortcut(() => {
+    if (!inReview) setSearchOpen(!state.guideOpen);
+  });
 
   // The sidebar is collapsed or open by the customer's own choice. The chat floats over the content, so it
   // never needs the room (it replaced the side panel that did, decision 118).
@@ -134,12 +143,11 @@ export function Shell() {
   const done = steps.filter((step) => state.completed.includes(step)).length;
   const nextToDo = steps.find((step) => !state.completed.includes(step));
 
-  // What every page header shares: search that opens the palette. The guide is the floating chat (decision 129).
+  // What every page header shares: the search field that opens Search and filter (decision 208). The review
+  // has its own chatbox, so its header has none.
   const chrome = useMemo(
-    () => ({
-      search: { label: t('shell.search.label'), shortcut: t('shell.search.shortcut'), onOpen: () => setPaletteOpen(true) },
-    }),
-    [t],
+    () => (inReview ? null : { search: { label: t('shell.search.label'), shortcut: t('shell.search.shortcut'), onOpen: () => setSearchOpen(true) } }),
+    [t, inReview, setSearchOpen],
   );
 
   const Screen = SCREENS[view];
@@ -194,7 +202,7 @@ export function Shell() {
         panelPlacement={view === 'decisions' ? 'docked' : 'side'}
         panelLabel={t('shell.panel.lineage')}
         panel={panel?.type === 'lineage' ? <LineagePanel target={panel.target} onClose={closePanel} /> : undefined}
-        overlay={inReview ? undefined : <ChatOverlay open={state.guideOpen} onOpenChange={actions.setGuideOpen} />}
+        overlay={overlayOpen ? <ChatOverlay open onOpenChange={setSearchOpen} /> : undefined}
         overlayOpen={overlayOpen}
       >
         <PageChromeProvider value={chrome}>
@@ -204,25 +212,6 @@ export function Shell() {
           </div>
         </PageChromeProvider>
       </AppShell>
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        title={t('shell.palette.title')}
-        query={query}
-        onQueryChange={setQuery}
-        placeholder={t('shell.palette.placeholder')}
-        groups={paletteViews.groups}
-        onSelect={(item) => {
-          if (paletteViews.onSelect(item)) setQuery('');
-          setPaletteOpen(false);
-        }}
-        emptyText={t('shell.palette.empty')}
-        hints={[
-          { keys: '↑↓', label: t('shell.palette.hint.move') },
-          { keys: '↵', label: t('shell.palette.hint.open') },
-          { keys: 'Esc', label: t('shell.palette.hint.close') },
-        ]}
-      />
       {/* The onboarding over home, the first time someone who decides arrives (decision 146). */}
       {view === 'home' && permissions.canDecide && !state.onboarded && <Onboarding />}
     </>

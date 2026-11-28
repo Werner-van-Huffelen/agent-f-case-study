@@ -148,7 +148,7 @@ describe('the shell', () => {
     expect(readFileSync(resolve(__dirname, '../../src/styles/theme.css'), 'utf8')).toMatch(/--ds-content: #ffffff;/);
   });
 
-  it('gives each screen its own header with title, one line, search and the guide, and opens the palette from the search', async () => {
+  it('gives each screen its own header with title, one line and the search, which opens Search and filter (decision 208)', async () => {
     goTo('#/books');
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
     const heading = await screen.findByRole('heading', { level: 1, name: 'Invoices' });
@@ -157,9 +157,10 @@ describe('the shell', () => {
     expect(within(header).getByText('⌘K')).toBeTruthy();
     // The guide is the floating chat, not a header button (decision 129).
     expect(within(header).queryByRole('button', { name: 'Ask your guide' })).toBeNull();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
     fireEvent.click(within(header).getByRole('button', { name: /Search/ }));
-    expect(await screen.findByRole('dialog')).toBeTruthy();
+    expect(await screen.findByRole('complementary', { name: 'Search and filter' })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull(); // no palette any more
   });
 
   it('keeps home bare: the welcome and its line, no search and no button in the header (decision 144)', async () => {
@@ -170,8 +171,15 @@ describe('the shell', () => {
     expect(within(header).queryByRole('button')).toBeNull();
   });
 
+  it('gives the review no search field: it asks in its own chatbox (decision 208)', async () => {
+    goTo('#/decisions');
+    await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2, 3, 4] }) });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'To review' });
+    const header = heading.closest('.ds-page-header') as HTMLElement;
+    expect(within(header).queryByRole('button', { name: /Search/ })).toBeNull();
+  });
+
   it.each([
-    ['#/decisions', 'To review'],
     ['#/books', 'Invoices'],
     ['#/handover', 'Hand it over'],
   ])('renders its own header with title, one line, search and the guide on %s', async (hash, title) => {
@@ -256,16 +264,15 @@ describe('the shell', () => {
     expect(within(sidebar.getByRole('group', { name: 'Contacts' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Clients', 'Vendors']);
   });
 
-  it('opens the search from the hint and from the keyboard, empty for now', async () => {
-    goTo('#/books'); // home has no search field (decision 144); ⌘K still works there
+  it('opens Search and filter from the header field and from ⌘K, also where the header has no field (decision 208)', async () => {
+    goTo('#/books');
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
     fireEvent.click(await button(/^Search/));
-    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeTruthy();
-    expect(screen.getByText(/it will find invoices, partners and questions/)).toBeTruthy();
-    fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findByRole('complementary', { name: 'Search and filter' })).toBeTruthy();
     fireEvent.keyDown(document, { key: 'k', metaKey: true });
-    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull());
+    fireEvent.keyDown(document, { key: 'k', metaKey: true });
+    expect(await screen.findByRole('complementary', { name: 'Search and filter' })).toBeTruthy();
   });
 
   it('moves through the onboarding with the screens\' own buttons, the guide opens after the arrival, and progress counts', async () => {
@@ -357,8 +364,8 @@ describe('the shell', () => {
     fireEvent.click(within(chat).getByRole('button', { name: 'Hide search and filter' }));
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull());
     expect(savedOf(storage).guideOpen).toBe(false);
-    expect(screen.getByRole('button', { name: 'Open search and filter' })).toBeTruthy(); // the small bar
-    fireEvent.click(screen.getByRole('button', { name: 'Open search and filter' }));
+    expect(screen.queryByRole('button', { name: 'Open search and filter' })).toBeNull(); // no floating bar (decision 208)
+    fireEvent.keyDown(document, { key: 'k', metaKey: true });
     expect(await screen.findByRole('complementary', { name: 'Search and filter' })).toBeTruthy();
     expect(savedOf(storage).guideOpen).toBe(true);
   });

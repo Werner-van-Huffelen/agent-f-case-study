@@ -1,4 +1,4 @@
-// Reading a file attached in the review's chatbox (decision 177). A CSV is read for real, in the browser:
+// Reading a file attached in the review's chatbox (decisions 177, 212). A CSV or JSON file is read for real, in the browser:
 // what it holds (customers, suppliers or invoices) is worked out from its column names, in English or
 // German, and each row becomes a record to add. Nothing is sent anywhere. Rows that are already in the
 // books (the same partner by the shared name rule, the same invoice number) are marked, never added twice.
@@ -66,9 +66,33 @@ const NUMBER = ['invoice', 'rechnung', 'nummer', 'number', 'beleg'];
 const AMOUNT = ['gross', 'brutto', 'amount', 'betrag', 'net', 'netto', 'total', 'summe'];
 const TYPE = ['type', 'typ', 'art', 'rolle', 'role'];
 
-/** What a CSV holds and its rows, checked against the books. `fileName` helps tell customers from suppliers. */
+/**
+ * A JSON file as rows of cells, like a CSV (decision 212): an array of objects, or an object holding one
+ * (`{ "suppliers": [...] }`). The columns are the keys of the objects, in the order first seen; values that
+ * are objects or lists are left out. Anything else gives no rows.
+ */
+export function parseJson(text: string): string[][] {
+  let data: unknown;
+  try {
+    data = JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch {
+    return [];
+  }
+  const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+  const list = Array.isArray(data) ? data : isObject(data) ? Object.values(data).find((v) => Array.isArray(v) && v.some(isObject)) : undefined;
+  const rows = Array.isArray(list) ? list.filter(isObject) : [];
+  if (rows.length === 0) return [];
+  const header: string[] = [];
+  for (const row of rows) for (const [key, value] of Object.entries(row)) if (!header.includes(key) && (value === null || typeof value !== 'object')) header.push(key);
+  return [header, ...rows.map((row) => header.map((key) => (row[key] === null || row[key] === undefined ? '' : String(row[key]))))];
+}
+
+/** Whether a file is read as JSON: by its name, else by how its text starts. */
+export const isJson = (fileName: string, text: string): boolean => fileName.toLocaleLowerCase().endsWith('.json') || /^\uFEFF?\s*[[{]/.test(text);
+
+/** What a CSV or JSON file holds and its rows, checked against the books. `fileName` helps tell customers from suppliers. */
 export function readUpload(books: Books, fileName: string, text: string): UploadRead {
-  const [header = [], ...body] = parseCsv(text);
+  const [header = [], ...body] = isJson(fileName, text) ? parseJson(text) : parseCsv(text);
   const columns = header.map((c) => c.toLocaleLowerCase());
   const nameAt = has(columns, NAME);
   const numberAt = has(columns, NUMBER);

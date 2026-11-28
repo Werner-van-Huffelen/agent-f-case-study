@@ -1,16 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Icon } from '../../components';
 import { useT } from '../../profile';
 import { SearchPanel } from './SearchPanel';
 import './views.css';
-
-/** The key that opens and hides the chat: ⌘/ (Ctrl+/ elsewhere). Not ⌘K (the palette) or ⌘\ (the sidebar). */
-export const isChatShortcut = (event: Pick<KeyboardEvent | globalThis.KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>): boolean =>
-  (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key === '/';
-
-/** The element that has focus, unless it is just the page. */
-const focused = (): HTMLElement | null => (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
 
 interface Props {
   open: boolean;
@@ -18,82 +10,29 @@ interface Props {
 }
 
 /**
- * The guide's chat, on every screen but the review (decision 118). Hidden it is a small "Ask" bar; open it is a compact
- * thread with a composer, floating over the bottom right of the content card. The open or hidden choice is the
- * app's own (`guideOpen`), so it is remembered. ⌘/ opens or hides it, Esc hides it, and focus goes back to where it came from.
+ * Search and filter as a drawer on the right, on every screen but the review (decisions 205, 208). There is one
+ * search: the page header's search field and ⌘K open this drawer; there is no floating button. Opening puts the
+ * cursor in the field, Esc closes it (the shell puts focus back on the header's search field).
  */
 export function ChatOverlay({ open, onOpenChange }: Props) {
   const t = useT();
   const panel = useRef<HTMLElement>(null);
-  const bar = useRef<HTMLButtonElement>(null);
-  const cameFrom = useRef<HTMLElement | null>(null);
-  const was = useRef(open);
 
-  // ⌘/ opens it; from inside it hides it again.
-  const state = useRef({ open, onOpenChange });
-  state.current = { open, onOpenChange };
   useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (!isChatShortcut(event)) return;
-      event.preventDefault();
-      const { open: isOpen, onOpenChange: change } = state.current;
-      if (!isOpen) {
-        cameFrom.current = focused();
-        change(true);
-      } else if (panel.current?.contains(document.activeElement)) change(false);
-      else focusComposer(panel.current);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
-
-  // Opening puts the cursor in the composer; hiding puts focus back where it was (or on the bar).
-  useEffect(() => {
-    if (was.current === open) return;
-    was.current = open;
-    if (open) {
-      cameFrom.current ??= focused();
-      focusComposer(panel.current);
-    } else {
-      const target = cameFrom.current && document.contains(cameFrom.current) && !panel.current?.contains(cameFrom.current) ? cameFrom.current : bar.current;
-      cameFrom.current = null;
-      (target ?? bar.current)?.focus();
-    }
+    if (open) focusComposer(panel.current);
   }, [open]);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && !event.defaultPrevented) {
-      // The lineage panel also closes on Esc, from the document: this one is only for the chat.
+      // The lineage panel also closes on Esc, from the document: this one is only for the search.
       event.stopPropagation();
       onOpenChange(false);
     }
   };
 
-  if (!open) {
-    return (
-      <button
-        ref={bar}
-        type="button"
-        className="ds-chat__bar"
-        aria-label={t('views.chat.bar.label')}
-        aria-expanded={false}
-        aria-keyshortcuts="Meta+/ Control+/"
-        onClick={() => {
-          cameFrom.current = focused();
-          onOpenChange(true);
-        }}
-      >
-        <Icon name="search-md" size={18} />
-        <span>{t('views.chat.bar')}</span>
-        <kbd className="ds-chat__key" aria-hidden="true">
-          {t('views.chat.shortcut')}
-        </kbd>
-      </button>
-    );
-  }
-
+  if (!open) return null;
   return (
-    <aside ref={panel} className="ds-chat" aria-label={t('shell.panel.guide')} aria-keyshortcuts="Meta+/ Control+/" onKeyDown={onKeyDown}>
+    <aside ref={panel} className="ds-chat" aria-label={t('shell.panel.guide')} aria-keyshortcuts="Meta+K Control+K" onKeyDown={onKeyDown}>
       <SearchPanel onClose={() => onOpenChange(false)} closeLabel={t('views.chat.hide')} closeAriaLabel={t('views.chat.hide.label')} />
     </aside>
   );

@@ -242,7 +242,7 @@ export const WaitingCardApi = {
   }),
 };
 
-/** Every question answered: the migration is complete (decision 204). A celebration, what was done, and the way to the hand-over. */
+/** Every question answered: the migration is complete (decision 206). A celebration, what was done, and the way to the hand-over. */
 export const CelebrationApi = {
   name: 'Celebration',
   schema: z.object({

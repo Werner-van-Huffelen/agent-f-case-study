@@ -50,6 +50,13 @@ async function openAt(hash: string, role = 'finance_lead', changes: Partial<AppS
 }
 
 const chat = () => screen.getByRole('complementary', { name: 'Search and filter' });
+/** The one search (decision 208): the page header's search field opens Search and filter. */
+const headerSearch = () => document.querySelector('.ds-page-header__search') as HTMLElement;
+const openSearch = async () => {
+  await waitFor(() => expect(headerSearch()).toBeTruthy());
+  fireEvent.click(headerSearch());
+  return screen.findByRole('complementary', { name: 'Search and filter' });
+};
 const log = () => within(chat()).getByRole('log');
 const textbox = () => within(chat()).getByRole('textbox', { name: 'Search or give a command' });
 
@@ -66,17 +73,15 @@ const lastReply = () => {
 };
 
 describe('the overlay', () => {
-  it('opens, hides and remembers, as a small bar and a compact thread', async () => {
+  it('is one search: the header field opens it, there is no floating button, and it hides and remembers (decision 208)', async () => {
     const { storage } = await openAt('#/books', 'finance_lead', { guideOpen: false });
-    const bar = await screen.findByRole('button', { name: 'Open search and filter' });
-    expect(bar.textContent).toContain('Search');
-    expect(bar.textContent).toContain('⌘/'); // the shortcut is shown
+    await screen.findByRole('heading', { level: 1, name: 'Invoices' });
+    expect(screen.queryByRole('button', { name: 'Open search and filter' })).toBeNull(); // no floating button
     expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
-    expect(document.querySelector('.ds-shell__main')!.className).toContain('ds-shell__main--overlay'); // room for the bar
+    expect(document.querySelector('.ds-shell__main')!.className).not.toContain('ds-shell__main--overlay'); // no room kept for a bar
 
-    fireEvent.click(bar);
-    expect(await screen.findByRole('complementary', { name: 'Search and filter' })).toBeTruthy();
-    expect(document.querySelector('.ds-shell__main')!.className).toContain('ds-shell__main--overlay-open'); // room for the thread
+    await openSearch();
+    expect(document.querySelector('.ds-shell__main')!.className).toContain('ds-shell__main--overlay-open'); // room for the drawer
     await waitFor(() => expect(savedOf(storage).guideOpen).toBe(true));
     expect(log().getAttribute('aria-live')).toBe('polite');
 
@@ -87,8 +92,7 @@ describe('the overlay', () => {
 
   it('is search and filter: it starts with ready-made searches from the data, and one sets the filter (decision 205)', async () => {
     await openAt('#/books', 'finance_lead', { guideOpen: false });
-    fireEvent.click(await screen.findByRole('button', { name: 'Open search and filter' }));
-    expect(await screen.findByRole('complementary', { name: 'Search and filter' })).toBeTruthy();
+    expect(await openSearch()).toBeTruthy();
     expect(within(chat()).getByRole('heading', { name: 'Search and filter' })).toBeTruthy();
     const presets = within(chat()).getByRole('list', { name: 'Ready-made searches' });
     fireEvent.click(within(presets).getByRole('button', { name: /^Open invoices over 10\.000 €/ }));
@@ -96,33 +100,32 @@ describe('the overlay', () => {
     expect(lastReply().textContent).toContain('Done. Invoices now shows this view.');
   });
 
-  it('opens with ⌘/ and hides with Esc, and focus goes back to where it came from', async () => {
+  it('runs "the company with the most open invoices" for the company the data names, without a name in the label', async () => {
     await openAt('#/books', 'finance_lead', { guideOpen: false });
-    // Focus starts somewhere on the page (the search), and comes back there when the chat hides.
-    const opener = await screen.findByRole('button', { name: /Search/ });
-    opener.focus();
-    fireEvent.keyDown(document, { key: '/', metaKey: true });
-    await screen.findByRole('complementary', { name: 'Search and filter' });
-    await waitFor(() => expect(document.activeElement).toBe(textbox()));
-
-    fireEvent.keyDown(textbox(), { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull());
-    expect(document.activeElement).toBe(opener);
-
-    // Ctrl+/ does the same, and the shortcut also hides it from inside.
-    fireEvent.keyDown(document, { key: '/', ctrlKey: true });
-    await screen.findByRole('complementary', { name: 'Search and filter' });
-    await waitFor(() => expect(document.activeElement).toBe(textbox()));
-    fireEvent.keyDown(textbox(), { key: '/', ctrlKey: true });
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull());
+    const presets = within(await openSearch()).getByRole('list', { name: 'Ready-made searches' });
+    const open = new Map<string, number>();
+    for (const inv of books.invoices) if (inv.direction === 'receivable' && inv.type === 'invoice' && Number(inv.payment.open.amount) > 0) open.set(inv.partner_id, (open.get(inv.partner_id) ?? 0) + 1);
+    const shared = (id: string) => books.partners.filter((p) => p.name === books.partnerById.get(id)!.name).length > 1;
+    const top = [...open.entries()].sort((x, y) => y[1] - x[1]).map(([id]) => id).find((id) => !shared(id))!;
+    expect(within(presets).getByRole('button', { name: /^The company with the most open invoices/ }).textContent).not.toContain(books.partnerById.get(top)!.name);
+    fireEvent.click(within(presets).getByRole('button', { name: /^The company with the most open invoices/ }));
+    await waitFor(() => expect(invoiceFilter.get()).toMatchObject({ status: 'open', partnerIds: [top] }));
   });
 
-  it('does not clash with the palette: ⌘K still opens it, and ⌘/ does not', async () => {
+  it('opens with ⌘K (or Ctrl+K), with the cursor in the field, and hides with Esc or ⌘K again', async () => {
     await openAt('#/books', 'finance_lead', { guideOpen: false });
-    await screen.findByRole('button', { name: 'Open search and filter' });
+    await screen.findByRole('heading', { level: 1, name: 'Invoices' });
     fireEvent.keyDown(document, { key: 'k', metaKey: true });
-    expect(await screen.findByRole('dialog', { name: 'Search' })).toBeTruthy();
-    expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
+    await screen.findByRole('complementary', { name: 'Search and filter' });
+    await waitFor(() => expect(document.activeElement).toBe(textbox()));
+    expect(screen.queryByRole('dialog', { name: 'Search' })).toBeNull(); // the palette is gone
+    fireEvent.keyDown(textbox(), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull());
+
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    await screen.findByRole('complementary', { name: 'Search and filter' });
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull());
   });
 
   it('works with the sidebar collapsed, and on every screen but the review', { timeout: 30_000 }, async () => {
@@ -141,6 +144,7 @@ describe('the overlay', () => {
     await screen.findByRole('heading', { level: 1, name: 'To review' });
     expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open search and filter' })).toBeNull();
+    expect(headerSearch()).toBeNull(); // the review asks in its own chatbox
     expect(document.querySelector('.ds-shell__overlay')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ask your guide' })).toBeNull();
   });
@@ -221,6 +225,33 @@ describe('a sentence on Invoices', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Customers' })).toBeTruthy();
   });
 
+  it('takes every partner that fits on "all of them", and offers "All N" as a button (decision 209)', async () => {
+    await openAt('#/books');
+    await screen.findByRole('heading', { level: 1, name: 'Invoices' });
+    await say('credit notes over 1000 euros from metal companies');
+    await waitFor(() => expect(lastReply().textContent).toMatch(/“metal” fits (\d+) partners/));
+    const count = Number(/fits (\d+) partners/.exec(lastReply().textContent ?? '')![1]);
+    expect(count).toBeGreaterThan(1);
+    expect(within(lastReply()).getByRole('button', { name: `All ${count}` })).toBeTruthy();
+    expect(invoiceFilter.get().partnerIds ?? []).toEqual([]); // nothing set while it asks
+
+    await say('all of them');
+    await waitFor(() => expect(invoiceFilter.get().partnerIds).toHaveLength(count));
+    expect(invoiceFilter.get()).toMatchObject({ kind: 'credit', amountMin: 100001 });
+    expect(lastReply().textContent).toContain('Done. Invoices now shows this view.');
+    expect(lastReply().textContent).not.toContain("I didn't understand");
+  });
+
+  it('takes every partner from the "All N" button too', async () => {
+    await openAt('#/books');
+    await screen.findByRole('heading', { level: 1, name: 'Invoices' });
+    await say('credit notes over 1000 euros from metal companies');
+    const button = await within(log()).findByRole('button', { name: /^All \d+$/ });
+    const count = Number(button.textContent!.replace(/\D/g, ''));
+    fireEvent.click(button);
+    await waitFor(() => expect(invoiceFilter.get().partnerIds).toHaveLength(count));
+  });
+
   it('names a word it did not understand, and keeps the rest', async () => {
     await openAt('#/books');
     await screen.findByRole('heading', { level: 1, name: 'Invoices' });
@@ -259,7 +290,8 @@ describe('a sentence on Invoices', () => {
     await say(`invoices of ${word}`);
     await waitFor(() => expect(lastReply().textContent).toMatch(/fits \d+ partners/));
     const buttons = within(lastReply()).getAllByRole('button');
-    expect(buttons).toHaveLength(candidates.length);
+    expect(buttons).toHaveLength(candidates.length + 1); // one per candidate, and "All N" (decision 209)
+    expect(within(lastReply()).getByRole('button', { name: `All ${candidates.length}` })).toBeTruthy();
     for (const id of candidates) expect(within(lastReply()).getByRole('button', { name: new RegExp(`\\(${id}\\)`) })).toBeTruthy();
     expect(invoiceFilter.get()).toBe(before); // never picked
 
@@ -384,48 +416,3 @@ describe('roles', () => {
   });
 });
 
-describe('the command palette', () => {
-  it('offers "Show this view" first for a typed sentence, and opens the screen with the filter', async () => {
-    await openAt('#/home', 'finance_lead', { guideOpen: false });
-    await screen.findByRole('heading', { level: 1 });
-    fireEvent.keyDown(document, { key: 'k', metaKey: true });
-    const input = await screen.findByRole('combobox', { name: 'Search your books' });
-    fireEvent.change(input, { target: { value: 'suppliers in the last quarter' } });
-    const options = await within(screen.getByRole('dialog', { name: 'Search' })).findAllByRole('option');
-    expect(options[0].textContent).toContain('Show this view');
-    fireEvent.click(options[0]);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Suppliers' })).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Search' })).toBeNull());
-  });
-
-  it('shows no view for words that are not one', async () => {
-    await openAt('#/home', 'finance_lead', { guideOpen: false });
-    await screen.findByRole('heading', { level: 1 });
-    fireEvent.keyDown(document, { key: 'k', metaKey: true });
-    const input = await screen.findByRole('combobox', { name: 'Search your books' });
-    fireEvent.change(input, { target: { value: 'hello there' } });
-    expect(within(screen.getByRole('dialog', { name: 'Search' })).queryByRole('option')).toBeNull();
-  });
-
-  it('hands a name that fits several partners to the chat, which asks', async () => {
-    const words = new Set(books.partners.flatMap((p) => p.name.split(/\s+/).filter((w) => w.length >= 5)));
-    let word = '';
-    for (const candidate of words) {
-      const parsed = parseView(`invoices of ${candidate}`, { partners: books.partners, accounts: books.accounts, locale: profile.locale, profileWords: profile.vocabulary, today, screen: 'invoices' });
-      if (parsed.ambiguous.length === 1 && parsed.unknown.length === 0) {
-        word = candidate;
-        break;
-      }
-    }
-    await openAt('#/books', 'finance_lead', { guideOpen: false });
-    await screen.findByRole('heading', { level: 1, name: 'Invoices' });
-    fireEvent.keyDown(document, { key: 'k', metaKey: true });
-    const input = await screen.findByRole('combobox', { name: 'Search your books' });
-    fireEvent.change(input, { target: { value: `invoices of ${word}` } });
-    const options = await within(screen.getByRole('dialog', { name: 'Search' })).findAllByRole('option');
-    expect(options[0].textContent).toContain('Ask the guide about this view');
-    fireEvent.click(options[0]);
-    await screen.findByRole('complementary', { name: 'Search and filter' });
-    await waitFor(() => expect(log().textContent).toMatch(/fits \d+ partners/));
-  });
-});

@@ -56,7 +56,7 @@ describe('the urgency settings of a profile', () => {
     expect(urgency.consequence).toEqual({ ...d.consequence, roundingDifference: 8 });
     expect(urgency.effortMinutes).toEqual({ ...d.effortMinutes, missing_country: 10 });
     expect(urgency.maxPoints).toEqual({ ...d.maxPoints, moneyAtRisk: 20 });
-    expect(urgency.labels).toEqual({ doNow: 70, next: 35 });
+    expect(urgency.labels).toEqual({ doNow: 70, next: 40 });
     expect(urgency.moneyFullAt).toBe(d.moneyFullAt);
     expect(urgency.masterDataTypes).toEqual(d.masterDataTypes);
   });

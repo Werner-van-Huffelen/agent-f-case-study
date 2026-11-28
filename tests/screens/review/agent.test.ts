@@ -135,7 +135,7 @@ describe('the order', () => {
     const ids = groups.flatMap((g) => g.decisionIds);
     const c0 = ctx({ decisions: answered(ids) });
     const r = open(c0);
-    // Decision 204: everything answered is celebrated, with the way to the hand-over.
+    // Decision 206: everything answered is celebrated, with the way to the hand-over.
     const [party] = find(r.messages, 'Celebration');
     expect(party.title).toBe(say('review.celebrate.title'));
     expect(party.handoverLabel).toBe(say('review.end.handover'));
