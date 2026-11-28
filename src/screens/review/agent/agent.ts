@@ -442,7 +442,7 @@ function setAside(ctx: AgentContext, draft: Draft, live: LiveQuestion): void {
 
 function skip(ctx: AgentContext, draft: Draft, live: LiveQuestion): void {
   draft.memory = { ...draft.memory, skipped: [...draft.memory.skipped, ...live.decisionIds], live: null };
-  place(draft, live, [stack('root', ['result']), textOf('result', ctx.say('review.skipped', { title: titleOf(ctx, live.groupId) }), 'muted')]);
+  place(draft, live, [stack('root', ['result']), textOf('result', ctx.say('review.skipped', { title: titleOf(ctx, live.groupId) }).replace(/([?!.])\.$/, '$1'), 'muted')]);
   askNext(ctx, draft, 'review.lead.next');
 }
 

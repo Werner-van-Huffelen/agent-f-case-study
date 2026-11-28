@@ -318,3 +318,11 @@ Template for each run:
 **Did:** found the cause Q19 missed: the books load outside `act()`, so a test could click or type after the heading appeared but before the screen subscribed to its filter store, and the table stayed unfiltered ("expected '60 suppliers…' to contain '42 suppliers'"). `openScreen` now flushes effects once the heading is there; the 10 s wait went back to 1 s. No app code changed.
 **Left:** the mechanism is inferred, not proven step by step: it failed only 2 times in about 25 runs before the fix.
 **Checks:** full suite 5 of 5 and 4 concurrent runs, books folder 10 of 10; my own 2 more full runs passed; check clean, 11 e2e pass.
+
+## Run 50 · German translation · Sonnet · main checkout · 28 Nov
+
+**Did:** wrote German for every English string of `nordlicht` (1,585 keys across 13 areas) into new `<area>.de.json` files, so it never touched the English files I was editing at the same time. Formal "Sie", German accounting terms. It checked key sets and placeholders per area with its own script, and the profile tests pass.
+**Wrong, and how it was caught:** its first `views.de.json` repeated the German that `views.json` already had (the sentence parser is bilingual), which made the profile invalid and blanked the app. I saw the blank page and the console error in the browser and messaged it; it deleted the file. It also flagged that the customer's vocabulary (`{vocab.invoice}`) is English only, so German endings on it read "invoiceen"; I replaced those placeholders with the German words.
+**Left:** Werner reviews the copy; term choices to confirm: Voranmeldung for VAT return, Freigeben for sign off, Ausgangsrechnungen, Jetzt erledigen / Als Nächstes / Kann warten. The vocabulary is not language-aware yet.
+**Checks:** profile and key-coverage tests pass; I switched the UI to German in the browser (sidebar, header, onboarding).
+

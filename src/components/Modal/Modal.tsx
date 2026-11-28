@@ -10,6 +10,7 @@ const Modal = ({
   title,
   description,
   confirmLabel,
+  confirmDisabled = false,
   cancelLabel,
   confirming = false,
   confirmingLabel,
@@ -53,7 +54,7 @@ const Modal = ({
           <Button hierarchy="secondary" onClick={onCancel} disabled={confirming} data-autofocus>
             {cancelLabel}
           </Button>
-          <Button hierarchy="primary" onClick={onConfirm} loading={confirming} loadingText={confirmingLabel}>
+          <Button hierarchy="primary" onClick={onConfirm} loading={confirming} loadingText={confirmingLabel} disabled={confirmDisabled}>
             {confirmLabel}
           </Button>
         </div>

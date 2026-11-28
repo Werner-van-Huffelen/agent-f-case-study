@@ -41,8 +41,16 @@
   min-width: 0;
   display: flex;
   min-height: 0;
+  /* Always the viewport's height (Werner, 28 Nov): it stays in place while the content scrolls, so the
+     role switcher at its foot is always on screen. The shell's 12px padding sits above and below. */
+  position: sticky;
+  top: 12px;
+  align-self: flex-start;
+  height: calc(100dvh - 24px);
+  /* Sticky makes the sidebar its own stacking layer, so its role menu and tooltips can only rise above the
+     content card if the whole sidebar sits above it (above the chat overlay's 4, below the skip link's 10). */
+  z-index: 6;
   /* No border, no card: straight on the canvas. Visible, so the collapse chevron can sit on the edge. */
-  position: relative;
   overflow: visible;
   background: transparent;
 }
@@ -150,6 +158,7 @@
   width: 100%;
   height: auto;
   align-self: stretch; /* full column height, so the sidebar's footer sits at the bottom */
+  min-height: 0;
   position: relative;
   border-right: none;
   background: transparent;
@@ -161,6 +170,8 @@
    being cut off (Werner, 26 Nov). */
 .ds-shell__sidebar .ds-sidebar__header { padding: 12px 12px 0; gap: 8px; }
 .ds-shell__sidebar .ds-sidebar__nav { padding-left: 6px; padding-right: 6px; }
+/* On a short window the nav scrolls inside the sidebar; the header and the role switcher stay put. */
+.ds-shell__sidebar:not(.ds-shell__sidebar--collapsed) .ds-sidebar__nav { min-height: 0; overflow-y: auto; }
 .ds-shell__sidebar .ds-nav-item__content { padding: 6px; gap: 6px; background: transparent; }
 .ds-shell__sidebar .ds-nav-item__text-and-icon { gap: 8px; min-width: 0; }
 .ds-shell__sidebar .ds-nav-item:hover .ds-nav-item__content,
@@ -238,3 +249,73 @@
 .ds-shell__sidebar .ds-sidebar__collapse:hover { background-color: var(--ds-canvas); border-color: var(--ds-neutral-300); }
 .ds-shell__sidebar .ds-sidebar__collapse:focus-visible { box-shadow: 0 0 0 2px var(--ds-content), 0 0 0 4px var(--ds-primary); }
 .ds-shell__sidebar--collapsed .ds-sidebar__top { flex-direction: row; }
+
+/* Drawers (decision 151, after the references' right-hand panels): the chat and the lineage panel sit on
+   the right as full-height surfaces with a soft shadow, not boxes over the cards or columns that squeeze
+   the table.
+   - The chat, when open, is docked: the content card makes room for it, so nothing hides under it.
+   - The lineage panel is transient: it slides over the content (and over the chat) and closes with Esc. */
+.ds-shell { --ds-drawer-width: 400px; --ds-drawer-gap: 12px; }
+.ds-shell__main--overlay-open { padding-bottom: 32px; margin-right: calc(var(--ds-drawer-width) + var(--ds-drawer-gap)); }
+.ds-shell__overlay .ds-chat {
+  position: fixed;
+  top: var(--ds-drawer-gap);
+  right: var(--ds-drawer-gap);
+  bottom: var(--ds-drawer-gap);
+  z-index: 20;
+  width: var(--ds-drawer-width);
+  max-width: calc(100vw - 2 * var(--ds-drawer-gap));
+  height: auto;
+  border-radius: var(--ds-radius-xl);
+  box-shadow: var(--ds-shadow-sm);
+  animation: ds-drawer-in 200ms ease-out;
+}
+.ds-shell__panel--side {
+  position: fixed;
+  top: var(--ds-drawer-gap);
+  right: var(--ds-drawer-gap);
+  bottom: var(--ds-drawer-gap);
+  z-index: 30;
+  width: min(480px, calc(100vw - 2 * var(--ds-drawer-gap)));
+  overflow: hidden;
+  border-radius: var(--ds-radius-xl);
+  box-shadow: var(--ds-shadow-lg);
+  animation: ds-drawer-in 200ms ease-out;
+}
+@keyframes ds-drawer-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ds-shell__overlay .ds-chat, .ds-shell__panel--side { animation: none; } }
+/* On a narrow window the chat floats over the content instead of taking its room. */
+@media (max-width: 1100px) {
+  .ds-shell__main--overlay-open { margin-right: 0; padding-bottom: 32px; }
+  .ds-shell__overlay .ds-chat { box-shadow: var(--ds-shadow-lg); }
+}
+
+/* Sidebar (decision 155, after FiscalPro and Link AI): roomier items, the current one a white pill that
+   lifts off the canvas, section names as small capitals, the Getting started card white like a card. */
+.ds-shell__sidebar .ds-sidebar__nav { gap: 2px; }
+.ds-shell__sidebar .ds-nav-item__content { padding: 8px 10px; gap: 10px; border: 1px solid transparent; border-radius: 10px; }
+.ds-shell__sidebar .ds-nav-item__label { font-weight: 500; color: var(--ds-c-61615b); }
+.ds-shell__sidebar .ds-nav-item__icon { color: var(--ds-c-7f7f79); }
+.ds-shell__sidebar .ds-nav-item:hover .ds-nav-item__content { background-color: var(--ds-c-0a0d12-a040); }
+.ds-shell__sidebar .ds-nav-item--current .ds-nav-item__content,
+.ds-shell__sidebar .ds-nav-item--current:hover .ds-nav-item__content {
+  background-color: var(--ds-content);
+  border-color: var(--ds-neutral-100);
+  box-shadow: var(--ds-shadow-xs);
+}
+.ds-shell__sidebar .ds-nav-item--current .ds-nav-item__label { color: var(--ds-neutral-950); }
+.ds-shell__sidebar .ds-nav-item--current .ds-nav-item__icon { color: var(--ds-neutral-950); }
+.ds-shell__sidebar .ds-sidebar__section-heading {
+  padding: 16px 10px 6px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ds-c-7f7f79);
+}
+.ds-shell__sidebar .ds-nav-featured {
+  border: 1px solid var(--ds-neutral-100);
+  background-color: var(--ds-content);
+  box-shadow: var(--ds-shadow-xs);
+}

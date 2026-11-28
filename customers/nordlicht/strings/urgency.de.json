@@ -1,0 +1,26 @@
+{
+  "de": {
+    "urgency.label.doNow": "Jetzt erledigen",
+    "urgency.label.next": "Als Nächstes",
+    "urgency.label.canWait": "Kann warten",
+    "urgency.reason.vatReturn": "Auf diese Verkäufe kann Umsatzsteuer anfallen.",
+    "urgency.reason.vatCountry": "Das Land bestimmt die Umsatzsteuer auf ihre Rechnungen.",
+    "urgency.reason.vatId": "Für Ihre Voranmeldung brauchen Sie eine gültige USt-IdNr.",
+    "urgency.reason.owed": "Ihre Antwort ändert, was geschuldet wird.",
+    "urgency.reason.bookings": "Ihre Antwort ändert, wie Rechnungen gebucht werden.",
+    "urgency.reason.housekeeping": "Das zu klären hält Ihre Daten ordentlich.",
+    "urgency.reason.safe": "Das zu übernehmen ist unbedenklich.",
+    "urgency.reason.other": "Hier sollten Sie genauer hinsehen.",
+    "urgency.reason.moneyAtRisk": "Gefährdeter Betrag",
+    "urgency.reason.unblocks": "Mit Ihrer Antwort können {count} weitere Fragen beantwortet werden.",
+    "urgency.reason.quick": "Eine Antwort deckt alle {count} ab.",
+    "urgency.reason.shortCheck": "Das ist schnell geprüft.",
+    "urgency.reason.waitingOn": "Beantworten Sie vorher {ids}.",
+    "urgency.moneyAtRisk.none.masterDataOnly": "Es geht um einen Datensatz, nicht um einen Betrag.",
+    "urgency.moneyAtRisk.none.vatCharged": "Die Umsatzsteuer ist bereits richtig berechnet, deshalb hängt keine Steuer davon ab.",
+    "urgency.moneyAtRisk.none.noVatRate": "Wir haben in Ihren Büchern keinen Steuersatz gefunden, um das auszurechnen.",
+    "urgency.moneyAtRisk.none.onlyOtherCurrencies": "Die Beträge sind in anderen Währungen, die wir nicht umrechnen.",
+    "urgency.moneyAtRisk.none.noLinkedRecords": "Wir haben keine verknüpften Beträge gefunden.",
+    "urgency.moneyAtRisk.none.owedUnchanged": "Was Sie schulden, ändert sich mit dieser Antwort nicht."
+  }
+}

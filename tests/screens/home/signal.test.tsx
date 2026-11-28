@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { App } from '../../../src/app/App';
 import { loadBooksOnce, savedAs } from '../../app/helpers';
 import { copy, renderDecisions } from '../decisions/helpers';
@@ -35,29 +35,24 @@ describe('signal colours (Q5)', () => {
     expect(badge?.textContent ?? '').toMatch(/\S/);
   });
 
-  it('home: the next step shows its urgency, the books-balance card is green with a word, a provisional figure is amber with a word', async () => {
+  it('home: a provisional figure is amber with its word; balanced debits and credits are green with theirs', async () => {
     await open('#/home');
-    expect(within(document.querySelector('.ds-home__signal') as HTMLElement).getByText(copy('urgency.label.doNow')).closest('.ds-badge')!.className).toContain('ds-badge--error');
-    const figures = document.querySelector('.ds-home__figures') as HTMLElement;
-    const provisional = figures.querySelector('.ds-badge--warning');
-    expect(provisional?.textContent).toBe(copy('home.figure.receivables.provisional'));
-    const balance = within(figures).getByRole('button', { name: /^Books balance/ });
-    expect(balance.querySelector('.ds-badge--success')?.textContent).toBe(copy('home.figure.balance.ok'));
+    const cards = [...document.querySelectorAll('.ds-arrival__figure .ds-figure')] as HTMLElement[];
+    const receivables = cards.find((card) => card.textContent!.includes(copy('home.figure.receivables')))!;
+    expect(receivables.querySelector('.ds-badge--warning')?.textContent).toBe(copy('home.figure.receivables.provisional'));
+    for (const side of ['Debits', 'Credits']) {
+      const card = cards.find((c) => c.textContent!.includes(side))!;
+      expect(card.querySelector('.ds-badge--success')?.textContent).toContain('Balanced');
+    }
   });
 
   it('home: every finding has an amber warning marker beside its title', async () => {
     await open('#/home');
+    (screen.getByRole('button', { name: 'See them' }) as HTMLElement).click();
+    await screen.findByRole('region', { name: 'Found while checking' });
     const items = document.querySelectorAll('.ds-home__finding[data-finding]:not([data-finding="correction"])');
     expect(items.length).toBeGreaterThan(0);
     items.forEach((item) => expect(item.querySelector('.ds-badge--warning')).toBeTruthy());
   });
 
-  it('arrival: the topic figures take the urgency colour and keep their labels', async () => {
-    await open('#/arrival', [0, 1, 2]);
-    const topic = (key: string) => document.querySelector(`.ds-arrival__figure--${key} .ds-figure`) as HTMLElement;
-    expect(topic('doNow').className).toContain('ds-figure--error');
-    expect(topic('next').className).toContain('ds-figure--warning');
-    expect(topic('canWait').className).toContain('ds-figure--gray');
-    expect(topic('doNow').textContent).toContain(copy('arrival.topics.doNow'));
-  });
 });

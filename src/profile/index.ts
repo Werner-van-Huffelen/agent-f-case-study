@@ -1,4 +1,4 @@
-export type { Brand, Language, Permissions, Priorities, Profile, RoleDefinition, RoleView, StringTable } from './types';
+export type { Brand, Language, Permissions, Priorities, Profile, RoleDefinition, RoleView, StringTable, TeamMember } from './types';
 export { LANGUAGES, ROLE_VIEWS } from './types';
 export { ProfileError, parseProfile, validateProfile } from './validate';
 export { listProfileIds, loadProfile } from './load';
@@ -9,5 +9,5 @@ export { resolvePriorityRules } from './priorities';
 export { STRING_AREAS, mergeStringAreas } from './strings';
 export type { StringArea } from './strings';
 export { wordsLocale } from './translate';
-export { ProfileProvider, customerFromSearch, useProfile, useProfileNotice, useT } from './react';
+export { ProfileLanguage, ProfileProvider, customerFromSearch, useProfile, useProfileNotice, useT } from './react';
 export type { ProfileNotice } from './react';

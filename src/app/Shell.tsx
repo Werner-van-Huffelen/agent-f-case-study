@@ -7,6 +7,7 @@ import { useAppData, useOpenCounts } from './AppData';
 import { useApp, usePermissions } from './AppState';
 import { useNavigator } from './Navigation';
 import { NotAvailable } from './NotAvailable';
+import { Onboarding } from '../screens/onboarding/Onboarding';
 import { RoleSwitcher } from './RoleSwitcher';
 import { PageChromeProvider } from './ScreenHeader';
 import { ProfileNoticeAlert } from './ProfileNoticeAlert';
@@ -116,7 +117,8 @@ export function Shell() {
     return [...list, ...myViews.items];
   }, [t, roleView, permissions.canDecide, doNow, nextOpen, decidedCount, counts.total, myViews.items]);
 
-  const currentKey = view;
+  // The arrival is home's first showing (decision 145), so Home stays marked while it plays.
+  const currentKey = view === 'arrival' ? 'home' : view;
 
   const { isMine, open: openMine } = myViews;
   const onItemClick = (key: string) => (isMine(key) ? openMine(key) : go(key as View));
@@ -158,7 +160,8 @@ export function Shell() {
             currentKey={currentKey}
             onItemClick={onItemClick}
             featuredCard={
-              nextToDo === undefined
+              // After the sign-off there is nothing left to get started on (decision 157).
+              nextToDo === undefined || state.signedOff !== null
                 ? undefined
                 : {
                     title: t('shell.progress.title'),
@@ -213,6 +216,8 @@ export function Shell() {
           { keys: 'Esc', label: t('shell.palette.hint.close') },
         ]}
       />
+      {/* The onboarding over home, the first time someone who decides arrives (decision 146). */}
+      {view === 'home' && permissions.canDecide && !state.onboarded && <Onboarding />}
     </>
   );
 }

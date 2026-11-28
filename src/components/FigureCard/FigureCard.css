@@ -6,7 +6,8 @@
   gap: 2px;
   padding: 20px;
   border: 1px solid var(--ds-neutral-200);
-  border-radius: 12px;
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-shadow-xs);
   background-color: var(--ds-content);
   font-family: var(--ds-font-sans);
   color: var(--ds-neutral-950);
@@ -14,7 +15,8 @@
 }
 
 button.ds-figure { cursor: pointer; }
-.ds-figure--interactive:hover { background-color: var(--ds-neutral-50); border-color: var(--ds-neutral-300); }
+.ds-figure--interactive { transition: border-color 150ms ease, box-shadow 150ms ease; }
+.ds-figure--interactive:hover { border-color: var(--ds-neutral-300); box-shadow: var(--ds-shadow-sm); }
 
 .ds-figure--interactive:focus-visible {
   outline: none;
@@ -29,10 +31,10 @@ button.ds-figure { cursor: pointer; }
   justify-content: center;
   width: 36px;
   height: 36px;
-  margin-bottom: 8px;
-  border: 1px solid var(--ds-neutral-200);
+  margin-bottom: 12px;
+  border: none;
   border-radius: 10px;
-  background-color: var(--ds-content);
+  background-color: var(--ds-tint); /* a quiet tile, not a second box (decision 155) */
   color: var(--ds-c-61615b);
 }
 .ds-figure__row { display: inline-flex; align-items: baseline; gap: 8px; }
@@ -43,8 +45,9 @@ button.ds-figure { cursor: pointer; }
 .ds-figure__change--neutral { color: var(--ds-c-61615b); }
 
 .ds-figure__value {
-  font-size: 30px;
-  line-height: 38px;
+  /* Large but not shouting: an amount like 24.929.183,08 € fits a quarter of the page (decision 155). */
+  font-size: 26px;
+  line-height: 34px;
   font-weight: 600;
   letter-spacing: -0.02em;
 }

@@ -39,6 +39,12 @@ export type Priorities = Partial<PriorityRules>;
 
 export type StringTable = Record<string, string>;
 
+export interface TeamMember {
+  role: string;
+  name: string;
+  email: string;
+}
+
 export interface Profile {
   id: string;
   /** Falls back to the company name in the engine output. */
@@ -47,6 +53,11 @@ export interface Profile {
   locale: string;
   language: Language;
   chartOfAccounts: string;
+  /**
+   * The people who use the product, per role (decision 146): made-up names and e-mail addresses for the
+   * click-dummy, shown in the company details and editable there. Never the engine's users.
+   */
+  team?: TeamMember[];
   brand: Brand;
   /** Keyed by the role ids in the engine output's users. */
   roles: Record<string, RoleDefinition>;
@@ -55,4 +66,10 @@ export interface Profile {
   strings: { en: StringTable } & Partial<Record<Language, StringTable>>;
   /** The customer's own words, usable in strings as `{vocab.customer}`. */
   vocabulary: Record<string, string>;
+  /**
+   * The same words in another UI language, with the forms that language needs (decision 154): German
+   * has plurals (`customers`), cases (`customer.gen`, `customer.acc`) and compounds (`supplier.compound`),
+   * so its strings name the form they need. A word missing here falls back to `vocabulary`.
+   */
+  vocabularies?: Partial<Record<Language, Record<string, string>>>;
 }

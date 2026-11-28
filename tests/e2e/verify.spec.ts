@@ -1,3 +1,4 @@
+import { throughOnboarding } from './onboarding';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // Keyboard, focus and reduced-motion verification across the three roles. 
@@ -41,19 +42,24 @@ async function startRole(page: Page, pick: RegExp) {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: /^Welcome/ })).toBeVisible();
   await page.getByRole('button', { name: pick }).click();
-  const skip = page.getByRole('button', { name: 'Skip', exact: true });
-  if (await skip.isVisible({ timeout: 3000 }).catch(() => false)) await skip.click();
+  await throughOnboarding(page);
 }
 
 /** Opens a screen from the sidebar when the role has it there, otherwise by its address. */
 async function openScreen(page: Page, screen: ScreenDef): Promise<'sidebar' | 'address'> {
   const link = page.locator('nav, [role=navigation]').getByRole('button', { name: screen.nav }).first();
+  let how: 'sidebar' | 'address' = 'address';
   if (await link.isVisible({ timeout: 1500 }).catch(() => false)) {
     await link.click();
-    return 'sidebar';
+    how = 'sidebar';
+  } else {
+    await page.goto(`/${screen.hash}`);
   }
-  await page.goto(`/${screen.hash}`);
-  return 'address';
+  // The review opens with how it works the first time after the onboarding (decision 158): a person
+  // reads it once; these checks skip it with its own button, by keyboard as by mouse.
+  const skipIntro = page.getByRole('button', { name: 'Skip the intro' });
+  if (await skipIntro.isVisible({ timeout: 800 }).catch(() => false)) await skipIntro.click();
+  return how;
 }
 
 /** Presses Tab until the target has focus. Returns false when Tab never reaches it. */

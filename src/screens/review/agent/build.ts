@@ -1,7 +1,7 @@
 // The agent's parts: how a question, an offer, an answer or a briefing becomes A2UI components. Every
 // sentence is a string key through `ctx.say`; every figure is cents and a currency for the catalog's `Amount`.
 import { toCents } from '../../../data/money';
-import { decisionEffect, optionInput, partnerOf, recordKindFor, referencedInvoices, referencedPartners, suggestAnswer, vatIdFlagReason, mailInvoices, replyBy } from '../../../domain';
+import { candidateRecords, decisionEffect, optionInput, partnerOf, recordKindFor, referencedInvoices, referencedPartners, referencedTransactions, suggestAnswer, vatIdFlagReason, mailInvoices, replyBy } from '../../../domain';
 import type { Suggestion } from '../../../domain';
 import type { Decision } from '../../../data/types';
 import { LABEL_COLOR, combineEffects, titleParams } from '../../decisions/model';
@@ -142,7 +142,18 @@ export function stepFor(ctx: AgentContext, unit: Pick<Unit, 'decisionIds'>, opti
 export function offeredOptions(ctx: AgentContext, unit: Pick<Unit, 'decisionIds'>) {
   const first = decisionOf(ctx, unit.decisionIds[0]);
   if (unit.decisionIds.length === 1) return first.options;
-  return first.options.filter((o) => optionInput(first.type, o.id) === null && unit.decisionIds.every((id) => decisionEffect(ctx.books, id, o.id).status !== 'needsChoice'));
+  // For a set, the answers the engine picked most often come first (decision 160): with 37 invoices and five
+  // accounts, the likely one is the first button, not wherever the export happened to list it.
+  const picked = new Map<string, number>();
+  for (const id of unit.decisionIds) {
+    const option = decisionOf(ctx, id).suggested_option;
+    if (option) picked.set(option, (picked.get(option) ?? 0) + 1);
+  }
+  return first.options
+    .filter((o) => optionInput(first.type, o.id) === null && unit.decisionIds.every((id) => decisionEffect(ctx.books, id, o.id).status !== 'needsChoice'))
+    .map((o, index) => ({ o, index }))
+    .sort((a, b) => (picked.get(b.o.id) ?? 0) - (picked.get(a.o.id) ?? 0) || a.index - b.index)
+    .map(({ o }) => o);
 }
 
 // ---- the question card ----------------------------------------------------------------------------------------------
@@ -182,6 +193,16 @@ export function detailRows(ctx: AgentContext, decisionId: string): EvidenceRow[]
       rows.push({ label: say('decisions.evidence.partner.vatId'), text: partner.vat_id || unknown });
       if (partner.city) rows.push({ label: say('decisions.evidence.partner.city'), text: partner.city });
     }
+  }
+  // A payment: who sent it and what its reference says, the two things a person matches it by (decision 160).
+  const transaction = referencedTransactions(books, decision)[0];
+  if (transaction && partners.length === 0) {
+    // The sender's name is on the payment line already; the row says only whether it is one of your customers.
+    if (ctx.canSeeContactDetails && transaction.counterparty_name) {
+      const known = books.partners.some((p) => p.name === transaction.counterparty_name);
+      rows.push({ label: say('review.card.sender'), text: say(known ? 'review.card.sender.known' : 'review.card.sender.unknown') });
+    }
+    if (ctx.canSeeContactDetails && transaction.reference) rows.push({ label: say('review.card.reference'), text: `“${transaction.reference}”` });
   }
   const invoice = referencedInvoices(books, decision)[0];
   if (invoice && partners.length === 0) {
@@ -244,6 +265,17 @@ export function inputKind(ctx: AgentContext, decisionId: string, option: string)
   return recordKindFor(type, option);
 }
 
+/** Why the books don't answer it, said specifically when nothing fits a payment (decision 160). */
+function noMatchNote(ctx: AgentContext, unit: Unit): string {
+  const decision = decisionOf(ctx, unit.decisionIds[0]);
+  const pick = decision.options.find((o) => recordKindFor(decision.type, o.id) !== null);
+  if (unit.decisionIds.length === 1 && pick) {
+    const best = candidateRecords(ctx.books, decision.id, pick.id, 1)[0];
+    if (!best || best.fit === 'possible') return ctx.say(decision.type === 'unmatched_receipt' ? 'review.card.noMatch.invoice' : 'review.card.noMatch.creditNote');
+  }
+  return ctx.say('guide.suggest.none');
+}
+
 /** The card of a question: what it is, what we found and the suggestion with its source. The answers are above the chatbox. */
 export function questionCard(ctx: AgentContext, unit: Unit): A2uiComponent {
   const { say } = ctx;
@@ -270,7 +302,7 @@ export function questionCard(ctx: AgentContext, unit: Unit): A2uiComponent {
     suggestion: suggestedOption
       ? { sentence: say(suggestedOption.key, suggestedOption.params as Record<string, string | number>), source: say(suggestedOption.source.key, suggestedOption.source.params as Record<string, string | number>) }
       : null,
-    noSuggestion: suggestedOption ? null : say('guide.suggest.none'),
+    noSuggestion: suggestedOption ? null : noMatchNote(ctx, unit),
     recordsLabel: say('review.card.records'),
     onRecords: act('records', { decisionIds: unit.decisionIds }),
   };
@@ -365,7 +397,7 @@ export function briefingComponent(ctx: AgentContext, withStart: boolean): A2uiCo
       note: row.risk.kind === 'none' ? say(riskNoteKey(row.risk.reason)) : null,
       minutes: say(row.minutes === 1 ? 'decisions.focus.minutes.one' : 'decisions.focus.minutes', { minutes: row.minutes }),
     })),
-    waiting: waiting > 0 ? say('review.briefing.waiting', { count: waiting }) : null,
+    waiting: waiting > 0 ? say(waiting === 1 ? 'review.briefing.waiting.one' : 'review.briefing.waiting', { count: waiting }) : null,
     ...(withStart && numbers.first ? { startLabel: say('review.start'), onStart: act('start') } : {}),
   };
 }

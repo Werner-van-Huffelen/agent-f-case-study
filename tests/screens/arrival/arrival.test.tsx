@@ -7,8 +7,6 @@ import type { AppState } from '../../../src/app/state';
 import { formatMoney, toCents } from '../../../src/data/money';
 import summary from '../../../engine-output/summary.json';
 import invoicesJson from '../../../engine-output/invoices.json';
-import { scoreQuestions } from '../../../src/domain';
-import { loadProfile, resolvePriorityRules } from '../../../src/profile';
 import { fakeStorage, loadBooksOnce, savedAs } from '../../app/helpers';
 
 const NORDLICHT = 'nordlicht';
@@ -41,7 +39,7 @@ afterEach(() => {
 const open = async (role: string, completed: number[] = [0]) => {
   const storage = savedAs(NORDLICHT, { role, completed });
   render(<App load={loadBooksOnce} storage={storage} />);
-  await screen.findByRole('heading', { level: 1, name: 'Your books are in' });
+  await screen.findByRole('heading', { level: 1, name: /^Welcome, / });
   showReplay();
   return storage;
 };
@@ -51,7 +49,7 @@ const showReplay = () => {
   if (toggle && toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle);
 };
 const steps = () => within(screen.getByRole('list', { name: 'The loads, in order' })).getAllByRole('listitem');
-const finishedText = 'What needs you';
+const finishedText = 'What came over';
 
 describe('the arrival screen', () => {
   it('shows the end state at once for reduced motion, with every figure from summary.json', async () => {
@@ -68,16 +66,29 @@ describe('the arrival screen', () => {
     expect(text).toContain('→');
   });
 
-  it('shows both sides of the balance check as amounts that open their lineage', async () => {
+  it('greets the person by a made-up name per role, with no header button or search, and Start review as the one coral button', async () => {
     stubReducedMotion(true);
     await open('finance_lead');
-    for (const [side, value] of [['debits', summary.balance_check.debits_eur], ['credits', summary.balance_check.credits_eur]] as const) {
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome, Dwight');
+    expect(document.querySelectorAll('.ds-btn--cta')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Start review' }).closest('.ds-arrival__step')).toBeTruthy();
+    expect(document.querySelector('.ds-page-header__search')).toBeNull();
+    cleanup();
+    await open('tax_advisor');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Welcome, Angela');
+  });
+
+  it('shows debits and credits as key figures that open their lineage, both marked balanced', async () => {
+    stubReducedMotion(true);
+    await open('finance_lead');
+    const key = within(screen.getByRole('list', { name: 'Key figures' }));
+    for (const [side, value] of [['Debits', summary.balance_check.debits_eur], ['Credits', summary.balance_check.credits_eur]] as const) {
       const expected = formatMoney(toCents(value), 'EUR', 'de-DE');
-      const button = screen.getByRole('button', { name: new RegExp(`^Open the ${side} total, `) });
-      expect(button.textContent).toBe(expected);
+      const button = key.getByRole('button', { name: new RegExp(`^${side}, `) });
+      expect(button.textContent).toContain(expected);
+      expect(button.textContent).toContain('Balanced');
       fireEvent.click(button);
     }
-    // The last click opened a lineage panel.
     expect(window.location.hash).toBe('#/arrival');
   });
 
@@ -151,36 +162,29 @@ describe('the arrival screen', () => {
     expect(window.location.hash).toBe('#/customers');
   });
 
-  it('shows what happened on the way from summary.counts and keeps the failed load in view', async () => {
+  it('shows duplicates, corrections and questions per record, adding up to summary.counts', async () => {
     stubReducedMotion(true);
     await open('finance_lead');
-    const way = within(screen.getByRole('list', { name: 'What happened during the import' }));
-    for (const [label, value] of [['Rows read', summary.counts.invoice_rows_read], ['Duplicates removed', summary.counts.duplicate_rows_removed], ['Invoices corrected', summary.counts.invoices_corrected_in_later_export], ['Rows rejected', summary.counts.rows_rejected]] as const) {
-      expect(way.getByRole('button', { name: new RegExp(`^${label}, ${value}`) })).toBeTruthy();
-    }
-    expect(screen.getByText('One load stopped and ran again.')).toBeTruthy();
-  });
-
-  it('counts the open topics by urgency exactly as scoreQuestions does', async () => {
-    stubReducedMotion(true);
-    await open('finance_lead');
-    const books = await loadBooksOnce();
-    const rules = resolvePriorityRules(loadProfile(NORDLICHT));
-    const scored = scoreQuestions(books, rules);
-    const expected = (label: string) => scored.filter((q) => q.label === label).length;
-    const topics = within(screen.getByRole('list', { name: 'Open topics by urgency' }));
-    const read = (name: string) => Number(topics.getByRole('button', { name: new RegExp(`^${name}, `) }).getAttribute('aria-label')!.split(', ')[1]);
-    expect(read('Do now')).toBe(expected('doNow'));
-    expect(read('Next')).toBe(expected('next'));
-    expect(read('Can wait')).toBe(expected('canWait'));
-    expect(read('Do now') + read('Next') + read('Can wait')).toBe(summary.counts.open_decisions);
+    const table = screen.getByRole('table', { name: 'Records that came over, by kind' });
+    const row = (name: string) => within(table).getByRole('row', { name: new RegExp(`^${name}`) });
+    const cells = (name: string) => within(row(name)).getAllByRole('cell').map((c) => c.textContent);
+    // The invoice export carries the engine's totals: rows read and duplicates removed.
+    expect(cells('Invoice export').slice(0, 2)).toEqual([nf.format(summary.counts.invoice_rows_read), nf.format(summary.counts.duplicate_rows_removed)]);
+    // Corrected per kind adds up to the engine's total.
+    const corrected = ['Sales invoices', 'Credit notes', 'Supplier invoices'].reduce((n, kind) => n + Number(cells(kind)[2]), 0);
+    expect(corrected).toBe(summary.counts.invoices_corrected_in_later_export);
+    // Customers flagged as possible duplicates.
+    expect(cells('Customers')[1]).toBe('2');
+    // Every bank transaction with a question counts once; unmatched ones are named.
+    expect(within(row('Bank transactions')).getByText(`${nf.format(summary.counts.bank_transactions_loaded - summary.counts.bank_transactions_matched)} unmatched`)).toBeTruthy();
+    expect(within(row('Accounts')).getByRole('progressbar').getAttribute('value')).toBe('100');
   });
 
   it('starts on the Do now questions with the one coral button, completing step 1', async () => {
     stubReducedMotion(true);
     const storage = await open('finance_lead');
     expect(document.querySelectorAll('.ds-btn--cta')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: /^Start with the \d+ that need you$/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start review' }));
     await waitFor(() => expect(savedOf(storage).completed).toContain(1));
     expect(window.location.hash).toMatch(/^#\/decisions/);
   });
@@ -188,9 +192,9 @@ describe('the arrival screen', () => {
   it('lets the tax advisor continue to the next step', async () => {
     stubReducedMotion(true);
     const storage = await open('tax_advisor');
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the record' }));
     await waitFor(() => expect(savedOf(storage).completed).toContain(1));
-    expect(window.location.hash).toBe('#/home');
+    expect(window.location.hash).toMatch(/^#\/decisions/);
   });
 
   it('uses the new name and never the old one', async () => {

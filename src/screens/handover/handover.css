@@ -23,3 +23,8 @@
 .ds-handover__summary { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; max-width: 640px; }
 .ds-handover__figure { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ds-handover__open { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 20px; font-size: 14px; line-height: 20px; }
+
+/* Signing off with a Do now question open is ticked on purpose (decision 157). */
+.ds-handover__warning { padding: 12px; border-radius: 10px; background-color: color-mix(in srgb, var(--ds-warning) 10%, var(--ds-content)); }
+.ds-handover__heading { font-size: 16px; line-height: 24px; font-weight: 600; }
+.ds-handover__next { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 20px; }

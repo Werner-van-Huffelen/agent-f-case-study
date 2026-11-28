@@ -72,6 +72,13 @@ const openTax = async (decisions: AppState['decisions'] = {}) => {
     .reduce((n, g) => n + g.decisionIds.filter((id) => !(id in decisions)).length, 0);
 };
 
+// With Do now questions open, the dialog asks for a deliberate tick before Sign off (decision 157, amending #89).
+const tickIfAsked = () => {
+  const box = within(screen.getByRole('dialog')).queryByRole('checkbox', { name: /^I understand/ });
+  if (box && !(box as HTMLInputElement).checked) fireEvent.click(box);
+};
+
+
 describe('the hand-over: sign-off never blocks (decision #89)', () => {
   it('keeps the sign-off available, and lists the open Do now and tax questions with a link to the first one', async () => {
     const storage = saved('finance_lead');
@@ -99,7 +106,9 @@ describe('the hand-over: sign-off never blocks (decision #89)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign off the books' }));
     // Signing off asks first (decision 123); nothing is signed until it is confirmed.
     expect(stateOf(storage).signedOff).toBeNull();
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sign off' }));
+    await screen.findByRole('dialog');
+    tickIfAsked();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Sign off$/ }));
     await waitFor(() => expect(stateOf(storage).signedOff).toEqual({ by: 'finance_lead', at: NOW.toISOString() }));
     expect(await screen.findByText('Signed off')).toBeTruthy();
     expect(stateOf(storage).completed).toContain(5);
@@ -146,7 +155,9 @@ describe('signing off', () => {
     expect(button.disabled).toBe(false);
     expect(screen.queryByText(/Do now questions are still open/)).toBeNull();
     fireEvent.click(button);
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sign off' }));
+    await screen.findByRole('dialog');
+    tickIfAsked();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Sign off$/ }));
 
     await waitFor(() => expect(stateOf(storage).signedOff).toEqual({ by: 'finance_lead', at: NOW.toISOString() }));
     const done = await screen.findByText('Signed off');
@@ -181,7 +192,7 @@ describe('the summary', () => {
     const { invoices_loaded, bank_transactions_matched, bank_transactions_loaded } = books.summary.counts;
     openSummary();
     expect(screen.getByText(`The engine booked ${invoices_loaded} invoices and matched ${bank_transactions_matched} of ${bank_transactions_loaded} bank transactions.`)).toBeTruthy();
-    expect(screen.getByText(/^Your team answered one question, and you can undo it/)).toBeTruthy();
+    expect(screen.getByText(/^You answered one question, and you can undo it/)).toBeTruthy();
   });
 
   it('says that nothing is open when everything is answered, and signing off is possible', async () => {
@@ -211,7 +222,7 @@ describe('inviting the tax advisor with the sign-off', () => {
     expect(screen.queryByRole('region', { name: 'Invite your tax advisor' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Invite / })).toBeNull();
     fireEvent.click(signOffButton());
-    const box = within(screen.getByRole('dialog')).getByRole('checkbox', { name: 'Invite the tax advisor to the books (read-only)' }) as HTMLInputElement;
+    const box = within(screen.getByRole('dialog')).getByRole('checkbox', { name: /^Invite Angela Martin \(angela\.martin@[^)]+\) to the books \(read-only\)$/ }) as HTMLInputElement;
     expect(box.checked).toBe(true);
   });
 
@@ -219,6 +230,8 @@ describe('inviting the tax advisor with the sign-off', () => {
     const storage = saved('finance_lead');
     await renderHandover(storage);
     fireEvent.click(signOffButton());
+    await screen.findByRole('dialog');
+    tickIfAsked();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Sign off$/ }));
     await waitFor(() => expect(stateOf(storage).invited).toEqual({ tax_advisor: { by: 'finance_lead', at: NOW.toISOString() } }));
     const done = screen.getByRole('status');
@@ -231,7 +244,9 @@ describe('inviting the tax advisor with the sign-off', () => {
     const storage = saved('finance_lead');
     await renderHandover(storage);
     fireEvent.click(signOffButton());
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('checkbox', { name: /^Invite the tax advisor/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('checkbox', { name: /^Invite Angela Martin/ }));
+    await screen.findByRole('dialog');
+    tickIfAsked();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Sign off$/ }));
     await waitFor(() => expect(stateOf(storage).signedOff).not.toBeNull());
     expect(stateOf(storage).invited).toEqual({});
@@ -241,16 +256,28 @@ describe('inviting the tax advisor with the sign-off', () => {
   it('puts the checkbox back on the next time the dialog opens', async () => {
     await renderHandover(saved('finance_lead'));
     fireEvent.click(signOffButton());
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('checkbox', { name: /^Invite the tax advisor/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('checkbox', { name: /^Invite Angela Martin/ }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Not yet' }));
     fireEvent.click(signOffButton());
-    expect((within(screen.getByRole('dialog')).getByRole('checkbox', { name: /^Invite the tax advisor/ }) as HTMLInputElement).checked).toBe(true);
+    expect((within(screen.getByRole('dialog')).getByRole('checkbox', { name: /^Invite Angela Martin/ }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('asks for a tick before signing off with Do now questions open, then signs off (decision 157)', async () => {
+    const storage = saved('finance_lead');
+    await renderHandover(storage);
+    fireEvent.click(signOffButton());
+    const dialog = within(screen.getByRole('dialog'));
+    expect((dialog.getByRole('button', { name: /^Sign off$/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(dialog.getByRole('checkbox', { name: /^I understand/ }));
+    expect((dialog.getByRole('button', { name: /^Sign off$/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('still signs off with open questions (#89)', async () => {
     const storage = saved('finance_lead');
     await renderHandover(storage);
     fireEvent.click(signOffButton());
+    await screen.findByRole('dialog');
+    tickIfAsked();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Sign off$/ }));
     await waitFor(() => expect(stateOf(storage).signedOff).not.toBeNull());
   });

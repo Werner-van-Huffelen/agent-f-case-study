@@ -1,0 +1,186 @@
+/* The onboarding (decisions 146 to 148), after the Coursewell sign-up flow: one large rounded frame on a
+   soft warm page, split in two. Left: white, logo, a three-part progress bar, a left-aligned title and
+   line, the form, one full-width coral button and Back under it. Right: the canvas grey with a warm glow,
+   a mark in a circle and a preview card that follows the step. Our colours: coral for the way on and the
+   current step, the ink for what is done, canvas for the quiet side. */
+.ds-ob {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  padding: 32px;
+  overflow: auto;
+  background-color: var(--ds-canvas);
+  background-image: radial-gradient(80% 70% at 50% 0%, color-mix(in srgb, var(--ds-coral) 18%, transparent), transparent 75%);
+  font-family: var(--ds-font-sans);
+  color: var(--ds-neutral-950);
+}
+.ds-ob__frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  width: 100%;
+  max-width: 1440px;
+  min-height: 100%;
+  margin: 0 auto;
+  border-radius: 28px;
+  overflow: hidden;
+  background-color: var(--ds-content);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-primary) 5%, transparent), 0 24px 64px color-mix(in srgb, var(--ds-primary) 8%, transparent);
+}
+
+/* ---- left ---- */
+.ds-ob__left { display: flex; flex-direction: column; gap: 32px; padding: 32px 40px; }
+.ds-ob__brand { display: inline-flex; align-items: center; gap: 10px; }
+.ds-ob__mark { width: 28px; height: 28px; border-radius: 8px; }
+.ds-ob__form { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 8px; width: min(400px, 100%); margin: 0 auto; }
+.ds-ob__progress { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.ds-ob__progress-label { font-size: 12px; }
+.ds-ob__segments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ds-ob__segment { display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 16px; color: var(--ds-c-61615b); }
+.ds-ob__segment-bar { height: 3px; border-radius: 999px; background-color: var(--ds-neutral-100); }
+.ds-ob__segment--done { color: var(--ds-neutral-950); }
+.ds-ob__segment--done .ds-ob__segment-bar { background-color: var(--ds-primary); }
+.ds-ob__segment--now { color: var(--ds-neutral-950); font-weight: 500; }
+.ds-ob__segment--now .ds-ob__segment-bar { background-color: var(--ds-coral); }
+.ds-ob__title { font-size: 30px; line-height: 38px; font-weight: 600; letter-spacing: -0.015em; outline: none; }
+.ds-ob__lead { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+.ds-ob__body { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.ds-ob__primary { width: 100%; justify-content: center; }
+.ds-ob__secondary, .ds-ob__back { align-self: flex-start; }
+.ds-ob__top { display: flex; min-height: 20px; margin-bottom: -16px; }
+.ds-ob__back { padding: 0; }
+.ds-ob__privacy { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+
+.ds-ob__muted { color: var(--ds-c-61615b); font-size: 13px; line-height: 18px; }
+.ds-ob__strong { font-size: 14px; line-height: 20px; font-weight: 600; }
+.ds-ob__stack { display: flex; flex-direction: column; min-width: 0; }
+
+/* The company as a row: an initial in a dark tile, the name, one line. */
+.ds-ob__company-row { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--ds-neutral-200); border-radius: 14px; }
+.ds-ob__company-row--plain { padding: 0; border: none; }
+.ds-ob__tile { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background-color: var(--ds-primary); color: var(--ds-cream); font-weight: 600; }
+
+/* Rows: a label and a value, divided by hairlines. */
+.ds-ob__rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--ds-neutral-200); border-radius: 14px; }
+.ds-ob__row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.ds-ob__row + .ds-ob__row { border-top: 1px solid var(--ds-neutral-100); }
+.ds-ob__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background-color: var(--ds-canvas); }
+.ds-ob__row-label { flex: 1; font-size: 14px; line-height: 20px; }
+.ds-ob__row-value { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* All set: the count. */
+.ds-ob__issues { display: flex; align-items: baseline; gap: 8px; }
+.ds-ob__issues-count { font-size: 44px; line-height: 52px; font-weight: 600; color: var(--ds-warning); font-variant-numeric: tabular-nums; }
+
+/* ---- right ---- */
+.ds-ob__right {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 48px;
+  background-color: var(--ds-canvas);
+  background-image: radial-gradient(45% 40% at 50% 62%, color-mix(in srgb, var(--ds-coral) 22%, transparent), transparent 75%);
+}
+.ds-ob--welcome .ds-ob__right { justify-content: flex-start; align-items: flex-start; padding: 56px 0 0 48px; background-image: radial-gradient(40% 35% at 95% 5%, color-mix(in srgb, var(--ds-coral) 26%, transparent), transparent 75%); }
+.ds-ob__pitch { max-width: 440px; font-size: 26px; line-height: 34px; font-weight: 600; letter-spacing: -0.01em; }
+.ds-ob__emblem { display: inline-flex; align-items: center; justify-content: center; width: 168px; height: 168px; border-radius: 999px; background-color: var(--ds-content); box-shadow: 0 12px 32px color-mix(in srgb, var(--ds-coral) 18%, transparent); }
+.ds-ob__emblem img { width: 72px; height: 72px; }
+
+.ds-ob__card { position: relative; display: flex; flex-direction: column; gap: 14px; width: min(380px, 100%); padding: 20px; overflow: hidden; border-radius: 18px; background-color: var(--ds-content); box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-primary) 5%, transparent), 0 16px 40px color-mix(in srgb, var(--ds-primary) 8%, transparent); }
+.ds-ob__card--wide { flex: 1; width: calc(100% + 1px); max-width: none; gap: 18px; padding: 24px; border-radius: 18px 0 0 0; }
+.ds-ob__card-title { font-size: 15px; line-height: 22px; font-weight: 600; }
+.ds-ob__card-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ds-ob__minis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.ds-ob__mini { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border: 1px solid var(--ds-neutral-100); border-radius: 14px; }
+.ds-ob__mini-value { font-size: 20px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ds-ob__mini-value--warning { color: var(--ds-warning); }
+.ds-ob__timeline .ds-timeline__description { color: var(--ds-c-61615b); }
+.ds-ob__card .ds-progress__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ds-ob__scale { display: flex; flex-direction: column; gap: 10px; }
+.ds-ob__bar-row { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 10px; }
+.ds-ob__bar { height: 10px; border-radius: 999px; background-color: var(--ds-coral); }
+.ds-ob__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ds-ob__list-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+.ds-ob__list-item + .ds-ob__list-item { border-top: 1px solid var(--ds-neutral-100); }
+.ds-ob__list-item .ds-ob__stack { flex: 1; }
+.ds-ob__list-item .ds-ob__stack > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-ob__list-item .ds-badge { flex: none; }
+.ds-ob__list-item .ds-ob__row-value { margin-left: auto; }
+.ds-ob__avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; background-color: var(--ds-canvas); font-size: 13px; font-weight: 600; }
+
+/* The company form inside the left column takes its width. */
+.ds-ob .ds-company__people { gap: 8px; }
+.ds-ob .ds-company__person-fields { column-gap: 8px; row-gap: 4px; }
+.ds-ob .ds-company__person-fields .ds-input-field__label { font-size: 12px; color: var(--ds-c-61615b); }
+.ds-ob .ds-company__actions { flex-direction: column; align-items: stretch; }
+.ds-ob .ds-company__actions .ds-btn { width: 100%; justify-content: center; }
+
+@media (max-width: 960px) {
+  .ds-ob { padding: 0; }
+  .ds-ob__frame { grid-template-columns: minmax(0, 1fr); border-radius: 0; }
+  .ds-ob__right { display: none; }
+}
+
+/* All set (decision 153): what is done as a checklist, what is left as one tick per question coloured by
+   urgency, and on the right the first question, so the next step is concrete. */
+.ds-ob__checks { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ds-ob__check { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 20px; }
+.ds-ob__check-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background-color: color-mix(in srgb, var(--ds-success) 14%, var(--ds-content)); color: var(--ds-success); }
+.ds-ob__next { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--ds-neutral-200); border-radius: 14px; }
+.ds-ob__next-head { display: flex; align-items: baseline; gap: 10px; }
+.ds-ob--done .ds-ob__issues-count { font-size: 40px; line-height: 44px; }
+.ds-ob__ticks { display: flex; height: 12px; overflow: hidden; border-radius: 999px; }
+.ds-ob__tick { flex: 1; min-width: 0; }
+/* A small gap where one urgency ends and the next begins. */
+.ds-ob__tick--doNow + .ds-ob__tick--next, .ds-ob__tick--next + .ds-ob__tick--canWait, .ds-ob__tick--doNow + .ds-ob__tick--canWait { margin-left: 3px; }
+.ds-ob__tick--doNow { background-color: var(--ds-error); }
+.ds-ob__tick--next { background-color: var(--ds-warning); }
+.ds-ob__tick--canWait { background-color: var(--ds-neutral-200); }
+.ds-ob__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--ds-c-61615b); }
+.ds-ob__legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.ds-ob__legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+.ds-ob__legend-item--doNow .ds-ob__legend-dot { background-color: var(--ds-error); }
+.ds-ob__legend-item--next .ds-ob__legend-dot { background-color: var(--ds-warning); }
+.ds-ob__legend-item--canWait .ds-ob__legend-dot { background-color: var(--ds-neutral-200); }
+.ds-ob__skip { align-self: center; }
+.ds-ob--done .ds-ob__title { font-size: 34px; line-height: 42px; }
+
+.ds-ob__emblem--done { width: 120px; height: 120px; background-color: var(--ds-coral); color: var(--ds-primary); box-shadow: 0 0 0 16px color-mix(in srgb, var(--ds-coral) 22%, transparent), 0 16px 40px color-mix(in srgb, var(--ds-coral) 30%, transparent); }
+/* The first question as the top card of a deck: two quieter cards peek out under it. */
+.ds-ob__deck { position: relative; width: min(400px, 100%); padding-bottom: 20px; }
+.ds-ob__deck::before, .ds-ob__deck::after { content: ''; position: absolute; left: 50%; border-radius: 18px; background-color: var(--ds-content); box-shadow: 0 8px 24px color-mix(in srgb, var(--ds-primary) 6%, transparent); transform: translateX(-50%); }
+.ds-ob__deck::before { bottom: 0; width: 84%; height: 40px; opacity: 0.6; }
+.ds-ob__deck::after { bottom: 10px; width: 92%; height: 40px; opacity: 0.85; }
+.ds-ob__card--first { z-index: 1; width: 100%; gap: 12px; padding: 24px; }
+.ds-ob__eyebrow { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ds-c-61615b); }
+.ds-ob__badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.ds-ob__first-title { font-size: 18px; line-height: 26px; font-weight: 600; }
+.ds-ob__suggestion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ds-ob__chip-static { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 10px; background-color: var(--ds-primary); color: var(--ds-cream); font-size: 14px; font-weight: 500; }
+.ds-ob__first-why { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+
+/* Trust gaps (decision 157): what didn't come over, the old system's totals beside the new ones, and the
+   credit notes the old system leaves out, said before anyone is asked to confirm. */
+.ds-ob__assurance { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+.ds-ob__assurance svg { flex: none; margin-top: 2px; color: var(--ds-success); }
+.ds-ob__check-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.ds-ob__caption { padding-bottom: 8px; text-align: left; caption-side: top; }
+.ds-ob__check-table th, .ds-ob__check-table td { padding: 8px 6px; text-align: right; font-weight: 400; border-top: 1px solid var(--ds-neutral-100); }
+.ds-ob__check-table thead th { border-top: none; font-size: 12px; color: var(--ds-c-61615b); }
+.ds-ob__check-table th[scope='row'], .ds-ob__check-table thead th:first-child { text-align: left; }
+.ds-ob__check-table td:last-child { width: 24px; }
+.ds-ob__match { display: inline-flex; color: var(--ds-success); }
+.ds-ob__row--stack { flex-direction: column; align-items: stretch; gap: 6px; }
+.ds-ob__row-line { display: flex; align-items: center; gap: 12px; }
+.ds-ob__caveat { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 17px; color: var(--ds-c-61615b); }
+.ds-ob__caveat svg { flex: none; margin-top: 2px; color: var(--ds-warning); }
+.ds-ob .ds-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Key figures fit above the fold (Werner, 28 Nov): tighter rows, and "Something seems off" as text beside the button. */
+.ds-ob__check-table th, .ds-ob__check-table td { padding-top: 6px; padding-bottom: 6px; }
+.ds-ob__choice { display: flex; align-items: center; gap: 16px; }
+.ds-ob__choice > .ds-ob__primary { flex: 1; width: auto; }
+.ds-ob__off { flex: none; }

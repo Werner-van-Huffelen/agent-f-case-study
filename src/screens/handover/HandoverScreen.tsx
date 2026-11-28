@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Amount, Badge, Button, Checkbox, Disclosure, Modal } from '../../components';
+import { Alert, Amount, Badge, Button, Checkbox, Disclosure, Modal, TextareaField } from '../../components';
 import type { BadgeColor } from '../../components';
 import { useT, useProfile } from '../../profile';
 import { useAppData, useOpenCounts } from '../../app/AppData';
@@ -8,6 +8,7 @@ import { useNavigator } from '../../app/Navigation';
 import { ScreenHeader } from '../../app/ScreenHeader';
 import { hasString } from '../../app/titles';
 import { titleParams } from '../decisions/model';
+import { useCompanyDetails } from '../company/CompanyDetails';
 import './handover.css';
 
 type CheckStatus = 'done' | 'open' | 'wait' | 'read';
@@ -71,6 +72,12 @@ export function HandoverScreen() {
     .map(([roleId]) => roleId);
   const dateFormat = new Intl.DateTimeFormat(profile.locale, { dateStyle: 'long' });
 
+  const unreadFindings = findings.filter((f) => !(f.id in state.findingsRead)).length;
+  const waiting = Object.keys(state.waiting).filter((id) => isOpen(id)).length;
+  // The people behind the roles: the company details the finance lead confirmed, else the profile's team.
+  const people = useCompanyDetails().people;
+  const personOf = (roleId: string) => people[roleId];
+
   const checks: { key: string; status: CheckStatus; text: string }[] = [
     {
       key: 'balance',
@@ -94,13 +101,14 @@ export function HandoverScreen() {
     },
     {
       key: 'findings',
-      status: findings.length === 0 ? 'done' : 'read',
-      text: findings.length === 0 ? t('handover.check.findings.none') : counted('handover.check.findings.some', findings.length),
+      // A finding counts until the finance lead marked it read (decision 157).
+      status: unreadFindings === 0 ? 'done' : 'read',
+      text: findings.length === 0 ? t('handover.check.findings.none') : unreadFindings === 0 ? t('handover.check.findings.allRead') : counted('handover.check.findings.some', unreadFindings),
     },
   ];
 
   const signedOff = state.signedOff;
-  const signedBy = signedOff ? (users.find((user) => user.role === signedOff.by)?.name ?? nameOfRole(signedOff.by)) : '';
+  const signedBy = signedOff ? (personOf(signedOff.by)?.name ?? users.find((user) => user.role === signedOff.by)?.name ?? nameOfRole(signedOff.by)) : '';
   // The engine's users carry no person names, only the role: say the role once.
   const signedRole = signedOff ? nameOfRole(signedOff.by) : '';
   const { invoices_loaded, bank_transactions_matched, bank_transactions_loaded } = books.summary.counts;
@@ -109,13 +117,17 @@ export function HandoverScreen() {
   const [confirming, setConfirming] = useState(false);
   // Who is invited with the sign-off: everyone who could be, until the person takes one off.
   const [invite, setInvite] = useState<string[]>(readers);
+  const [note, setNote] = useState('');
+  // With a Do now question open, signing off is a deliberate choice: the box must be ticked (decision 157).
+  const [understood, setUnderstood] = useState(false);
   const askToSignOff = () => {
     setInvite(readers);
+    setUnderstood(false);
     setConfirming(true);
   };
   const signOff = () => {
     setConfirming(false);
-    actions.signOff(invite);
+    actions.signOff(invite, note);
     actions.completeStep(5);
   };
   const invitedRoles = Object.keys(state.invited);
@@ -128,7 +140,7 @@ export function HandoverScreen() {
       subtitle={t('handover.lead')}
       actions={
         permissions.canSignOff && !signedOff ? (
-          <Button hierarchy="cta" size="sm" onClick={askToSignOff}>
+          <Button hierarchy={doNow.count === 0 ? 'cta' : 'secondary'} size="sm" onClick={askToSignOff}>
             {t('handover.signoff.button')}
           </Button>
         ) : undefined
@@ -142,17 +154,42 @@ export function HandoverScreen() {
       description={counts.total === 0 ? t('handover.confirm.body') : t('handover.confirm.bodyOpen', { count: counts.total })}
       confirmLabel={t('handover.confirm.yes')}
       cancelLabel={t('handover.confirm.no')}
+      confirmDisabled={doNow.count > 0 && !understood}
     >
+      {doNow.count > 0 && (
+        <div className="ds-handover__warning">
+          <Checkbox
+            checked={understood}
+            onCheckedChange={setUnderstood}
+            label={counted('handover.confirm.doNow', doNow.count)}
+          />
+        </div>
+      )}
+      {waiting > 0 && <p className="ds-handover__note">{counted('handover.confirm.waiting', waiting)}</p>}
       {readers.length > 0 && (
         <div className="ds-handover__invites">
-          {readers.map((roleId) => (
-            <Checkbox
-              key={roleId}
-              checked={invite.includes(roleId)}
-              onCheckedChange={(checked) => setInvite((now) => (checked ? [...now, roleId] : now.filter((other) => other !== roleId)))}
-              label={t('handover.confirm.invite', { role: nameOfRole(roleId).toLocaleLowerCase(profile.locale) })}
+          {readers.map((roleId) => {
+            const person = personOf(roleId);
+            return (
+              <Checkbox
+                key={roleId}
+                checked={invite.includes(roleId)}
+                onCheckedChange={(checked) => setInvite((now) => (checked ? [...now, roleId] : now.filter((other) => other !== roleId)))}
+                label={
+                  person
+                    ? t('handover.confirm.invite.person', { name: person.name, email: person.email })
+                    : t('handover.confirm.invite', { role: nameOfRole(roleId).toLocaleLowerCase(profile.locale) })
+                }
+              />
+            );
+          })}
+          {invite.length > 0 && (
+            <TextareaField
+              label={t('handover.confirm.note', { name: personOf(invite[0])?.name.split(' ')[0] ?? nameOfRole(invite[0]) })}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
             />
-          ))}
+          )}
         </div>
       )}
     </Modal>
@@ -174,6 +211,20 @@ export function HandoverScreen() {
             </>
           )}
         </Alert>
+      )}
+
+      {signedOff && (
+        <section className="ds-handover__section" aria-labelledby="ds-handover-next">
+          <h2 id="ds-handover-next" className="ds-handover__heading">{t('handover.next.title')}</h2>
+          <ul className="ds-handover__next">
+            {invitedRoles.map((roleId) => (
+              <li key={roleId}>{t('handover.next.invited', { name: personOf(roleId)?.name ?? nameOfRole(roleId) })}</li>
+            ))}
+            {counts.total > 0 && <li>{counted('handover.next.open', counts.total)}</li>}
+            {waiting > 0 && <li>{counted('handover.next.waiting', waiting)}</li>}
+            {invitedRoles.map((roleId) => state.invited[roleId].note && <li key={`${roleId}-note`}>{t('handover.next.note', { note: state.invited[roleId].note ?? '' })}</li>)}
+          </ul>
+        </section>
       )}
 
       <section className="ds-handover__section" aria-label={t('handover.ready.heading')}>
@@ -206,7 +257,7 @@ export function HandoverScreen() {
 
       <Disclosure label={t('handover.summary.heading')}>
         <div className="ds-handover__summary">
-          <p className="ds-handover__line">{t(counts.total === 0 ? 'handover.summary.endState' : 'handover.summary.endStateOpen')}</p>
+          <p className="ds-handover__line">{t(counts.total === 0 ? 'handover.summary.endState' : signedOff ? 'handover.summary.endStateOpen.signed' : 'handover.summary.endStateOpen')}</p>
           <div className="ds-handover__figure">
             <Amount
               cents={books.openItems.receivables}
@@ -224,7 +275,9 @@ export function HandoverScreen() {
             {t('handover.summary.engine.body', { invoices: invoices_loaded, matched: bank_transactions_matched, transactions: bank_transactions_loaded })}
           </p>
           <p className="ds-handover__line">
-            {Object.keys(decided).length === 0 ? t('handover.summary.people.none') : counted('handover.summary.people.some', Object.keys(decided).length)}
+            {Object.keys(decided).length === 0
+              ? t('handover.summary.people.none')
+              : counted(signedOff ? 'handover.summary.people.signed' : 'handover.summary.people.some', Object.keys(decided).length)}
           </p>
           {openGroups.length > 0 && (
             <ul className="ds-handover__open">

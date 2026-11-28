@@ -1,10 +1,10 @@
-import { createContext, useContext, useLayoutEffect, useMemo } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { applyBrand } from './brand';
 import { listProfileIds, loadProfile } from './load';
 import { createTranslator, setActiveProfile } from './translate';
 import type { Translator } from './translate';
-import type { Profile } from './types';
+import type { Language, Profile } from './types';
 
 /** Set when the customer asked for in the address (`?customer=<id>`) isn't set up and the default is shown instead. */
 export interface ProfileNotice {
@@ -52,6 +52,27 @@ export function ProfileProvider({ search, defaultCustomer, children }: ProfilePr
     applyBrand(value.profile);
     document.documentElement.lang = value.profile.language;
   }, [value.profile]);
+
+  return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
+}
+
+/**
+ * Re-provides the profile with another UI language (the one the person picked, decision 146). Money and
+ * dates keep the company's locale; only the words change.
+ */
+export function ProfileLanguage({ language, children }: { language: Language | null; children: ReactNode }) {
+  const parent = useProfileContext();
+  const value = useMemo<ProfileContextValue>(() => {
+    if (language === null || language === parent.profile.language) return parent;
+    const profile = { ...parent.profile, language };
+    setActiveProfile(profile);
+    return { ...parent, profile, t: createTranslator(profile).t };
+  }, [parent, language]);
+
+  // An effect, not a layout effect: it runs after the outer provider's layout effect, which sets the profile's own language.
+  useEffect(() => {
+    document.documentElement.lang = value.profile.language;
+  }, [value.profile.language]);
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }

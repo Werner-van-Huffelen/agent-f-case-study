@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { throughOnboarding } from './onboarding';
 
 // Elements are found by role and accessible name, never by CSS class, so layout changes don't break the journey.
-const ARRIVAL = /Your books are in/;
 
 async function pickRole(page: Page, role: RegExp) {
   await page.goto('/');
@@ -10,14 +10,10 @@ async function pickRole(page: Page, role: RegExp) {
 }
 
 test('finance lead: from welcome to sign-off', async ({ page }) => {
-  // Welcome -> pick the role -> the arrival of the books.
+  // Welcome -> pick the role -> the onboarding over home (decision 146), ending on the review.
   await pickRole(page, /^Finance lead/);
-  await expect(page.getByRole('heading', { level: 1, name: ARRIVAL })).toBeVisible();
-
-  // Skip the replay: the summary of what came over appears, and the way on opens the first group.
-  await page.getByRole('button', { name: 'Skip', exact: true }).click();
-  await expect(page.getByText('What needs you', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: /^Start with the \d+ that need you$/ }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Welcome, Dwight' })).toBeVisible();
+  await throughOnboarding(page, 'review');
   await expect(page).toHaveURL(/#\/decisions\//);
   await expect(page.getByRole('log')).toBeVisible();
 
@@ -65,17 +61,18 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await page.goto('/#/handover');
   await expect(page.getByRole('heading', { level: 1, name: 'Hand it over' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign off the books' }).click();
+  // A Do now question is still open (it waits for the customer), so signing off takes a deliberate tick (decision 157).
+  await page.getByRole('dialog').getByRole('checkbox', { name: /^I understand/ }).check();
   await page.getByRole('dialog').getByRole('button', { name: 'Sign off', exact: true }).click();
   const status = page.getByRole('status');
   await expect(status.getByText('Signed off', { exact: true })).toBeVisible();
-  await expect(status).toHaveText(/^Signed off\s*Finance lead signed off on/);
+  await expect(status).toHaveText(/^Signed off\s*Dwight Schrute \(Finance lead\) signed off on/);
   await expect(page.getByRole('button', { name: 'Sign off the books' })).toHaveCount(0);
 });
 
 test('finance lead: takes an answer back with undo', async ({ page }) => {
   await pickRole(page, /^Finance lead/);
-  await page.getByRole('button', { name: 'Skip', exact: true }).click();
-  await page.getByRole('button', { name: /^Start with the \d+ that need you$/ }).click();
+  await throughOnboarding(page, 'review');
   await page.getByRole('button', { name: /^To review/ }).click();
   await page.getByRole('button', { name: /^Start the review$/ }).click();
   const card = page.getByRole('article').last();
@@ -91,8 +88,7 @@ test('finance lead: takes an answer back with undo', async ({ page }) => {
 
 test('finance lead: the review starts with the most urgent question, not with an offer', async ({ page }) => {
   await pickRole(page, /^Finance lead/);
-  await page.getByRole('button', { name: 'Skip', exact: true }).click();
-  await page.getByRole('button', { name: /^Start with the \d+ that need you$/ }).click();
+  await throughOnboarding(page, 'review');
   await page.getByRole('button', { name: /^To review/ }).click();
   await page.getByRole('button', { name: /^Start the review$/ }).click();
   await expect(page.getByRole('group', { name: 'Your answer' }).getByRole('button', { name: /Germany/ })).toBeVisible();
@@ -131,7 +127,8 @@ test('tax advisor: sees only the progress before sign-off, and the audit report 
   await expect(page.getByRole('region', { name: 'Invite your tax advisor' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Sign off the books' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('checkbox', { name: 'Invite the tax advisor to the books (read-only)' })).toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: /^Invite Angela Martin \(.+\) to the books \(read-only\)$/ })).toBeChecked();
+  await dialog.getByRole('checkbox', { name: /^I understand/ }).check();
   await dialog.getByRole('button', { name: 'Sign off', exact: true }).click();
   await expect(page.getByRole('status').getByText(/The tax advisor is invited to the books/)).toBeVisible();
 
@@ -154,13 +151,14 @@ test('tax advisor: sees only the progress before sign-off, and the audit report 
 
 test('finance lead: types a sentence on Invoices and sees the chips and the count', async ({ page }) => {
   await pickRole(page, /^Finance lead/);
-  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await throughOnboarding(page);
   await page.goto('/#/books');
   await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
 
-  // The chat is a small bar on this screen until it is opened, and the cursor goes to its field.
-  await page.getByRole('button', { name: 'Open the chat' }).click();
+  // The chat opened when the onboarding ended (it completes the arrival); hide it, then open it from its bar: the cursor goes to its field.
   const chat = page.getByRole('complementary', { name: 'Guide' });
+  if (await chat.isVisible().catch(() => false)) await chat.getByRole('textbox', { name: 'Ask the guide' }).press('Escape');
+  await page.getByRole('button', { name: 'Open the chat' }).click();
   await expect(chat).toBeVisible();
   await expect(chat.getByRole('textbox', { name: 'Ask the guide' })).toBeFocused();
   await chat.getByRole('textbox', { name: 'Ask the guide' }).fill('show me all credit notes over 1.000 € from March to June');

@@ -25,13 +25,15 @@ export interface ScreenHeaderProps {
   meta?: ReactNode;
   /** The page's own action: a secondary, a primary or the one coral cta. */
   actions?: ReactNode;
+  /** No search in this header: the arrival overview has nothing to search yet (decision 144). */
+  noSearch?: boolean;
 }
 
 /**
  * The header of a screen (Q8): the shared PageHeader with the shell's search and guide filled in.
  * Outside the shell (a screen rendered on its own) it has just the title, the line and the actions.
  */
-export function ScreenHeader(props: ScreenHeaderProps) {
+export function ScreenHeader({ noSearch = false, ...props }: ScreenHeaderProps) {
   const chrome = useContext(PageChromeContext);
-  return <PageHeader {...props} search={chrome?.search} />;
+  return <PageHeader {...props} search={noSearch ? undefined : chrome?.search} />;
 }

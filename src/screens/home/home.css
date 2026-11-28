@@ -72,3 +72,9 @@
 
 .ds-home__signal { display: flex; }
 .ds-home__finding-aside { display: inline-flex; align-items: center; gap: 12px; }
+
+/* What to do with a finding (decision 157): Got it, or a note for the tax advisor. */
+.ds-home__finding-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ds-home__finding-actions--note { align-items: stretch; }
+.ds-home__finding-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ds-home__finding-note { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }

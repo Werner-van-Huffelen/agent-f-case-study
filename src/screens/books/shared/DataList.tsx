@@ -121,7 +121,7 @@ export function DataList<T>({ status = 'ready', onRetry, columns, items, rowKey,
       <div className="ds-list__toolbar">
         {segments ? (
           <div className="ds-list__segments" role="group" aria-label={segments.label}>
-            <ButtonGroup items={segments.items} value={segments.value} onChange={segments.onChange} />
+            <ButtonGroup variant="tabs" items={segments.items} value={segments.value} onChange={segments.onChange} />
           </div>
         ) : (
           <span />

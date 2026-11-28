@@ -142,7 +142,7 @@ describe('Invoices: figures, steps and roles', () => {
   it('lands from the arrival overview on exactly the invoices it counted', async () => {
     const b = await books();
     window.history.replaceState(null, '', '#/arrival');
-    await openScreen('#/arrival', 'finance_lead', 'Your books are in', { completed: [0, 1], step: 1 });
+    await openScreen('#/arrival', 'finance_lead', 'Welcome, Dwight', { completed: [0, 1], step: 1 });
     fireEvent.click(await screen.findByRole('button', { name: /^Open credit notes|Credit notes/ }));
     await screen.findByRole('heading', { level: 1, name: 'Invoices' });
     expect(totals()).toContain(`${nf.format(b.invoices.filter((i) => i.type === 'credit_note').length)} credit notes`);

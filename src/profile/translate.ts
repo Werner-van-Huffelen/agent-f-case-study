@@ -24,6 +24,9 @@ function fill(text: string, profile: Profile, params: Params | undefined, unfill
   return text.replace(/\{([\w.]+)\}/g, (whole, name: string) => {
     if (name.startsWith('vocab.')) {
       const word = name.slice(6);
+      // The UI language's own form first (decision 154), then the profile's words.
+      const inLanguage = profile.vocabularies?.[profile.language];
+      if (own(inLanguage, word)) return inLanguage![word];
       if (own(profile.vocabulary, word)) return profile.vocabulary[word];
     } else if (own(params, name) && params![name] !== undefined) {
       return String(params![name]);

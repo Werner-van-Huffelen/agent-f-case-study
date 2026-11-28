@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { getPermissions, useProfile } from '../profile';
 import type { Permissions, RoleView } from '../profile';
 import { browserStorage, clearState, initialState, loadState, reducer, saveState } from './state';
-import type { AppState, QuickCheckAnswer, QuickCheckItem, StorageLike } from './state';
+import type { AppState, CompanyDetails, QuickCheckAnswer, QuickCheckItem, StorageLike } from './state';
+import type { Language } from '../profile';
 
 export interface AppActions {
   /** Stores the role the person is looking as. */
@@ -24,13 +25,23 @@ export interface AppActions {
   /** Collapses or expands the sidebar. */
   toggleSidebar: () => void;
   /** Signs the books off as the current role, inviting the given roles to the books (read-only, simulated). Does nothing without `canSignOff`, or when already signed. */
-  signOff: (invite?: string[]) => void;
+  signOff: (invite?: string[], note?: string) => void;
   /** Records (or, with null, takes back) the quick check's answer for these items. Does nothing without `canDecide`. */
   answerQuickCheck: (items: QuickCheckItem[], answer: QuickCheckAnswer | null) => void;
   /** Saves a view for the current role: the sentence and the filter (`filterToJson`). The same filter twice is one view. */
   saveView: (label: string, filter: string) => void;
   /** Removes one of the current role's saved views. */
   deleteView: (id: string) => void;
+  /** Switches the whole UI to this language (null: the profile's own). */
+  setLanguage: (language: Language | null) => void;
+  /** Marks a finding as read, with an optional note for the tax advisor. Does nothing after sign-off. */
+  readFinding: (id: string, note?: string) => void;
+  /** Takes "read" back. Does nothing after sign-off. */
+  unreadFinding: (id: string) => void;
+  /** The onboarding overlay is done (finished or skipped). */
+  finishOnboarding: () => void;
+  /** Saves the company details. Does nothing without `canDecide`. */
+  saveCompany: (company: Omit<CompanyDetails, 'savedAt'>) => void;
   /** Back to the start of the walkthrough: no role, no progress, no decisions. */
   reset: () => void;
 }
@@ -67,8 +78,8 @@ export function AppStateProvider({ storage, now = systemClock, children }: AppSt
   const permissions = useMemo(() => getPermissions(profile, state.role ?? ''), [profile, state.role]);
   // The actions read the latest permissions and clock without changing identity. Set while rendering,
   // not in an effect, so a child's effect in the same commit already sees the current role.
-  const live = useRef({ permissions, now, store, customerId });
-  live.current = { permissions, now, store, customerId };
+  const live = useRef({ permissions, now, store, customerId, signedOff: state.signedOff !== null });
+  live.current = { permissions, now, store, customerId, signedOff: state.signedOff !== null };
 
   useEffect(() => {
     saveState(store, customerId, state);
@@ -93,14 +104,28 @@ export function AppStateProvider({ storage, now = systemClock, children }: AppSt
       },
       setGuideOpen: (open) => dispatch({ type: 'setGuideOpen', open }),
       toggleSidebar: () => dispatch({ type: 'toggleSidebar' }),
-      signOff: (invite) => {
-        if (live.current.permissions.canSignOff) dispatch({ type: 'signOff', at: live.current.now().toISOString(), invite });
+      signOff: (invite, note) => {
+        if (live.current.permissions.canSignOff) dispatch({ type: 'signOff', at: live.current.now().toISOString(), invite, note: note?.trim() || undefined });
       },
       answerQuickCheck: (items, answer) => {
         if (live.current.permissions.canDecide) dispatch({ type: 'answerQuickCheck', items, answer });
       },
       saveView: (label, filter) => dispatch({ type: 'saveView', label, filter, at: live.current.now().toISOString() }),
       deleteView: (id) => dispatch({ type: 'deleteView', id }),
+      setLanguage: (language) => dispatch({ type: 'setLanguage', language }),
+      finishOnboarding: () => dispatch({ type: 'finishOnboarding' }),
+      readFinding: (id, note) => {
+        if (!live.current.permissions.canDecide || live.current.signedOff) return;
+        dispatch({ type: 'readFinding', id, at: live.current.now().toISOString(), note: note?.trim() || undefined });
+      },
+      unreadFinding: (id) => {
+        if (!live.current.permissions.canDecide || live.current.signedOff) return;
+        dispatch({ type: 'unreadFinding', id });
+      },
+      saveCompany: (company) => {
+        if (!live.current.permissions.canDecide) return;
+        dispatch({ type: 'saveCompany', company: { ...company, savedAt: live.current.now().toISOString() } });
+      },
       reset: () => {
         clearState(live.current.store, live.current.customerId);
         dispatch({ type: 'reset' });

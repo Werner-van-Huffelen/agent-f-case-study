@@ -1,6 +1,7 @@
 /* Global styles: colour variables first, then the component styles. */
 @import './colors.css';
 @import './theme.css';
+@import './layout.css';
 @import '../components/Amount/Amount.css';
 @import '../components/Avatar/Avatar.css';
 @import '../components/Badge/Badge.css';

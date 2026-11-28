@@ -34,7 +34,11 @@ export function answersDock(ctx: AgentContext, memory: Memory): A2uiComponent[] 
   const skip: Button = { label: say('review.ask.skip'), hierarchy: 'secondary', onPress: act('skip', { said: say('review.ask.skip') }) };
   if (answering(ctx) && live) {
     if (live.stage === 'card') {
-      for (const button of answerButtons(ctx, unitOf(live))) {
+      const unit = unitOf(live);
+      // On a set, every answer says it is for all of them (decision 160).
+      const forAll = (label: string) => (unit.decisionIds.length > 1 ? say('review.answer.forAll', { label, count: unit.decisionIds.length }) : label);
+      for (const raw of answerButtons(ctx, unit)) {
+        const button = { ...raw, label: forAll(raw.label) };
         buttons.push(
           button.suggested
             ? { label: button.label, hierarchy: 'cta', focus: true, onPress: act('answer', { option: button.id, said: button.label, ...(button.value !== undefined ? { value: button.value } : {}) }) }
@@ -126,17 +130,25 @@ export function completionsFor(ctx: AgentContext, memory: Memory, text: string):
     return check.valid ? { options: [{ value: check.value, label: check.value }], hint: null } : { options: [], hint: ctx.say(check.problem.key, { ...check.problem.params, countryName: countryName(ctx, partnerCountry(ctx, live)) }) };
   }
   if (kind === 'invoice' || kind === 'credit_note') {
-    const options = candidateRecords(ctx.books, live.decisionIds[0], live.option)
-      .map((candidate) => ({ invoice: ctx.books.invoiceById.get(candidate.recordId)! }))
+    const ranked = candidateRecords(ctx.books, live.decisionIds[0], live.option);
+    const daysApart = (days: number) => ctx.say(days === 0 ? 'review.fit.sameDay' : days === 1 ? 'review.fit.days.one' : 'review.fit.days', { count: days });
+    // Each candidate says how it fits; when none fits by amount or sender, the list says so first (decision 160).
+    const fitOf = (c: (typeof ranked)[number]) =>
+      [c.samePartner ? ctx.say('review.fit.samePartner') : null, c.exactAmount ? ctx.say('review.fit.sameAmount') : null, c.dayGap !== null ? daysApart(Math.round(c.dayGap)) : null] // check-allow: days between dates, not money
+        .filter(Boolean)
+        .join(' · ');
+    const options = ranked
+      .map((candidate) => ({ candidate, invoice: ctx.books.invoiceById.get(candidate.recordId)! }))
       .filter(({ invoice }) => wanted === '' || plain(`${invoice.id} ${invoice.partner_name}`).includes(wanted))
       .slice(0, MAX_SUGGESTIONS)
-      .map(({ invoice }): Completion => ({
+      .map(({ candidate, invoice }): Completion => ({
         value: invoice.id,
         label: invoice.id,
-        detail: invoice.partner_name,
+        detail: `${invoice.partner_name} · ${fitOf(candidate)}`,
         amount: { cents: toCents(invoice.payment.open.amount), currency: invoice.payment.open.currency, label: invoice.id },
       }));
-    return { options, hint: null };
+    const noneFits = ranked.length > 0 && ranked[0].fit === 'possible';
+    return { options, hint: noneFits && wanted === '' ? ctx.say(kind === 'invoice' ? 'review.fit.none.invoice' : 'review.fit.none.creditNote') : null };
   }
   return none;
 }

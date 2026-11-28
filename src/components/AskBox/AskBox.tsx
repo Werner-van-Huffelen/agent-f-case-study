@@ -107,6 +107,12 @@ const AskBox = ({
         />
         {showList && (
           <ul id={listId} className="ds-askbox__options" role="listbox" aria-label={autoSuggestLabel}>
+            {/* A hint beside matches heads the list, e.g. that nothing fits well and these are the closest. */}
+            {hint && (
+              <li className="ds-askbox__options-hint" role="presentation">
+                {hint}
+              </li>
+            )}
             {autoSuggest.map((option, index) => (
               <li
                 key={option.key}

@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 24px;
+  gap: 40px; /* more room between sections than inside them (decision 155) */
   width: 100%;
   font-family: var(--ds-font-sans);
   color: var(--ds-neutral-950);
@@ -50,9 +50,94 @@
 }
 
 .ds-arrival__replay { display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
-.ds-arrival__section { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; }
-.ds-arrival__section-title { font-size: 16px; line-height: 24px; font-weight: 600; }
+.ds-arrival__section { display: flex; flex-direction: column; align-items: stretch; gap: 16px; width: 100%; }
+.ds-arrival__section-title { font-size: 18px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
 .ds-arrival__figures { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .ds-arrival__figure { display: flex; }
 .ds-arrival__check { display: flex; flex-direction: column; gap: 12px; }
 .ds-arrival > .ds-disclosure { width: 100%; }
+
+/* Key figures: debits, credits and things to check, side by side, each the same width. */
+.ds-arrival__section:has(> .ds-arrival__figures) { container-type: inline-size; }
+.ds-arrival__section .ds-arrival__figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@container (max-width: 920px) { .ds-arrival__section .ds-arrival__figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* With the company details (decision 146): the details on the left over two rows, the four figures two by two. */
+.ds-arrival__section .ds-arrival__figures--with-company { grid-template-columns: minmax(300px, 1.3fr) repeat(2, minmax(0, 1fr)); }
+.ds-arrival__company { grid-row: span 2; }
+.ds-arrival__company-card { display: flex; flex-direction: column; gap: 16px; width: 100%; padding: 20px; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-lg); background-color: var(--ds-content); box-shadow: var(--ds-shadow-xs); }
+.ds-arrival__company-title { font-size: 16px; line-height: 24px; font-weight: 600; }
+@container (max-width: 920px) {
+  .ds-arrival__section .ds-arrival__figures--with-company { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ds-arrival__company { grid-row: auto; grid-column: 1 / -1; }
+}
+.ds-arrival__thanks { position: relative; overflow: hidden; }
+.ds-arrival__thanks-next { font-size: 14px; line-height: 20px; }
+.ds-arrival__thanks-label { color: var(--ds-c-61615b); }
+@container (max-width: 460px) { .ds-arrival__section .ds-arrival__figures { grid-template-columns: minmax(0, 1fr); } }
+.ds-arrival__section .ds-arrival__figure > * { width: 100%; }
+
+/* What came over (decision 141): one row per kind of record, grouped as in the sidebar. Numbers line up
+   in columns; a zero is muted, something to look at is amber, a dash means the engine reports nothing;
+   the bar says how much of the kind has no open question. */
+.ds-arrival__records-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-xs); }
+.ds-arrival__records { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.ds-arrival__caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ds-arrival__records th, .ds-arrival__records td { padding: 12px 16px; text-align: left; vertical-align: middle; font-weight: 400; }
+.ds-arrival__records thead th { padding-top: 10px; padding-bottom: 10px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ds-c-61615b); background-color: var(--ds-tint); border-bottom: 1px solid var(--ds-neutral-200); white-space: nowrap; }
+.ds-arrival__records .ds-arrival__col-num { text-align: right; white-space: nowrap; }
+.ds-arrival__records .ds-arrival__col-ready { width: 140px; min-width: 120px; }
+.ds-arrival__group + .ds-arrival__group .ds-arrival__group-head > * { border-top: 1px solid var(--ds-neutral-200); }
+.ds-arrival__group-head > * { padding-top: 16px; padding-bottom: 4px; }
+.ds-arrival__group-head th { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ds-c-61615b); }
+.ds-arrival__group-meta { display: block; margin-top: 2px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.ds-arrival__group-head td { font-size: 12px; color: var(--ds-c-61615b); }
+.ds-arrival__records tbody th[scope='row'] { width: 40%; }
+.ds-arrival__record-name { display: block; }
+.ds-arrival__record-details { margin-top: 4px; }
+.ds-arrival__record-name { font-weight: 500; }
+.ds-arrival__record-details { display: flex; flex-wrap: wrap; gap: 6px; }
+.ds-arrival__detail-chip { white-space: nowrap; padding: 0 8px; border-radius: 999px; background-color: var(--ds-neutral-50); font-size: 12px; line-height: 20px; color: var(--ds-c-61615b); }
+.ds-arrival__detail-chip--matched { color: var(--ds-success); }
+.ds-arrival__detail-chip--unmatched, .ds-arrival__detail-chip--missingCountry, .ds-arrival__detail-chip--malformedVat, .ds-arrival__detail-chip--grossDiffers { color: var(--ds-warning); }
+.ds-arrival__num { font-weight: 500; }
+.ds-arrival__num--zero, .ds-arrival__none { color: var(--ds-neutral-300); font-weight: 400; }
+.ds-arrival__num--warning { color: var(--ds-warning); font-weight: 600; }
+.ds-arrival__ready { display: flex; align-items: center; gap: 8px; }
+.ds-arrival__ready-bar { flex: 1; height: 6px; border: none; border-radius: 999px; overflow: hidden; appearance: none; background-color: var(--ds-neutral-100); }
+.ds-arrival__ready-bar::-webkit-progress-bar { background-color: var(--ds-neutral-100); border-radius: 999px; }
+.ds-arrival__ready-bar::-webkit-progress-value { background-color: var(--ds-success); border-radius: 999px; }
+.ds-arrival__ready-bar::-moz-progress-bar { background-color: var(--ds-success); border-radius: 999px; }
+.ds-arrival__ready-value { min-width: 36px; text-align: right; font-size: 12px; color: var(--ds-c-61615b); }
+.ds-arrival__note { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+
+/* What's next (decisions 142, 145): five numbered steps, the quick check first. The step to do now has the
+   darker number, a darker border and the page's one coral button. Five across when the content is wide;
+   otherwise one row per step: number, words, button. */
+.ds-arrival__section:has(> .ds-arrival__steps) { container-type: inline-size; }
+.ds-arrival__steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.ds-arrival__step { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 20px; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-lg); background-color: var(--ds-content); box-shadow: var(--ds-shadow-xs); }
+.ds-arrival__step--now { border-color: var(--ds-neutral-300); }
+.ds-arrival__step-number { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; margin-bottom: 4px; border-radius: 999px; background-color: var(--ds-neutral-50); font-size: 14px; font-weight: 600; }
+.ds-arrival__step--now .ds-arrival__step-number { background-color: var(--ds-primary); color: var(--ds-cream); }
+.ds-arrival__step-text { display: flex; flex: 1; flex-direction: column; gap: 4px; }
+.ds-arrival__step-title { font-size: 16px; line-height: 24px; font-weight: 600; }
+.ds-arrival__step-line { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+.ds-arrival__step-action { margin-top: 8px; }
+/* The quick check in its step card: its question is the step's title, its line the step's line. */
+.ds-arrival__step .ds-home__check { flex: 1; gap: 4px; }
+.ds-arrival__step .ds-home__check .ds-home__heading { font-size: 16px; line-height: 24px; }
+.ds-arrival__step .ds-home__check .ds-home__line { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+.ds-arrival__step .ds-home__check-actions { margin-top: 8px; }
+.ds-arrival__findings { padding: 20px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; }
+@container (max-width: 1100px) {
+  .ds-arrival__steps { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-lg); overflow: hidden; box-shadow: var(--ds-shadow-xs); }
+  .ds-arrival__step { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; column-gap: 16px; padding: 16px 20px; border: none; border-radius: 0; box-shadow: none; }
+  .ds-arrival__step + .ds-arrival__step { border-top: 1px solid var(--ds-neutral-200); }
+  .ds-arrival__step--now { background-color: var(--ds-neutral-50); }
+  .ds-arrival__step-number { margin: 0; }
+  .ds-arrival__step-action, .ds-arrival__step .ds-home__check-actions { margin: 0; }
+  .ds-arrival__step .ds-home__check { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; grid-column: 2 / 4; }
+  .ds-arrival__step .ds-home__check > :not(.ds-home__check-actions):not(.ds-home__correct) { grid-column: 1; }
+  .ds-arrival__step .ds-home__check > .ds-home__check-actions { grid-column: 2; grid-row: 1 / span 2; }
+  .ds-arrival__step .ds-home__check > .ds-home__correct { grid-column: 1 / -1; }
+}

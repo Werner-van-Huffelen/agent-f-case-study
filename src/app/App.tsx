@@ -1,15 +1,14 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { Books } from '../domain';
-import { ProfileProvider } from '../profile';
+import { ProfileLanguage, ProfileProvider } from '../profile';
 import { AppDataProvider } from './AppData';
-import { AppStateProvider, useApp, usePermissions } from './AppState';
+import { AppStateProvider, useApp } from './AppState';
 import { DEFAULT_CUSTOMER } from './config';
 import { NavigationProvider, useNavigator } from './Navigation';
 import { SCREENS } from './screens';
 import { Shell } from './Shell';
 import type { StorageLike } from './state';
-import { resumeView } from './views';
 
 export interface AppProps {
   /** The query string to read `?customer=<id>` from. Defaults to the page's. */
@@ -27,21 +26,31 @@ export function App({ search, storage, load, now, defaultCustomer = DEFAULT_CUST
   return (
     <ProfileProvider search={search} defaultCustomer={defaultCustomer}>
       <AppStateProvider storage={storage} now={now}>
-        <StartAt>
-          <AppDataProvider load={load}>
-            <Screens />
-          </AppDataProvider>
-        </StartAt>
+        <ChosenLanguage>
+          <StartAt>
+            <AppDataProvider load={load}>
+              <Screens />
+            </AppDataProvider>
+          </StartAt>
+        </ChosenLanguage>
       </AppStateProvider>
     </ProfileProvider>
   );
 }
 
-/** Opens where the person left off when the address names no screen: the welcome without a role, else the next step they have left. */
+/** The whole UI in the language the person picked in the company details (decision 146). */
+function ChosenLanguage({ children }: { children: ReactNode }) {
+  const { state } = useApp();
+  return <ProfileLanguage language={state.language}>{children}</ProfileLanguage>;
+}
+
+/**
+ * Where the app opens when the address names no screen: the welcome without a role, else home (decision 145),
+ * the overview of the books, from which every step starts. The managing director's home is their overview.
+ */
 function StartAt({ children }: { children: ReactNode }) {
   const { state } = useApp();
-  const { view } = usePermissions();
-  return <NavigationProvider defaultView={state.role === null ? 'welcome' : resumeView(state.completed, view)}>{children}</NavigationProvider>;
+  return <NavigationProvider defaultView={state.role === null ? 'welcome' : 'home'}>{children}</NavigationProvider>;
 }
 
 /** The welcome has no shell; every other screen does. Without a role, everything is the welcome. */

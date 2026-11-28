@@ -162,11 +162,12 @@
    Inactive: transparent bg, text var(--ds-c-999995)
    ========================================================================== */
 .ds-btn-group--tabs {
-  border: 1px solid var(--ds-neutral-200);
-  border-radius: 8px;
-  background-color: var(--ds-neutral-50);
+  /* A segmented control (decision 155): a tinted track, the selected item a white pill. */
+  border: 1px solid var(--ds-neutral-100);
+  border-radius: 10px;
+  background-color: var(--ds-tint);
   gap: 2px;
-  padding: 0;
+  padding: 2px;
   overflow: visible;
   box-shadow: none;
 }
@@ -176,9 +177,10 @@
   border-right: none;
   background-color: transparent;
   border-radius: 8px;
-  min-height: 36px;
-  padding: 8px 12px;
-  color: var(--ds-c-999995);
+  min-height: 32px;
+  padding: 6px 12px;
+  color: var(--ds-c-61615b);
+  font-weight: 500;
 }
 
 .ds-btn-group--tabs .ds-btn-group__item--last {
@@ -191,13 +193,13 @@
 }
 
 .ds-btn-group--tabs .ds-btn-group__item--current {
-  background-color: var(--ds-white);
-  border: 1px solid var(--ds-c-0c0e12);
-  color: var(--ds-c-61615b);
-  box-shadow: 0 1px 2px 0 var(--ds-c-0a0d12-a050);
+  background-color: var(--ds-content);
+  border: 1px solid var(--ds-neutral-200);
+  color: var(--ds-neutral-950);
+  box-shadow: var(--ds-shadow-xs);
 }
 
 .ds-btn-group--tabs .ds-btn-group__item--current:hover:not(.ds-btn-group__item--disabled) {
-  background-color: var(--ds-white);
-  color: var(--ds-c-61615b);
+  background-color: var(--ds-content);
+  color: var(--ds-neutral-950);
 }

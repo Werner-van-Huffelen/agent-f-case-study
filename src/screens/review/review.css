@@ -4,6 +4,10 @@
   flex-direction: column;
   gap: 24px;
   width: 100%;
+  /* A conversation reads best in a column (decision 156, after the references): centred, at most 880px;
+     the page header above it keeps the card's full width. */
+  max-width: 880px;
+  margin-inline: auto;
   min-width: 0;
   /* At least the window's height below the page header, so the chatbox rests at the bottom of the page even when the thread is short (decision 131). */
   min-height: calc(100dvh - 190px);
@@ -14,7 +18,7 @@
 
 /* The overview (decision 131): the briefing on top at full width, then a quiet divider with generous space, then the conversation. */
 .ds-review__overview { width: 100%; min-width: 0; scroll-margin-top: 16px; }
-.ds-review__divider { width: auto; height: 0; margin: 16px var(--ds-shell-bleed, 0px); border: 0; border-top: 1px solid var(--ds-neutral-200); }
+.ds-review__divider { width: auto; height: 0; margin: 16px 0; border: 0; border-top: 1px solid var(--ds-neutral-200); }
 
 .ds-review__thread { display: flex; flex: 1; flex-direction: column; gap: 20px; min-width: 0; }
 /* The chatbox is pinned over the bottom of the thread, so the thread keeps room for it: its last turn never hides behind it. The thread sets --ds-review-composer-height to the chatbox's height. */
@@ -35,15 +39,15 @@
 .ds-review__you-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The briefing. */
-.ds-review__briefing { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-content); }
+.ds-review__briefing { display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-lg); background-color: var(--ds-content); box-shadow: var(--ds-shadow-xs); }
 .ds-review__briefing-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.ds-review__briefing-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; margin: 0 -20px; padding: 8px 20px; border-top: 1px solid var(--ds-neutral-200); font-size: 14px; line-height: 20px; }
+.ds-review__briefing-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; margin: 0 -20px; padding: 12px 20px; border-top: 1px solid var(--ds-neutral-100); font-size: 14px; line-height: 20px; }
 .ds-review__briefing-row:first-child { border-top: 0; }
 .ds-review__briefing-money { min-width: 0; }
 
 /* A question, an offer or a step: a card in the thread. */
 .ds-review__card,
-.ds-review__step { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 20px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-content); min-width: 0; }
+.ds-review__step { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-lg); background-color: var(--ds-content); box-shadow: var(--ds-shadow-xs); min-width: 0; }
 .ds-review__card > *,
 .ds-review__step > * { max-width: 100%; }
 .ds-review__card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -90,7 +94,9 @@
 /* The chatbox stays at the bottom of the window while the thread scrolls above it, as in a chat app (decision 131). */
 .ds-review__composer, .ds-review__composer .ds-askbox, .ds-review__composer .ds-askbox__field { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .ds-review__composer .ds-askbox { display: flex; width: 100%; }
-.ds-review__composer { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 12px 0 4px; background-color: var(--ds-content); }
+.ds-review__composer { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 16px 0 8px; background-color: var(--ds-content); }
+/* The chatbox as a raised white card, the way the references set their prompt box apart (decision 155). */
+.ds-review__composer .ds-askbox__field { border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-sm); }
 
 @media (max-width: 640px) {
   .ds-review__briefing-row { display: flex; flex-wrap: wrap; gap: 4px 12px; }

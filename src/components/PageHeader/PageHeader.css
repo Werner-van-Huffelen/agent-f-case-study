@@ -34,12 +34,13 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-width: 200px;
+  min-width: 240px;
   height: 36px;
   padding: 0 10px;
   border: 1px solid var(--ds-neutral-200);
   border-radius: 10px;
-  background-color: var(--ds-canvas);
+  background-color: var(--ds-content);
+  box-shadow: var(--ds-shadow-xs);
   color: var(--ds-c-61615b);
   font-family: inherit;
   font-size: 14px;

@@ -10,7 +10,6 @@ import { toCents } from '../../data/money';
 import { useProfile, useT } from '../../profile';
 import { formatDate } from '../lineage/shared';
 import { Effect } from './Effect';
-import { Masked } from './Evidence';
 import { Figure } from './Figure';
 import { combineEffects, invoiceTarget, transactionTarget } from './model';
 import type { Cluster } from './model';
@@ -42,7 +41,8 @@ export function Subject({ decisionId, withLineage = false }: { decisionId: strin
           target={withLineage ? transactionTarget(transaction.id) : undefined}
         />
         <span className="ds-decisions__muted">{formatDate(transaction.booking_date, locale)}</span>
-        {canSeeBankDetails && transaction.counterparty_name && <Masked kind="contact" value={transaction.counterparty_name} name={t('decisions.evidence.counterparty')} />}
+        {/* Readable for whoever may see bank details: matching a payment starts with who sent it (decision 160). */}
+        {canSeeBankDetails && transaction.counterparty_name && <span className="ds-decisions__muted">{transaction.counterparty_name}</span>}
       </span>
     );
   }

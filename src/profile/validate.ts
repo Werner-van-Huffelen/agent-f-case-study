@@ -173,6 +173,12 @@ export function validateProfile(rawProfile: unknown, areas?: Record<string, unkn
   else if (!usableLocale(raw.locale)) problems.push(`locale "${raw.locale}" is not a locale code the browser can format with (use a hyphen, for example "de-DE", not "de_DE").`);
   if (!LANGUAGES.includes(raw.language as never)) problems.push(`language must be one of: ${LANGUAGES.join(', ')}.`);
   if (!isText(raw.chartOfAccounts)) problems.push('chartOfAccounts is required (for example "SKR04").');
+  if (raw.team !== undefined) {
+    if (!Array.isArray(raw.team)) problems.push('team, if given, must be a list of { role, name, email }.');
+    else raw.team.forEach((member, i) => {
+      if (!isObject(member) || !isText(member.role) || !isText(member.name) || !isText(member.email)) problems.push(`team[${i}] needs a role, a name and an e-mail address.`);
+    });
+  }
 
   // brand
   if (!isObject(raw.brand)) problems.push('brand is required, with accent, accentLight and accentDark.');
@@ -234,6 +240,15 @@ export function validateProfile(rawProfile: unknown, areas?: Record<string, unkn
     for (const [word, value] of Object.entries(raw.vocabulary)) {
       if (!isText(value)) problems.push(`vocabulary.${word} must be text.`);
     }
+  }
+  if (raw.vocabularies !== undefined) {
+    if (!isObject(raw.vocabularies)) problems.push('vocabularies, if given, must be an object of language to words.');
+    else
+      for (const [language, words] of Object.entries(raw.vocabularies)) {
+        if (!LANGUAGES.includes(language as never)) problems.push(`vocabularies.${language} is not a supported language (${LANGUAGES.join(', ')}).`);
+        else if (!isObject(words)) problems.push(`vocabularies.${language} must be an object of words.`);
+        else for (const [word, value] of Object.entries(words)) if (!isText(value)) problems.push(`vocabularies.${language}.${word} must be text.`);
+      }
   }
 
   return problems;

@@ -9,7 +9,7 @@
 
 The PR/FAQ says what the customer gets. This PRD says what we build to deliver it: every feature, its requirements and how we know it's done, plus the major decisions behind them. The decision log has every decision in full. This document keeps the ones that shape the product.
 
-**How to keep it current:** when a feature is added, changed or cut, update its row in the feature list and its section, and add a line to the change log at the bottom. When a major decision is made, add it to section 7 and to the decision log.
+**How to keep it current:** when a feature is added, changed or cut, update its row in the feature list and its section, and add a line to the change log at the bottom. When a major decision is made, add it to section 7 and to the decision log. When it changes the journey or a key screen, update the [design rationale](design-rationale.md) too.
 
 ---
 
@@ -138,6 +138,31 @@ The ones that shape the product. Numbers refer to the [decision log](decision-lo
 
 ---
 
+## 7b. What changed since the first drafts
+
+The customer document (PR/FAQ, draft 4) and this PRD's draft 1 were written on 26 November, before any code. Building, and walking through each screen, changed these things. The promise stayed the same: watch the books arrive, decide only what is yours, open any number, hand it over.
+
+| Area | First drafts | Now | Decisions |
+|---|---|---|---|
+| **First screen** | A replay of the loads, then a separate home screen to "understand what happened" | The replay ends on an overview that *is* home: key figures, what's next, what came over per record. The app opens there every time. A step-by-step onboarding overlay before it is being built | 92, 141–145 |
+| **The guide** | A scripted guide panel beside every screen | The review is one conversation (A2UI): briefing on top, one question at a time, answers as buttons above the chatbox. Other screens get a floating chat that sets the screen's filters from a sentence | 115, 116, 118, 120–122, 129 |
+| **Order of questions** | Tiers: tax, money, housekeeping | Tiers stay, and every question also gets an urgency score (consequence 40, money 30, unblocks 15, quick 15) and a label: Do now, Next, Can wait | 65, 66, 69, 132 |
+| **Answering** | Choices on a decision screen, effect shown before confirming | The suggested answer records at once and can be undone; a typed or other answer shows its effect, then Confirm. "What changes in my books?" explains, never repeats | 121, 122, 128 |
+| **Hand-over** | The tax advisor sees the same books, read-only | Sign-off asks first and never blocks. The tax advisor gets a finished hand-over: an audit report with what was left open first, then VAT, then the rest | 89, 123–126 |
+| **Layout** | Three panes with a top bar after the Dribbble reference | Each page has its own header inside one white content card, a collapsible sidebar with generic ERP sections, and the books screens (invoices, bank, accounts, customers, suppliers, VAT) | 85, 98, 101, 117, 119 |
+| **Copy** | Plain language for the finance lead | Measured: about 80 words a screen (210 on home), plain enough for a reader without a finance background, standard finance terms kept. Fewer words, more visuals: badges, bars, colour with its word | 90, 104, 105, 133, 134, 143 |
+| **Company check** | Not in the drafts | "Your company details" on home: company, currency, language and the people who use it, confirmed or changed | 38, 145 |
+| **Language** | English, a German switch an open question | German for the whole UI, chosen in the company details and switched live; the translation is in progress | Not yet logged |
+| **How we built it** | A fresh lead session per wave, four gated waves | One long lead session; wave 3 grew into a queue of about 27 items from Werner's walkthroughs | 99–130 |
+
+**Promised but not built**
+- A visible list of learned rules ("this also applies to the 36 other invoices"). Answers apply to a whole group in one go, but the product doesn't yet list what it learned (vision point 4).
+- A language model behind the guide and the views: both are scripted on local data, behind one interface a model can replace (decisions 11, 30).
+
+The feature list in section 8 still shows every feature as Planned; most are built. Updating those statuses is a separate task.
+
+---
+
 ## 8. Features
 
 Priority: **Must** = in the recording and the walkthrough · **Should** = built if time allows · **Could** = described only.
@@ -183,7 +208,8 @@ The guide (F9) leads it; every step is also a screen the customer can use withou
 - A replay of the migration driven only by `summary.loads` and `summary.counts`. Nothing is invented for the animation.
 - Steps: export received (1,877 rows, 72 duplicates, 1,770 invoices, 161 partners) → October update (17 corrected) → bank statement **stopped after 811 rows, nothing booked** → retried (1,329 of 1,362 matched) → checks (€24,929,183.08 on both sides).
 - The failed load stays visible in the error colour after the retry.
-- After the replay, an **import overview**, every figure from the data and each opening its lineage or list: records by kind (sales invoices, credit notes, supplier invoices, customers, suppliers, bank transactions with the matched count, accounts); what happened on the way (rows read, duplicates removed, invoices corrected by a later export, rows rejected, the failed load and its retry); open topics by urgency (Do now, Next, Can wait) and "found while checking".
+- **Onboarding overlay** (decision 146), over home on the first visit of whoever decides: welcome; the records found, counted up while the loads play; key figures (Looks alright, or Something seems off as a note for the tax advisor); company details (currency, language that switches the whole UI, the people); You are all set, with the things to review and Start review or Skip for now.
+- After the replay, an **import overview**, which is also **home** from then on (Home in the sidebar, and where the app opens; decision 145), under "Welcome, <first name>" with no button or search in the header (decision 144). In order: **key figures** (your company details, Looks right or Change, with a thank-you after saving; debits and credits, each marked Balanced and opening its lineage; open receivables, provisional while questions are open, and open payables, each opening its list on Invoices); **what came over**, one row per kind of record grouped as in the sidebar, with columns for came over, duplicates, corrected, with questions and a "ready" bar (the share with no open question), and the engine's details as chips (FX rate of the previous day, gross ≠ net + VAT, matched and unmatched payments, missing country, invalid VAT id, the load that ran twice). The invoice export carries the engine's totals for rows read, duplicates and rejects, because the engine does not split them by kind; Above it, **what's next?**: four numbered steps, each with why and a button, the step to do now in coral (review your books, with Start review; check what we spotted, which opens the findings in place; check your VAT figures; sign off and hand over; decisions 142, 145). Every figure comes from the data and each opens its list or lineage.
 - The one coral button starts on the Do now questions. The tax advisor sees the full counts and file names; the managing director doesn't come to this step.
 - About 8–10 s. Skip button. `prefers-reduced-motion` shows the end state at once. It plays once; a "replay" link stays on the timeline.
 - A load with `status: "running"` shows as in progress; a slow API call shows a skeleton.
@@ -382,3 +408,4 @@ A deterministic parser turns the sentence into a filter object, using the fields
 | 26 Nov 2026 | Reworded: the onboarding is the first touchpoint, not "the heart of the product" (decision #21). |
 | 26 Nov 2026 | Merged F2 (arrival replay), F3 (arrival overview) and F17 (onboarding) into F1, onboarding on first open (decision #20). |
 | 27 Nov 2026 | F4 and F9: the review is one conversation built with A2UI v1.0; the guide panel no longer opens on the review pages (decision #116, Q15). |
+| 28 Nov 2026 | Added section 7b: what changed since the first drafts. |

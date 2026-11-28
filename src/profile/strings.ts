@@ -3,7 +3,7 @@ import { LANGUAGES } from './types';
 // A profile's copy can live in `profile.json` (`strings`) and in one file per screen area,
 // `customers/<id>/strings/<area>.json`, so each screen's agent edits only its own file. The files are
 // merged into `strings` when the profile loads. Each area file has the same shape as `strings`:
-// `{ "en": { "key": "text" }, "de": { ... } }`.
+// `{ "en": { "key": "text" }, "de": { ... } }`. A translation can sit in `<area>.<language>.json`.
 
 export const STRING_AREAS = [
   'shell',
@@ -52,7 +52,10 @@ export function mergeStringAreas(raw: unknown, areas: Record<string, unknown> | 
   for (const area of names) {
     const where = `strings/${area}.json`;
     const file = (areas as Obj)[area];
-    if (!(STRING_AREAS as readonly string[]).includes(area)) {
+    // One language of an area may live in its own file, `<area>.<language>.json` (e.g. `review.de.json`), so a
+    // translation is written beside the English without touching it.
+    const areaName = area.replace(/\.[a-z]{2}$/, '');
+    if (!(STRING_AREAS as readonly string[]).includes(areaName)) {
       problems.push(`${where} is not a known string area (${STRING_AREAS.join(', ')}).`);
       continue;
     }

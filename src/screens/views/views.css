@@ -50,11 +50,14 @@
   background-color: var(--ds-content);
   box-shadow: 0 8px 24px var(--ds-c-0a0d12-a080);
 }
-.ds-chat > .ds-guide { flex: 1; min-height: 0; padding: 12px 16px 0; gap: 8px; }
+.ds-chat > .ds-guide { flex: 1; min-height: 0; padding: 20px 20px 0; gap: 12px; }
 /* The conversation gets the room: the trust line is one small line, and the suggestions sit tight under the field. */
 .ds-chat .ds-guide__trust { margin-top: 0; font-size: 12px; line-height: 16px; }
 .ds-chat .ds-guide__conversation { gap: 16px; }
 .ds-chat .ds-askbox__chips { gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .ds-chat .ds-askbox__chip { flex: none; white-space: nowrap; }
 .ds-chat .ds-guide__conversation { overflow-x: hidden; overflow-y: auto; min-height: 0; padding-bottom: 12px; }
-.ds-chat .ds-guide__ask { position: static; margin: 0 -16px; padding: 12px 16px 16px; border-top: 1px solid var(--ds-neutral-200); }
+.ds-chat .ds-guide__ask { position: static; margin: 0 -20px; padding: 16px 20px 20px; border-top: 1px solid var(--ds-neutral-100); }
+/* The drawer's header: the guide's name as a title, the trust line under it on a quiet band (decision 151). */
+.ds-chat .ds-guide__name { font-size: 18px; line-height: 28px; }
+.ds-chat .ds-guide__trust { margin: 0 -20px; padding: 8px 20px; background-color: var(--ds-tint); }

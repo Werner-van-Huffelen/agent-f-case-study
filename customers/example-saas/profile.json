@@ -4,6 +4,18 @@
   "locale": "de-DE",
   "language": "en",
   "chartOfAccounts": "SKR03",
+  "team": [
+    {
+      "role": "finance_lead",
+      "name": "Sam Taylor",
+      "email": "sam@example.com"
+    },
+    {
+      "role": "tax_advisor",
+      "name": "Alex Morgan",
+      "email": "alex@example.com"
+    }
+  ],
   "brand": {
     "accent": "#2f7d6d",
     "accentLight": "#4a9a89",

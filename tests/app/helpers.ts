@@ -25,5 +25,6 @@ let books: Promise<Books> | undefined;
 export const loadBooksOnce = (): Promise<Books> => (books ??= loadBooks());
 
 /** A storage that already holds a saved walkthrough for a customer. */
+// A saved walkthrough has been through the onboarding overlay unless a test says otherwise (decision 146).
 export const savedAs = (customerId: string, changes: Partial<AppState>) =>
-  fakeStorage({ [storageKey(customerId)]: JSON.stringify({ ...initialState(), ...changes }) });
+  fakeStorage({ [storageKey(customerId)]: JSON.stringify({ ...initialState(), onboarded: true, ...changes }) });

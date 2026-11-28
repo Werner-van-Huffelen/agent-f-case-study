@@ -54,9 +54,9 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  background: var(--ds-white);
-  border: 1px solid var(--ds-c-0c0e12);
-  border-radius: 4px;
+  background: var(--ds-content);
+  border: 1px solid var(--ds-neutral-200); /* light at rest, the dark ring on focus (decision 155) */
+  border-radius: 10px;
   cursor: pointer;
   font-family: inherit;
   font-weight: 400;
@@ -196,7 +196,7 @@
 }
 
 .ds-select__menu-items {
-  background: var(--ds-white);
+  background: var(--ds-content);
   border: 1px solid var(--ds-c-000000-a080);
   border-radius: 8px;
   padding: 4px 0;
@@ -338,8 +338,8 @@
 .ds-dropdown__trigger--button {
   gap: 8px;
   padding: 10px 14px;
-  background: var(--ds-white);
-  border: 1px solid var(--ds-c-0c0e12);
+  background: var(--ds-content);
+  border: 1px solid var(--ds-neutral-200); /* light at rest, the dark ring on focus (decision 155) */
   border-radius: 8px;
   font-weight: 600;
   font-size: 14px;
@@ -385,7 +385,7 @@
   z-index: 50;
   margin-top: 4px;
   min-width: 240px;
-  background: var(--ds-white);
+  background: var(--ds-content);
   border: 1px solid var(--ds-black);
   border-radius: 8px;
   overflow: hidden;
@@ -453,7 +453,7 @@
 
 .ds-dropdown-item:hover:not(.ds-dropdown-item--disabled) {
   background-color: var(--ds-neutral-100);
-  border-radius: 4px;
+  border-radius: 10px;
   margin: 0 4px;
   padding: 1px 2px;
 }
@@ -485,9 +485,9 @@
   justify-content: center;
   width: 16px;
   height: 16px;
-  border: 1px solid var(--ds-c-0c0e12);
-  border-radius: 4px;
-  background: var(--ds-white);
+  border: 1px solid var(--ds-neutral-200); /* light at rest, the dark ring on focus (decision 155) */
+  border-radius: 10px;
+  background: var(--ds-content);
   flex-shrink: 0;
   color: transparent;
 }

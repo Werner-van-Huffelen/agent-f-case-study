@@ -49,6 +49,20 @@ const everythingAnswered = async (): Promise<AppState['decisions']> => {
 };
 const groupHash = (id: string) => `#/decisions/${encodeURIComponent(id)}`;
 
+/** Through the onboarding overlay (decision 146) to its end, then Start review or Skip for now. */
+async function throughOverlay(end: RegExp | 'Skip for now' = /^Start with the \d+ that matter most$/) {
+  const dialog = () => within(screen.getByRole('dialog'));
+  fireEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: "Let's go" }));
+  const skip = dialog().queryByRole('button', { name: 'Skip' });
+  if (skip) fireEvent.click(skip);
+  fireEvent.click(dialog().getByRole('button', { name: 'Next' }));
+  fireEvent.click(dialog().getByRole('button', { name: 'Looks alright' }));
+  fireEvent.click(dialog().getByRole('button', { name: 'Save and continue' }));
+  fireEvent.click(dialog().getByRole('button', { name: end }));
+  // The review opens with how it works the first time (decision 158).
+  if (end !== 'Skip for now') fireEvent.click(await screen.findByRole('button', { name: 'Skip the intro' }));
+}
+
 describe('the welcome (step 0)', () => {
   it('greets the company by its profile name and offers one card per role the engine has', async () => {
     await renderApp({ storage: fakeStorage() });
@@ -67,12 +81,12 @@ describe('the welcome (step 0)', () => {
     expect(window.location.hash).toBe('#/welcome');
   });
 
-  it('stores the role, completes the step and goes to the arrival', async () => {
+  it('stores the role, completes the step and goes home, with the onboarding over it (decision 146)', async () => {
     const storage = fakeStorage();
     await renderApp({ storage });
     fireEvent.click(await button(/^Finance lead/));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Your books are in' })).toBeTruthy();
-    expect(window.location.hash).toBe('#/arrival');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Welcome, Dwight' })).toBeTruthy();
+    expect(window.location.hash).toBe('#/home');
     await waitFor(() => expect(savedOf(storage)).toMatchObject({ role: 'finance_lead', completed: [0] }));
   });
 
@@ -113,11 +127,11 @@ describe('the shell', () => {
   });
 
   it('gives each screen its own header with title, one line, search and the guide, and opens the palette from the search', async () => {
-    goTo('#/home');
+    goTo('#/books');
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
-    const heading = await screen.findByRole('heading', { level: 1, name: 'Your books' });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Invoices' });
     const header = heading.closest('.ds-page-header') as HTMLElement;
-    expect(header.textContent).toContain(copy('shell.subtitle.home'));
+    expect(header.querySelector('.ds-page-header__subtitle')!.textContent!.length).toBeGreaterThan(0);
     expect(within(header).getByText('⌘K')).toBeTruthy();
     // The guide is the floating chat, not a header button (decision 129).
     expect(within(header).queryByRole('button', { name: 'Ask your guide' })).toBeNull();
@@ -126,8 +140,15 @@ describe('the shell', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
+  it('keeps home bare: the welcome and its line, no search and no button in the header (decision 144)', async () => {
+    goTo('#/home');
+    await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Welcome, Dwight' });
+    const header = heading.closest('.ds-page-header') as HTMLElement;
+    expect(within(header).queryByRole('button')).toBeNull();
+  });
+
   it.each([
-    ['#/home', 'Your books'],
     ['#/decisions', 'To review'],
     ['#/books', 'Invoices'],
     ['#/handover', 'Hand it over'],
@@ -214,6 +235,7 @@ describe('the shell', () => {
   });
 
   it('opens the search from the hint and from the keyboard, empty for now', async () => {
+    goTo('#/books'); // home has no search field (decision 144); ⌘K still works there
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] }) });
     fireEvent.click(await button(/^Search/));
     expect(await screen.findByRole('dialog', { name: 'Search' })).toBeTruthy();
@@ -229,13 +251,10 @@ describe('the shell', () => {
     const first = await renderApp({ storage });
     fireEvent.click(await button(/^Finance lead/));
 
-    // 1 the arrival plays the engine's steps; Skip shows the outcome, and Continue carries on
-    expect(await screen.findByRole('heading', { level: 1, name: 'Your books are in' })).toBeTruthy();
+    // 1 and 2: the onboarding over home plays the loads, shows the figures and the company, and starts the review
+    expect(await screen.findByRole('heading', { level: 2, name: 'Welcome, Dwight' })).toBeTruthy();
     expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull(); // not until the steps have been shown
-    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
-    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull(); // the way on is the start button
-    fireEvent.click(await button(/^Start with the \d+ that need you$/));
+    await throughOverlay();
     // The guide opens after the arrival (it is remembered), but not beside the review: that is a conversation of its own.
     await waitFor(() => expect(savedOf(storage).guideOpen).toBe(true));
     expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
@@ -263,7 +282,7 @@ describe('the shell', () => {
     await waitFor(() => expect(savedOf(second).completed).toEqual([0, 1, 2, 3, 4, 5]));
     expect(savedOf(second).signedOff).toMatchObject({ by: 'finance_lead' });
     expect(screen.getByRole('status').textContent).not.toContain('Finance lead (Finance lead)');
-    expect(screen.getByRole('status').textContent).toMatch(/Finance lead signed off on/);
+    expect(screen.getByRole('status').textContent).toMatch(/Dwight Schrute \(Finance lead\) signed off on/); // the person from the company details (decision 157)
     expect(screen.queryByText('Getting started')).toBeNull(); // all done: the card goes away
   });
 
@@ -277,7 +296,7 @@ describe('the shell', () => {
     expect(document.querySelector('.ds-shell__main')!.className).toContain('ds-shell__main--overlay-open');
 
     // a number opens its lineage in the side column; the chat stays where it was
-    fireEvent.click((await screen.findAllByRole('button', { name: /^Books balance/ }))[0]);
+    fireEvent.click((await screen.findAllByRole('button', { name: /^Debits/ }))[0]);
     const lineage = await screen.findByRole('complementary', { name: 'Where this number comes from' });
     expect(lineage.className).toContain('ds-shell__panel--side');
     expect(screen.getByRole('complementary', { name: 'Guide' })).toBeTruthy();
@@ -298,7 +317,7 @@ describe('the shell', () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1], guideOpen: false });
     goTo('#/home');
     await renderApp({ storage });
-    const opener = (await screen.findAllByRole('button', { name: /^Books balance/ }))[0];
+    const opener = (await screen.findAllByRole('button', { name: /^Debits/ }))[0];
     opener.focus();
     fireEvent.click(opener);
     await screen.findByRole('complementary', { name: 'Where this number comes from' });
@@ -331,7 +350,7 @@ describe('the shell', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Tax advisor/ }));
     expect(screen.queryByRole('menu', { name: 'Switch role' })).toBeNull();
     // The tax advisor can see home too, so the view stays.
-    expect(await screen.findByRole('heading', { level: 1, name: 'Your books' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome, Angela' })).toBeTruthy();
     await waitFor(() => expect(savedOf(storage)).toMatchObject({ role: 'tax_advisor', completed: [0, 1, 2] }));
     expect(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByText('Tax advisor')).toBeTruthy();
   });
@@ -356,19 +375,18 @@ describe('resuming', () => {
     expect(window.location.hash).toBe('#/books');
   });
 
-  it('lands on the next step left when the address names no screen, and writes it to the address', async () => {
+  it('lands on home when the address names no screen, and writes it to the address (decision 145)', async () => {
     const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] });
     await renderApp({ storage });
-    expect(await screen.findByRole('heading', { level: 1, name: 'To review' })).toBeTruthy();
-    expect(window.location.hash).toBe('#/decisions');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome, Dwight' })).toBeTruthy();
+    expect(window.location.hash).toBe('#/home');
   });
 
   it('survives a reload: render again with the same storage', async () => {
     const storage = fakeStorage();
     const first = await renderApp({ storage });
     fireEvent.click(await button(/^Finance lead/));
-    fireEvent.click(await button('Skip'));
-    fireEvent.click(await button(/^Start with the \d+ that need you$/)); // arrival done
+    await throughOverlay(); // arrival done
     await screen.findByText('2 of 5 done');
     first.unmount();
 
@@ -382,18 +400,18 @@ describe('resuming', () => {
   it('ignores an address that names no screen', async () => {
     goTo('#/nowhere');
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0] }) });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Your books are in' })).toBeTruthy();
-    expect(window.location.hash).toBe('#/arrival');
+    expect(await screen.findByRole('heading', { level: 1, name: /^Welcome, / })).toBeTruthy();
+    expect(window.location.hash).toBe('#/home');
   });
 
   it('follows the back button', async () => {
     goTo('#/home');
     await renderApp({ storage: savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2, 3, 4, 5] }) });
-    await screen.findByRole('heading', { level: 1, name: 'Your books' });
+    await screen.findByRole('heading', { level: 1, name: 'Welcome, Dwight' });
     fireEvent.click(within(screen.getByRole('complementary', { name: 'Sidebar navigation' })).getByRole('button', { name: /^Invoices/ }));
     await screen.findByRole('heading', { level: 1, name: 'Invoices' });
     window.history.back();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Your books' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome, Dwight' })).toBeTruthy();
   });
 });
 
@@ -517,7 +535,7 @@ describe('the customer', () => {
     const storage = fakeStorage();
     const first = await renderApp({ storage });
     fireEvent.click(await button(/^Finance lead/));
-    await screen.findByRole('heading', { level: 1, name: 'Your books are in' });
+    await screen.findByRole('heading', { level: 1, name: /^Welcome, / });
     first.unmount();
     goTo('');
     await renderApp({ storage, search: '?customer=example-saas' });

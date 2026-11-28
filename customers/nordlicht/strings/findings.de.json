@@ -1,0 +1,23 @@
+{
+  "de": {
+    "finding.silentOverpayment.title": "Zu viel bezahlte Rechnungen",
+    "finding.silentOverpayment.why": "{count} Rechnungen wurden mit mehr bezahlt, als sie wert waren, und das alte System hat nie gefragt, was mit der Differenz geschehen soll.",
+    "finding.silentOverpayment.cause.correctedDownAfterPayment": "Jede Rechnung wurde nach der vollständigen Zahlung des Kunden nach unten korrigiert.",
+    "finding.silentOverpayment.cause.unknown": "Die Daten zeigen nicht, warum diese Rechnungen zu viel bezahlt wurden.",
+    "finding.bankTransactionAfterLoad.title": "Banktransaktionen mit unmöglichen Daten",
+    "finding.bankTransactionAfterLoad.why": "{count} Banktransaktionen sind auf einen Tag nach dem Laden ihres Kontoauszugs datiert. Prüfen Sie sie, bevor Sie sich auf die Zahlungen verlassen, die sie als bezahlt markieren.",
+    "finding.currencyMislabelled.title": "Beträge mit falscher Währung",
+    "finding.currencyMislabelled.why": "{count} Fragen zeigen Beträge in {labelledCurrency}, die Rechnungen dahinter sind aber in einer anderen Währung.",
+    "finding.openCreditNotesLeftOut.title": "Gutschriften fehlen in den Forderungen",
+    "finding.openCreditNotesLeftOut.why": "{count} Gutschriften sind noch offen, werden aber nicht von Ihren offenen Forderungen abgezogen. Ihr Steuerberater sollte entscheiden, ob sie verrechnet werden.",
+    "finding.openCreditNotesLeftOut.reported.openInvoicesOnly": "Das alte System meldet nur die offenen Rechnungen.",
+    "finding.openCreditNotesLeftOut.reported.other": "Die Zahl des alten Systems passt nicht zu den offenen Rechnungen.",
+    "finding.amount.overpaid": "Zu viel bezahlt",
+    "finding.amount.transactions": "Transaktionen",
+    "finding.amount.asLabelled": "Betrag laut Ausweis",
+    "finding.amount.reported": "Gemeldete Forderungen",
+    "finding.amount.openInvoices": "Offene Rechnungen",
+    "finding.amount.creditNotesLeftOut": "Nicht berücksichtigte Gutschriften",
+    "finding.amount.netPosition": "Forderungen nach Gutschriften"
+  }
+}

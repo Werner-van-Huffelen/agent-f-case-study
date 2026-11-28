@@ -1,10 +1,54 @@
-import { useAppData, useNavigator, useT } from '../../app';
+import { useState } from 'react';
+import { useApp, useAppData, useNavigator, usePermissions, useT } from '../../app';
 import { hasString } from '../../app/titles';
-import { Amount, Badge, Button, Disclosure, EmptyState, Icon } from '../../components';
+import { Amount, Badge, Button, Disclosure, EmptyState, Icon, TextareaField } from '../../components';
 import type { Finding } from '../../domain';
 import { useProfile } from '../../profile';
 import { roleNameOf } from './roles';
 import { useQuickCheck } from './answers';
+
+/**
+ * What the finance lead does with a finding (decision 157): "Got it" marks it read; a note goes to the tax
+ * advisor with the hand-over. Read findings can be taken back until sign-off. Readers only see the note.
+ */
+function FindingActions({ id }: { id: string }) {
+  const t = useT();
+  const { state, actions } = useApp();
+  const { canDecide } = usePermissions();
+  const [writing, setWriting] = useState(false);
+  const [note, setNote] = useState('');
+  const read = state.findingsRead[id];
+  const locked = state.signedOff !== null;
+
+  if (read) {
+    return (
+      <div className="ds-home__finding-actions">
+        {read.note && <p className="ds-home__finding-note">{t('home.findings.note.saved', { note: read.note })}</p>}
+        {canDecide && !locked && (
+          <Button hierarchy="link-gray" size="sm" onClick={() => actions.unreadFinding(id)}>{t('home.findings.unread')}</Button>
+        )}
+      </div>
+    );
+  }
+  if (!canDecide || locked) return null;
+  if (writing) {
+    return (
+      <div className="ds-home__finding-actions ds-home__finding-actions--note">
+        <TextareaField label={t('home.findings.note.label')} value={note} onChange={(e) => setNote(e.target.value)} hintText={t('home.findings.note.hint')} />
+        <div className="ds-home__finding-buttons">
+          <Button hierarchy="primary" size="sm" disabled={note.trim() === ''} onClick={() => actions.readFinding(id, note)}>{t('home.findings.note.save')}</Button>
+          <Button hierarchy="link-gray" size="sm" onClick={() => setWriting(false)}>{t('company.cancel')}</Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="ds-home__finding-buttons">
+      <Button hierarchy="secondary" size="sm" onClick={() => actions.readFinding(id)}>{t('home.findings.gotIt')}</Button>
+      <Button hierarchy="link-gray" size="sm" onClick={() => setWriting(true)}>{t('home.findings.note.add')}</Button>
+    </div>
+  );
+}
 
 /** The amount a finding's line shows: the one that says how much is at stake. The others wait in the details. */
 const HEADLINE_AMOUNTS = ['finding.amount.overpaid', 'finding.amount.transactions', 'finding.amount.creditNotesLeftOut'];
@@ -20,6 +64,7 @@ export function Findings() {
   const { findings } = useAppData();
   const { go, openPanel } = useNavigator();
   const answers = useQuickCheck();
+  const { state } = useApp();
   const corrections = Object.entries(answers).flatMap(([item, answer]) => (answer.status === 'corrected' ? [{ item, ...answer }] : []));
 
   const amountOf = (finding: Finding, key: string, cents: number, currency: string, index: number) => (
@@ -58,7 +103,11 @@ export function Findings() {
                   label={title}
                   aside={
                     <span className="ds-home__finding-aside">
-                      <Badge size="sm" color="warning" icon="only" iconElement={<Icon name="alert-triangle" size={12} />} />
+                      {state.findingsRead[finding.id] ? (
+                        <Badge size="sm" color="success" icon="icon-leading" iconElement={<Icon name="check" size={12} />}>{t('home.findings.read')}</Badge>
+                      ) : (
+                        <Badge size="sm" color="warning" icon="only" iconElement={<Icon name="alert-triangle" size={12} />} />
+                      )}
                       {shown && amountOf(finding, shown.key, shown.cents, shown.currency, headline)}
                     </span>
                   }
@@ -82,6 +131,7 @@ export function Findings() {
                         {toDecisions ? t('home.findings.link.decisions') : t('home.findings.link.books')}
                       </Button>
                     </div>
+                    <FindingActions id={finding.id} />
                   </div>
                 </Disclosure>
               </li>

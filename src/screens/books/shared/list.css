@@ -2,7 +2,7 @@
 .ds-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   font-family: var(--ds-font-sans);
   color: var(--ds-neutral-950);
 }
@@ -44,8 +44,8 @@
 .ds-list__total .ds-amount { font-weight: 600; width: auto; }
 .ds-list__note { color: var(--ds-c-61615b); font-size: 14px; line-height: 20px; }
 
-.ds-list__primary { font-weight: 500; }
-.ds-list__secondary { color: var(--ds-c-61615b); font-size: 14px; line-height: 20px; }
+.ds-list__primary { font-weight: 500; white-space: nowrap; } /* a record number never breaks (decision 155) */
+.ds-list__secondary { color: var(--ds-c-61615b); font-size: 12px; line-height: 16px; }
 .ds-list__cell { display: flex; flex-direction: column; gap: 2px; }
 .ds-list__links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .ds-list__unknown { color: var(--ds-c-61615b); }

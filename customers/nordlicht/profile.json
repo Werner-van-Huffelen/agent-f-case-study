@@ -4,6 +4,23 @@
   "locale": "de-DE",
   "language": "en",
   "chartOfAccounts": "SKR04",
+  "team": [
+    {
+      "role": "finance_lead",
+      "name": "Dwight Schrute",
+      "email": "dwight.schrute@nordlicht.example"
+    },
+    {
+      "role": "tax_advisor",
+      "name": "Angela Martin",
+      "email": "angela.martin@kanzlei-martin.example"
+    },
+    {
+      "role": "owner",
+      "name": "Michael Scott",
+      "email": "michael.scott@nordlicht.example"
+    }
+  ],
   "brand": {
     "accent": "#c8a84e",
     "accentLight": "#d4b85e",
@@ -49,6 +66,19 @@
     "customer": "customer",
     "supplier": "supplier",
     "invoice": "invoice"
+  },
+  "vocabularies": {
+    "de": {
+      "customer": "Kunde",
+      "customers": "Kunden",
+      "customer.gen": "Kunden",
+      "customer.acc": "Kunden",
+      "supplier": "Lieferant",
+      "suppliers": "Lieferanten",
+      "supplier.compound": "Lieferanten",
+      "invoice": "Rechnung",
+      "invoices": "Rechnungen"
+    }
   },
   "strings": {
     "en": {

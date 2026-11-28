@@ -7,6 +7,9 @@ import { ScreenHeader } from '../../app/ScreenHeader';
 import { useT } from '../../profile';
 import { progressOf } from '../decisions/model';
 import { ReviewThread } from './ReviewThread';
+import { ReviewIntro } from './ReviewIntro';
+import { takeReviewIntroDue } from './intro';
+import { Button, Icon } from '../../components';
 
 /** The review (Q15): the page header and the conversation. `#/decisions/<group>` starts the conversation at that group. */
 export function ReviewScreen() {
@@ -17,6 +20,8 @@ export function ReviewScreen() {
   const counts = useOpenCounts();
   // A new epoch starts the conversation again, at the group the address names.
   const [start, setStart] = useState<{ epoch: number; groupId: string | null }>({ epoch: 0, groupId });
+  // How the review works (decision 158): once, the first time the review opens after the onboarding; the header link brings it back.
+  const [intro, setIntro] = useState(() => takeReviewIntroDue());
   const restart = useCallback((next: string | null) => setStart((before) => ({ epoch: before.epoch + 1, groupId: next })), []);
 
   const openGroups = groups.filter((group) => progressOf(group, state.decisions).open.length > 0).length;
@@ -38,10 +43,19 @@ export function ReviewScreen() {
         titleId="ds-decisions-title"
         subtitle={subtitle}
         // Back to the overview (decision 120): the briefing at the start of the conversation.
-        back={groupId ? { label: t('review.back.overview'), onClick: () => { go('decisions'); restart(null); } } : undefined}
+        back={groupId && !intro ? { label: t('review.back.overview'), onClick: () => { go('decisions'); restart(null); } } : undefined}
+        actions={intro ? undefined : (
+          <Button hierarchy="link-gray" size="sm" iconLeading={<Icon name="help-circle" size={16} />} onClick={() => setIntro(true)}>
+            {t('reviewIntro.open')}
+          </Button>
+        )}
       />
       <section aria-labelledby="ds-decisions-title">
-        <ReviewThread key={start.epoch} startGroupId={start.groupId} onRestart={restart} />
+        {intro ? (
+          <ReviewIntro onStart={() => setIntro(false)} onSkip={() => setIntro(false)} />
+        ) : (
+          <ReviewThread key={start.epoch} startGroupId={start.groupId} onRestart={restart} />
+        )}
       </section>
     </>
   );

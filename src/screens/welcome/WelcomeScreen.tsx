@@ -1,10 +1,9 @@
-import { getPermissions, useProfile, useT } from '../../profile';
+import { useProfile, useT } from '../../profile';
 import { useAppData } from '../../app/AppData';
 import { useApp } from '../../app/AppState';
 import { useNavigator } from '../../app/Navigation';
 import { ProfileNoticeAlert } from '../../app/ProfileNoticeAlert';
 import { roleIdToWords } from '../../app/titles';
-import { resumeView } from '../../app/views';
 import './welcome.css';
 
 /**
@@ -24,7 +23,8 @@ export function WelcomeScreen() {
   const pick = (roleId: string) => {
     actions.selectRole(roleId);
     actions.completeStep(0);
-    go(resumeView([...state.completed, 0], getPermissions(profile, roleId).view));
+    // Everyone lands on home; someone who decides gets the onboarding over it (decision 146).
+    go('home');
   };
 
   return (

@@ -13,7 +13,7 @@ const ITEMS: QuickCheckItem[] = ['company', 'people', 'language'];
  * "Looks right" confirms them (and the people and language behind them); "Change" opens the rest, where
  * a correction is a note for the tax advisor. Nothing in the books changes.
  */
-export function QuickCheck({ company }: { company: string }) {
+export function QuickCheck({ company, primary = false }: { company: string; /** The step to do now (decision 145): its confirm is the page's one coral button. */ primary?: boolean }) {
   const t = useT();
   const profile = useProfile();
   const { role } = useRole();
@@ -60,7 +60,7 @@ export function QuickCheck({ company }: { company: string }) {
       {canDecide && !changing && (
         <div className="ds-home__check-actions">
           {!answer && (
-            <Button hierarchy="secondary" size="sm" onClick={confirm}>
+            <Button hierarchy={primary ? 'cta' : 'secondary'} size="sm" onClick={confirm}>
               {t('home.check.confirm')}
             </Button>
           )}

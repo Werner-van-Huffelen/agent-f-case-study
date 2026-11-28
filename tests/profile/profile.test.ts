@@ -213,6 +213,19 @@ describe('an invalid profile fails with a useful message', () => {
 });
 
 describe('t()', () => {
+  it('takes a word from the UI language\'s own vocabulary first, with the form the string names, then the profile\'s (decision 154)', () => {
+    const profile = tiny();
+    profile.vocabulary = { customer: 'customer', invoice: 'invoice' };
+    profile.vocabularies = { de: { customers: 'Kunden', 'customer.gen': 'Kunden' } };
+    profile.strings.de = { 'a.plural': '{count} {vocab.customers}', 'a.case': 'Konto des {vocab.customer.gen}', 'a.fallback': '{vocab.invoice}' };
+    const { t: tr } = createTranslator(profile, { dev: true });
+    expect(tr('a.plural', { count: 3 })).toBe('3 Kunden');
+    expect(tr('a.case')).toBe('Konto des Kunden');
+    expect(tr('a.fallback')).toBe('invoice');
+    expect(validateProfile({ ...clone(loadProfile('nordlicht')), vocabularies: { fr: {} } }).join(' ')).toMatch(/vocabularies\.fr/);
+  });
+
+
   beforeEach(() => clearMissingKeys());
 
   it('fills in {param} placeholders, in the active language', () => {

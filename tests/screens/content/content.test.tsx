@@ -13,6 +13,11 @@ import { visibleWords, wordCount } from './words';
 // lines of at most ten words, and no placeholder or missing string anywhere in what a screen renders.
 
 const BUDGET = 90; // "about 80"
+// The arrival is the import summary: a table of records, key figures and four steps with a line each.
+// Werner raised its limit (28 Nov, decision 143); it still may not grow past this.
+const ARRIVAL_BUDGET = 240; // 210 (decision 143), plus the company details card (decision 146)
+// Home is the same overview since decision 145.
+const budgetOf = (name: string) => (name === 'arrival' || name === 'home' ? ARRIVAL_BUDGET : BUDGET);
 const profile = loadProfile('nordlicht');
 const customers = ['nordlicht', 'example-saas'];
 
@@ -47,7 +52,7 @@ describe('words visible before anything is expanded', () => {
       const root = await open();
       // The review is a thread: its words are the conversation's; the composer and its five chips stand there all the time.
       const words = visibleWords(root.querySelector('[role="log"]') ?? root);
-      expect(words, `${name}: ${words} words`).toBeLessThanOrEqual(BUDGET);
+      expect(words, `${name}: ${words} words`).toBeLessThanOrEqual(budgetOf(name));
       cleanup();
     }
   });
@@ -61,7 +66,7 @@ describe('words visible before anything is expanded', () => {
     ];
     for (const [name, open] of screens) {
       const words = visibleWords(await open());
-      expect(words, `${name}: ${words} words`).toBeLessThanOrEqual(BUDGET);
+      expect(words, `${name}: ${words} words`).toBeLessThanOrEqual(budgetOf(name));
       cleanup();
     }
   });

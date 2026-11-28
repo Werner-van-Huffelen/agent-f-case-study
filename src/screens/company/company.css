@@ -1,0 +1,83 @@
+/* Your company details (decision 146): rows of label and value, the form when changing. */
+.ds-company { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.ds-company__rows { display: flex; flex-direction: column; margin: 0; }
+.ds-company__row { display: grid; grid-template-columns: minmax(96px, 40%) minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--ds-neutral-100); font-size: 14px; line-height: 20px; }
+.ds-company__row:first-child { border-top: none; padding-top: 0; }
+.ds-company__row dt { color: var(--ds-c-61615b); }
+.ds-company__row dd { display: flex; flex-direction: column; margin: 0; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.ds-company__email { font-weight: 400; font-size: 12px; color: var(--ds-c-61615b); }
+.ds-company__saved { margin: 0; }
+.ds-company__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ds-company__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; align-items: start; }
+.ds-company__field { display: flex; flex-direction: column; gap: 6px; }
+.ds-company__label { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--ds-neutral-950); }
+.ds-company__people { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: none; }
+.ds-company__person-fields { display: grid; grid-template-columns: 120px repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.ds-company__role { padding-bottom: 10px; font-size: 14px; color: var(--ds-c-61615b); }
+@media (max-width: 640px) { .ds-company__person-fields { grid-template-columns: minmax(0, 1fr); } .ds-company__role { padding: 0; } }
+
+/* Confetti: a short burst from the top of its container; nothing under reduced motion. */
+.ds-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ds-confetti__piece { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation-name: ds-confetti-fall; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); animation-fill-mode: both; }
+.ds-confetti__piece:nth-child(3n) { width: 6px; height: 6px; border-radius: 999px; }
+@keyframes ds-confetti-fall {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate(var(--drift), 320px) rotate(var(--spin)); }
+}
+@media (prefers-reduced-motion: reduce) { .ds-confetti { display: none; } }
+.ds-confetti__piece:nth-child(1) { left: 43%; background-color: var(--ds-warning); animation-delay: 77ms; animation-duration: 1504ms; --drift: -51px; --spin: -442deg; }
+.ds-confetti__piece:nth-child(2) { left: 70%; background-color: var(--ds-success); animation-delay: 48ms; animation-duration: 1474ms; --drift: 56px; --spin: -422deg; }
+.ds-confetti__piece:nth-child(3) { left: 66%; background-color: var(--ds-error); animation-delay: 109ms; animation-duration: 1138ms; --drift: -5px; --spin: -364deg; }
+.ds-confetti__piece:nth-child(4) { left: 55%; background-color: var(--ds-neutral-300); animation-delay: 35ms; animation-duration: 1346ms; --drift: 10px; --spin: -355deg; }
+.ds-confetti__piece:nth-child(5) { left: 56%; background-color: var(--ds-primary); animation-delay: 30ms; animation-duration: 1679ms; --drift: -32px; --spin: -287deg; }
+.ds-confetti__piece:nth-child(6) { left: 82%; background-color: var(--ds-warning); animation-delay: 321ms; animation-duration: 1696ms; --drift: 13px; --spin: -414deg; }
+.ds-confetti__piece:nth-child(7) { left: 76%; background-color: var(--ds-success); animation-delay: 203ms; animation-duration: 1150ms; --drift: -55px; --spin: -88deg; }
+.ds-confetti__piece:nth-child(8) { left: 73%; background-color: var(--ds-error); animation-delay: 68ms; animation-duration: 1396ms; --drift: -42px; --spin: 318deg; }
+.ds-confetti__piece:nth-child(9) { left: 71%; background-color: var(--ds-neutral-300); animation-delay: 60ms; animation-duration: 1684ms; --drift: 11px; --spin: 91deg; }
+.ds-confetti__piece:nth-child(10) { left: 89%; background-color: var(--ds-primary); animation-delay: 92ms; animation-duration: 1205ms; --drift: -13px; --spin: -156deg; }
+.ds-confetti__piece:nth-child(11) { left: 14%; background-color: var(--ds-warning); animation-delay: 280ms; animation-duration: 1164ms; --drift: 19px; --spin: -418deg; }
+.ds-confetti__piece:nth-child(12) { left: 28%; background-color: var(--ds-success); animation-delay: 254ms; animation-duration: 1644ms; --drift: 39px; --spin: 335deg; }
+.ds-confetti__piece:nth-child(13) { left: 42%; background-color: var(--ds-error); animation-delay: 238ms; animation-duration: 1699ms; --drift: -14px; --spin: 388deg; }
+.ds-confetti__piece:nth-child(14) { left: 40%; background-color: var(--ds-neutral-300); animation-delay: 127ms; animation-duration: 1284ms; --drift: -50px; --spin: -41deg; }
+.ds-confetti__piece:nth-child(15) { left: 75%; background-color: var(--ds-primary); animation-delay: 153ms; animation-duration: 1637ms; --drift: 52px; --spin: 473deg; }
+.ds-confetti__piece:nth-child(16) { left: 45%; background-color: var(--ds-warning); animation-delay: 229ms; animation-duration: 1394ms; --drift: -45px; --spin: -391deg; }
+.ds-confetti__piece:nth-child(17) { left: 67%; background-color: var(--ds-success); animation-delay: 214ms; animation-duration: 1268ms; --drift: -41px; --spin: 160deg; }
+.ds-confetti__piece:nth-child(18) { left: 64%; background-color: var(--ds-error); animation-delay: 215ms; animation-duration: 1140ms; --drift: 37px; --spin: -382deg; }
+.ds-confetti__piece:nth-child(19) { left: 73%; background-color: var(--ds-neutral-300); animation-delay: 293ms; animation-duration: 1421ms; --drift: 28px; --spin: 156deg; }
+.ds-confetti__piece:nth-child(20) { left: 46%; background-color: var(--ds-primary); animation-delay: 304ms; animation-duration: 1608ms; --drift: -52px; --spin: 394deg; }
+.ds-confetti__piece:nth-child(21) { left: 13%; background-color: var(--ds-warning); animation-delay: 138ms; animation-duration: 1585ms; --drift: -53px; --spin: -407deg; }
+.ds-confetti__piece:nth-child(22) { left: 95%; background-color: var(--ds-success); animation-delay: 158ms; animation-duration: 1691ms; --drift: -24px; --spin: 372deg; }
+.ds-confetti__piece:nth-child(23) { left: 93%; background-color: var(--ds-error); animation-delay: 197ms; animation-duration: 1455ms; --drift: 60px; --spin: -494deg; }
+.ds-confetti__piece:nth-child(24) { left: 61%; background-color: var(--ds-neutral-300); animation-delay: 181ms; animation-duration: 1272ms; --drift: 3px; --spin: -301deg; }
+.ds-company__person-fields > *, .ds-company__fields > * { min-width: 0; }
+/* The design system's field is 320px wide; here it takes its column. */
+.ds-company .ds-input-field, .ds-company .ds-input-field__input-with-label, .ds-company .ds-input-field__input-row, .ds-company .ds-input-field__input, .ds-company .ds-input-field__content, .ds-company .ds-input-field__native { width: 100%; min-width: 0; }
+.ds-company .ds-select { width: 100%; min-width: 0; }
+.ds-company .ds-company__languages { width: 100%; }
+
+/* Chips (decision 148): one choice as pills; the chosen one tinted coral with a check. */
+.ds-company__chip-fields { display: flex; flex-direction: column; gap: 16px; }
+.ds-company__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ds-chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--ds-neutral-200); border-radius: 10px; background-color: var(--ds-content); font: inherit; font-size: 14px; color: var(--ds-neutral-950); cursor: pointer; }
+.ds-chip:hover { border-color: var(--ds-neutral-300); }
+.ds-chip:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
+.ds-chip--on { border-color: var(--ds-coral); background-color: color-mix(in srgb, var(--ds-coral) 12%, var(--ds-content)); }
+.ds-company__hint { font-size: 12px; line-height: 16px; color: var(--ds-c-61615b); }
+
+/* People (decision 150): a row like the company row, an initial in a dark tile, the name (with "You" for
+   the person signed in), the role and e-mail under it, and an edit button at the end that opens the fields. */
+.ds-company__person { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--ds-neutral-200); border-radius: 14px; }
+.ds-company__person--editing { border-color: var(--ds-neutral-300); }
+.ds-company__person-row { display: flex; align-items: center; gap: 12px; }
+.ds-company__avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background-color: var(--ds-primary); color: var(--ds-cream); font-weight: 600; }
+.ds-company__person-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.ds-company__person-name { font-size: 14px; line-height: 20px; font-weight: 600; }
+.ds-company__you { font-weight: 400; color: var(--ds-c-61615b); }
+.ds-company__person-line { overflow: hidden; font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); text-overflow: ellipsis; white-space: nowrap; }
+.ds-company__edit { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: var(--ds-c-61615b); cursor: pointer; }
+.ds-company__edit:hover { background-color: var(--ds-neutral-50); color: var(--ds-neutral-950); }
+.ds-company__edit:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
+.ds-company__person .ds-company__person-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) { .ds-company__person .ds-company__person-fields { grid-template-columns: minmax(0, 1fr); } }
+.ds-company__people--list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ds-company__people { min-width: 0; min-inline-size: 0; }

@@ -4,6 +4,8 @@ A customer-facing front end for a company moving its accounting history into Age
 
 Built for Agent F's case study, on the migration engine's output for one customer.
 
+> **Licence:** © 2026 Werner van Huffelen. Shared solely to evaluate my application to Agent F. Not licensed for any other use: no copying, modifying or reusing the code, design or documents without written permission.
+
 ## Run it
 
 You need Node 20 or later.
@@ -43,6 +45,7 @@ A new customer gets their own version from a settings file in `customers/`, not 
 ## Documents
 
 - [Customer document (press release and FAQ)](docs/customer-document.md)
+- [Design rationale](docs/design-rationale.md): the journey, the key screens, what was rejected, and how a new customer gets their own version
 - [Product requirements](docs/prd.md)
 - [Decision log](docs/decision-log.md)
 - [How AI agents built it](docs/agents/framework.md) and the [agent log](docs/agent-log.md)

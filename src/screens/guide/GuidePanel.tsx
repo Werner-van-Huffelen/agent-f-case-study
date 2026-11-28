@@ -70,10 +70,17 @@ export function GuidePanel({ onClose, closeLabel, closeAriaLabel, placeholder }:
       canDecide: permissions.canDecide,
       steps: stepsFor(permissions.view),
       canOpen: GUIDE_VIEWS.filter((view) => canOpenView(permissions.view, view)),
-      skipped: session.skipped,
+      // A group whose open questions all wait for a customer's reply has nothing to ask now (decision 157).
+      skipped: [
+        ...session.skipped,
+        ...groups.filter((g) => {
+          const open = g.decisionIds.filter((id) => !(id in state.decisions));
+          return open.length > 0 && open.every((id) => id in state.waiting);
+        }).map((g) => g.id),
+      ],
       pending: session.pending,
     }),
-    [books, groups, findings, state.step, state.completed, state.decisions, state.signedOff, permissions.canDecide, permissions.view, session.skipped, session.pending],
+    [books, groups, findings, state.step, state.completed, state.decisions, state.waiting, state.signedOff, permissions.canDecide, permissions.view, session.skipped, session.pending],
   );
   const turn = useMemo(() => nextTurn(input), [input]);
 

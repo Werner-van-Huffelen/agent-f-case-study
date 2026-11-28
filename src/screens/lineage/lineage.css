@@ -5,18 +5,21 @@
   height: 100%;
   border-left: none;
   box-shadow: none;
-  animation: none;
+  animation: none; /* the drawer around it slides in (decision 151) */
 }
+.ds-lineage .ds-slideout__header { padding: 20px 24px 12px; }
+.ds-lineage .ds-slideout__title { font-size: 18px; line-height: 28px; }
+.ds-lineage .ds-slideout__tabs { padding: 0 16px; }
 
 /* The panel body has no padding of its own: the content sets the 20px, so rows can bleed through it to the panel edge (decision 139). */
 .ds-lineage .ds-slideout__body { padding: 0; }
-.ds-lineage__content { display: flex; flex-direction: column; gap: 16px; padding: 20px 20px 24px; }
+.ds-lineage__content { display: flex; flex-direction: column; gap: 24px; padding: 24px 24px 32px; }
 .ds-lineage__content:focus { outline: none; }
 
 .ds-lineage__section { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .ds-lineage__section > .ds-alert,
 .ds-lineage__section > .ds-table-wrapper { align-self: stretch; }
-.ds-lineage__heading { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ds-neutral-950); }
+.ds-lineage__heading { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ds-neutral-950); }
 .ds-lineage__note { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
 
 .ds-lineage__rows { display: flex; flex-direction: column; align-self: stretch; margin: 0; }
@@ -25,9 +28,9 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  margin: 0 -20px;
-  padding: 10px 20px;
-  border-bottom: 1px solid var(--ds-neutral-200);
+  margin: 0 -24px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--ds-neutral-100);
 }
 .ds-lineage__label { flex-shrink: 0; font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
 .ds-lineage__value { margin: 0; min-width: 0; font-size: 14px; line-height: 20px; text-align: right; overflow-wrap: anywhere; color: var(--ds-neutral-950); }
@@ -40,7 +43,7 @@
 
 /* A group (a customer and its open invoices): a divided row, not a box inside the panel (decision 127).
    The head is a grid, so the name always keeps its column: name and count on the left, the subtotal on the right. */
-.ds-lineage__group { display: flex; flex-direction: column; gap: 8px; align-self: stretch; margin: 0 -20px; padding: 12px 20px; border-top: 1px solid var(--ds-neutral-200); }
+.ds-lineage__group { display: flex; flex-direction: column; gap: 8px; align-self: stretch; margin: 0 -24px; padding: 12px 24px; border-top: 1px solid var(--ds-neutral-200); }
 .ds-lineage__group:first-child { border-top: 0; padding-top: 0; }
 .ds-lineage__group-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; }
 .ds-lineage__group-title { grid-column: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: break-word; }

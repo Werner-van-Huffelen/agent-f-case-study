@@ -1,5 +1,7 @@
 import { filterFromJson } from '../domain/views';
 import { LAST_STEP } from './views';
+import { LANGUAGES } from '../profile/types';
+import type { Language } from '../profile/types';
 
 // The app's own state: who is looking, how far the onboarding has got, what has been decided, whether
 // the guide is open and whether the books are signed off. Kept per customer in localStorage so a reload
@@ -39,12 +41,24 @@ export interface SignOffRecord {
 export interface InviteRecord {
   by: string;
   at: string;
+  /** A note for the invited person, written with the sign-off (decision 157). */
+  note?: string;
 }
 
 /** The quick check's items on the home screen (F1, step 2). */
-export type QuickCheckItem = 'company' | 'people' | 'language';
+export type QuickCheckItem = 'company' | 'people' | 'language' | 'figures';
 /** A confirmed detail, or a correction: a note for the tax advisor, never a change to the data. */
 export type QuickCheckAnswer = { status: 'confirmed' } | { status: 'corrected'; note: string; by: string };
+
+/** The company details the finance lead confirmed or changed (decision 146). The books never change with them. */
+export interface CompanyDetails {
+  /** The currency the person picked; the books stay in the engine's base currency. */
+  currency: string;
+  /** Role id to the person's name and e-mail address, starting from the profile's team. */
+  people: Record<string, { name: string; email: string }>;
+  /** ISO time it was saved; null until then. */
+  savedAt: string | null;
+}
 
 /** A view the person saved (F18): the sentence they typed and the filter it turned into, written with `filterToJson`. */
 export interface SavedView {
@@ -78,6 +92,14 @@ export interface AppState {
   quickCheck: Partial<Record<QuickCheckItem, QuickCheckAnswer>>;
   /** Saved views per role: "My views" belongs to one person, and a role stands for one in this click-dummy. */
   savedViews: Record<string, SavedView[]>;
+  /** The UI language the person picked; null is the profile's own. */
+  language: Language | null;
+  /** The onboarding overlay has been finished or skipped (decision 146). */
+  onboarded: boolean;
+  /** Null until the company details are confirmed or changed. */
+  company: CompanyDetails | null;
+  /** Finding id to how the finance lead handled it (trust gaps, decision 157): read, with an optional note for the tax advisor. */
+  findingsRead: Record<string, { at: string; note?: string }>;
 }
 
 export const initialState = (): AppState => ({
@@ -93,6 +115,10 @@ export const initialState = (): AppState => ({
   invited: {},
   quickCheck: {},
   savedViews: {},
+  language: null,
+  onboarded: false,
+  company: null,
+  findingsRead: {},
 });
 
 export type AppAction =
@@ -105,16 +131,35 @@ export type AppAction =
   | { type: 'undo'; decisionIds: string[] }
   | { type: 'setGuideOpen'; open: boolean }
   | { type: 'toggleSidebar' }
-  | { type: 'signOff'; at: string; /** Role ids invited to the books with the sign-off. */ invite?: string[] }
+  | { type: 'signOff'; at: string; /** Role ids invited to the books with the sign-off. */ invite?: string[]; note?: string }
   | { type: 'answerQuickCheck'; items: QuickCheckItem[]; /** Null takes the answers back. */ answer: QuickCheckAnswer | null }
   | { type: 'saveView'; label: string; filter: string; at: string }
   | { type: 'deleteView'; id: string }
+  | { type: 'setLanguage'; language: Language | null }
+  | { type: 'finishOnboarding' }
+  | { type: 'readFinding'; id: string; at: string; note?: string }
+  | { type: 'unreadFinding'; id: string }
+  | { type: 'saveCompany'; company: CompanyDetails }
   | { type: 'reset' };
 
 const validStep = (step: number): boolean => Number.isInteger(step) && step >= 0 && step <= LAST_STEP;
 
 export function reducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
+    case 'setLanguage':
+      return { ...state, language: action.language };
+    case 'readFinding':
+      return { ...state, findingsRead: { ...state.findingsRead, [action.id]: { at: action.at, ...(action.note ? { note: action.note } : {}) } } };
+    case 'unreadFinding': {
+      const findingsRead = { ...state.findingsRead };
+      delete findingsRead[action.id];
+      return { ...state, findingsRead };
+    }
+    case 'finishOnboarding':
+      return state.onboarded ? state : { ...state, onboarded: true };
+    case 'saveCompany':
+      return { ...state, company: action.company };
+
     case 'selectRole':
       return state.role === action.role ? state : { ...state, role: action.role };
 
@@ -189,7 +234,7 @@ export function reducer(state: AppState, action: AppAction): AppState {
     case 'signOff': {
       if (state.signedOff || state.role === null) return state;
       const invited: Record<string, InviteRecord> = {};
-      for (const role of action.invite ?? []) invited[role] = { by: state.role, at: action.at };
+      for (const role of action.invite ?? []) invited[role] = { by: state.role, at: action.at, ...(action.note ? { note: action.note } : {}) };
       return { ...state, signedOff: { by: state.role, at: action.at }, invited };
     }
 
@@ -304,12 +349,12 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
     const invited: Record<string, InviteRecord> = {};
     if (isRecord(saved.invited)) {
       for (const [role, record] of Object.entries(saved.invited)) {
-        if (isRecord(record) && typeof record.by === 'string' && typeof record.at === 'string') invited[role] = { by: record.by, at: record.at };
+        if (isRecord(record) && typeof record.by === 'string' && typeof record.at === 'string') invited[role] = { by: record.by, at: record.at, ...(typeof record.note === 'string' && record.note !== '' ? { note: record.note } : {}) };
       }
     }
     const quickCheck: AppState['quickCheck'] = {};
     if (isRecord(saved.quickCheck)) {
-      for (const item of ['company', 'people', 'language'] as const) {
+      for (const item of ['company', 'people', 'language', 'figures'] as const) {
         const answer = saved.quickCheck[item];
         if (!isRecord(answer)) continue;
         if (answer.status === 'confirmed') quickCheck[item] = { status: 'confirmed' };
@@ -339,10 +384,32 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       invited,
       quickCheck,
       savedViews,
+      language: LANGUAGES.includes(saved.language as Language) ? (saved.language as Language) : null,
+      onboarded: saved.onboarded === true,
+      company: readCompany(saved.company),
+      findingsRead: readFindingsRead(saved.findingsRead),
     };
   } catch {
     return fresh;
   }
+}
+
+function readFindingsRead(value: unknown): AppState['findingsRead'] {
+  const out: AppState['findingsRead'] = {};
+  if (!isRecord(value)) return out;
+  for (const [id, entry] of Object.entries(value)) {
+    if (isRecord(entry) && typeof entry.at === 'string') out[id] = { at: entry.at, ...(typeof entry.note === 'string' && entry.note !== '' ? { note: entry.note } : {}) };
+  }
+  return out;
+}
+
+function readCompany(value: unknown): CompanyDetails | null {
+  if (!isRecord(value) || typeof value.currency !== 'string' || !isRecord(value.people)) return null;
+  const people: CompanyDetails['people'] = {};
+  for (const [role, person] of Object.entries(value.people)) {
+    if (isRecord(person) && typeof person.name === 'string' && typeof person.email === 'string') people[role] = { name: person.name, email: person.email };
+  }
+  return { currency: value.currency, people, savedAt: typeof value.savedAt === 'string' ? value.savedAt : null };
 }
 
 /** Saves the state; a full or blocked storage is ignored (the walkthrough still works, it just won't resume). */

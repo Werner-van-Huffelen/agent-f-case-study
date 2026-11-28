@@ -27,7 +27,7 @@
   padding: 12px 52px 12px 14px;
   border: 1px solid var(--ds-neutral-200);
   border-radius: 12px;
-  background-color: var(--ds-surface);
+  background-color: var(--ds-content);
   color: var(--ds-neutral-950);
   font-family: inherit;
   font-size: 14px;
@@ -86,7 +86,7 @@
   list-style: none;
   border: 1px solid var(--ds-neutral-200);
   border-radius: 12px;
-  background-color: var(--ds-surface);
+  background-color: var(--ds-content);
 }
 
 .ds-askbox__option {
@@ -109,3 +109,5 @@
 .ds-askbox__option-detail { color: var(--ds-c-61615b); }
 
 .ds-askbox__hint { margin: 0; font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+
+.ds-askbox__options-hint { padding: 8px 12px; font-size: 12px; line-height: 16px; color: var(--ds-c-61615b); border-bottom: 1px solid var(--ds-neutral-100); }
