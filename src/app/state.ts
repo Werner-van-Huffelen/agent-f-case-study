@@ -50,6 +50,19 @@ export type QuickCheckItem = 'company' | 'people' | 'language' | 'figures';
 /** A confirmed detail, or a correction: a note for the tax advisor, never a change to the data. */
 export type QuickCheckAnswer = { status: 'confirmed' } | { status: 'corrected'; note: string; by: string };
 
+/** What the connected mailbox may be read for (decision 199). */
+export const MAIL_SCOPES = ['replies', 'invoices', 'statements'] as const;
+export type MailScope = (typeof MAIL_SCOPES)[number];
+export const MAIL_PROVIDERS = ['google', 'microsoft', 'imap'] as const;
+export type MailProvider = (typeof MAIL_PROVIDERS)[number];
+/** The mailbox connected in the onboarding, and what Agent F may read from it. Simulated: nothing is connected in this version. */
+export interface MailConnection {
+  provider: MailProvider;
+  scopes: MailScope[];
+  by: string;
+  at: string;
+}
+
 /** The company details the finance lead confirmed or changed (decision 146). The books never change with them. */
 export interface CompanyDetails {
   /** The currency the person picked; the books stay in the engine's base currency. */
@@ -69,6 +82,22 @@ export interface SavedRule {
   option: string;
   /** The answer in words, e.g. "6825 Rechts- und Beratungskosten". */
   label: string;
+  by: string;
+  at: string;
+}
+
+/** A record added from a file in the review's chatbox (decision 177): a customer, a supplier or an invoice. */
+export interface AddedRecord {
+  id: string;
+  kind: 'customer' | 'supplier' | 'invoice';
+  /** The name or invoice number shown in lists. */
+  name: string;
+  /** The file it came from. */
+  file: string;
+  /** Read for real from a CSV (false), or a labelled demo of reading a PDF or photo (true). */
+  demo: boolean;
+  /** The fields as read, by column name. */
+  fields: Record<string, string>;
   by: string;
   at: string;
 }
@@ -115,6 +144,42 @@ export interface AppState {
   findingsRead: Record<string, { at: string; note?: string }>;
   /** Rules made from answers in the review, applied from the next import on (decision 166). */
   rules: SavedRule[];
+  /** Records added from files in the review's chatbox (decision 177). */
+  added: AddedRecord[];
+  /** The mailbox connected in the onboarding, or null (decision 199). */
+  mail: MailConnection | null;
+  /** The checks before handing over (decision 201): bank balance, VAT of filed months, opening balances, tax settings. */
+  handoverChecks: HandoverChecks;
+  /** The bank account connected for the hand-over's bank check, or null (decision 204). Simulated: nothing is connected. */
+  bankConnection: BankConnection | null;
+}
+
+export const BANK_METHODS = ['online', 'file', 'ebics'] as const;
+export type BankMethod = (typeof BANK_METHODS)[number];
+/** How the bank's statement balances are read: online banking, a statement file (camt.053, MT940), or EBICS. */
+export interface BankConnection {
+  method: BankMethod;
+  by: string;
+  at: string;
+}
+
+/** What the finance lead confirmed before handing the books over (decision 201). */
+export interface HandoverChecks {
+  /** The bank statement's opening and closing balance for the period the books' bank transactions cover, in cents. */
+  bank?: { openingCents: number; closingCents: number; at: string };
+  /** The last month already filed with the tax office (YYYY-MM), and when the VAT changes were looked at. */
+  vat?: { filedThrough: string; at: string };
+  /** The opening balances were confirmed against the old system's last closing. */
+  opening?: { at: string };
+  /** The company's tax settings the VAT return depends on. */
+  tax?: TaxSettings;
+}
+
+export interface TaxSettings {
+  vatId: string;
+  taxNumber: string;
+  filing: 'monthly' | 'quarterly';
+  basis: 'invoice' | 'payment';
 }
 
 export const initialState = (): AppState => ({
@@ -135,6 +200,10 @@ export const initialState = (): AppState => ({
   company: null,
   findingsRead: {},
   rules: [],
+  added: [],
+  mail: null,
+  handoverChecks: {},
+  bankConnection: null,
 });
 
 export type AppAction =
@@ -154,9 +223,15 @@ export type AppAction =
   | { type: 'setLanguage'; language: Language | null }
   | { type: 'finishOnboarding' }
   | { type: 'readFinding'; id: string; at: string; note?: string }
+  | { type: 'setHandoverCheck'; checks: Partial<HandoverChecks> }
+  | { type: 'connectBank'; connection: BankConnection | null }
   | { type: 'unreadFinding'; id: string }
   | { type: 'saveCompany'; company: CompanyDetails }
+  | { type: 'connectMail'; mail: MailConnection | null }
   | { type: 'saveRule'; rule: SavedRule }
+  | { type: 'removeRule'; description: string }
+  | { type: 'addRecords'; records: AddedRecord[] }
+  | { type: 'removeAdded'; id: string }
   | { type: 'reset' };
 
 const validStep = (step: number): boolean => Number.isInteger(step) && step >= 0 && step <= LAST_STEP;
@@ -165,6 +240,10 @@ export function reducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'setLanguage':
       return { ...state, language: action.language };
+    case 'connectBank':
+      return state.signedOff ? state : { ...state, bankConnection: action.connection };
+    case 'setHandoverCheck':
+      return state.signedOff ? state : { ...state, handoverChecks: { ...state.handoverChecks, ...action.checks } };
     case 'readFinding':
       return { ...state, findingsRead: { ...state.findingsRead, [action.id]: { at: action.at, ...(action.note ? { note: action.note } : {}) } } };
     case 'unreadFinding': {
@@ -176,6 +255,14 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return state.onboarded ? state : { ...state, onboarded: true };
     case 'saveCompany':
       return { ...state, company: action.company };
+    case 'connectMail':
+      return { ...state, mail: action.mail };
+    case 'addRecords':
+      return { ...state, added: [...state.added, ...action.records] };
+    case 'removeAdded':
+      return { ...state, added: state.added.filter((r) => r.id !== action.id) };
+    case 'removeRule':
+      return { ...state, rules: state.rules.filter((r) => r.description !== action.description) };
     case 'saveRule':
       // One rule per description: a new answer replaces the old one.
       return { ...state, rules: [...state.rules.filter((r) => r.description !== action.rule.description), action.rule] };
@@ -407,14 +494,36 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       language: LANGUAGES.includes(saved.language as Language) ? (saved.language as Language) : null,
       onboarded: saved.onboarded === true,
       company: readCompany(saved.company),
+      added: Array.isArray(saved.added)
+        ? saved.added.filter((r): r is AddedRecord => isRecord(r) && ['id', 'kind', 'name', 'file', 'by', 'at'].every((k) => typeof r[k] === 'string') && typeof r.demo === 'boolean' && isRecord(r.fields))
+        : [],
       rules: Array.isArray(saved.rules)
         ? saved.rules.filter((r): r is SavedRule => isRecord(r) && r.kind === 'classification' && ['description', 'option', 'label', 'by', 'at'].every((k) => typeof r[k] === 'string'))
         : [],
       findingsRead: readFindingsRead(saved.findingsRead),
+      mail: readMail(saved.mail),
+      handoverChecks: readHandoverChecks(saved.handoverChecks),
+      bankConnection:
+        isRecord(saved.bankConnection) && (BANK_METHODS as readonly string[]).includes(saved.bankConnection.method as string) && typeof saved.bankConnection.by === 'string' && typeof saved.bankConnection.at === 'string'
+          ? { method: saved.bankConnection.method as BankMethod, by: saved.bankConnection.by, at: saved.bankConnection.at }
+          : null,
     };
   } catch {
     return fresh;
   }
+}
+
+function readHandoverChecks(value: unknown): HandoverChecks {
+  if (!isRecord(value)) return {};
+  const out: HandoverChecks = {};
+  const { bank, vat, opening, tax } = value;
+  if (isRecord(bank) && Number.isInteger(bank.openingCents) && Number.isInteger(bank.closingCents) && typeof bank.at === 'string') out.bank = { openingCents: bank.openingCents as number, closingCents: bank.closingCents as number, at: bank.at };
+  if (isRecord(vat) && typeof vat.filedThrough === 'string' && /^\d{4}-\d{2}$/.test(vat.filedThrough) && typeof vat.at === 'string') out.vat = { filedThrough: vat.filedThrough, at: vat.at };
+  if (isRecord(opening) && typeof opening.at === 'string') out.opening = { at: opening.at };
+  if (isRecord(tax) && typeof tax.vatId === 'string' && typeof tax.taxNumber === 'string' && (tax.filing === 'monthly' || tax.filing === 'quarterly') && (tax.basis === 'invoice' || tax.basis === 'payment')) {
+    out.tax = { vatId: tax.vatId, taxNumber: tax.taxNumber, filing: tax.filing, basis: tax.basis };
+  }
+  return out;
 }
 
 function readFindingsRead(value: unknown): AppState['findingsRead'] {
@@ -424,6 +533,11 @@ function readFindingsRead(value: unknown): AppState['findingsRead'] {
     if (isRecord(entry) && typeof entry.at === 'string') out[id] = { at: entry.at, ...(typeof entry.note === 'string' && entry.note !== '' ? { note: entry.note } : {}) };
   }
   return out;
+}
+
+function readMail(value: unknown): MailConnection | null {
+  if (!isRecord(value) || !MAIL_PROVIDERS.includes(value.provider as MailProvider) || typeof value.by !== 'string' || typeof value.at !== 'string' || !Array.isArray(value.scopes)) return null;
+  return { provider: value.provider as MailProvider, scopes: value.scopes.filter((s): s is MailScope => MAIL_SCOPES.includes(s as MailScope)), by: value.by, at: value.at };
 }
 
 function readCompany(value: unknown): CompanyDetails | null {

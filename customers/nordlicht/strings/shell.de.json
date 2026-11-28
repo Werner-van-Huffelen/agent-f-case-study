@@ -45,7 +45,7 @@
     "shell.progress.next": "Als Nächstes: {step}",
     "shell.switchRole": "Rolle wechseln",
     "shell.restart": "Neu beginnen",
-    "shell.panel.guide": "Guide",
+    "shell.panel.guide": "Suchen und filtern",
     "shell.panel.guide.placeholder": "Der Guide führt Sie hier durch Ihre Bücher, ist aber noch nicht bereit.",
     "shell.panel.lineage": "Woher diese Zahl kommt",
     "shell.panel.lineage.placeholder": "Hier sehen Sie bald, woher {kind} {id} kommt, bis zur Zeile des alten Exports, aber das ist noch nicht bereit.",

@@ -30,7 +30,7 @@ describe('a payment nobody can match', () => {
     const id = groupOfKind('unmatchedReceipt').decisionIds[0];
     const rows = detailRows(ctx(), id);
     expect(rows.map((r) => r.label)).toEqual(expect.arrayContaining(['Sender', 'Reference']));
-    expect(rows.find((r) => r.label === 'Sender')!.text).toBe('Not one of your customers');
+    expect(rows.find((r) => r.label === 'Sender')!.text).toMatch(/^(Not one of your customers|Probably |Could be )/);
     const card = questionCard(ctx(), { groupId: groupOfKind('unmatchedReceipt').id, decisionIds: [id] } as never) as unknown as { noSuggestion: string | null };
     expect(card.noSuggestion).toBe('No open invoice has this amount or this sender, so the books can’t tell which invoice it pays.'.replace('’', "'"));
   });
@@ -70,7 +70,7 @@ describe('answering a set', () => {
     const dock = answersDock(ctx(), r.memory);
     const buttons = (dock.find((c) => c.component === 'Suggestions') as unknown as { buttons: { label: string }[] }).buttons.map((b) => b.label);
     const live = r.memory.live!;
-    if (live.decisionIds.length > 1) expect(buttons.filter((b) => b !== 'Skip for now').every((b) => b.endsWith(`· all ${live.decisionIds.length}`))).toBe(true);
+    if (live.decisionIds.length > 1) expect(buttons.filter((b) => b !== 'Skip for now' && b !== 'Answer each one by one').every((b) => b.endsWith(`· all ${live.decisionIds.length}`))).toBe(true);
     else expect(buttons.some((b) => /· all \d+$/.test(b))).toBe(false);
   });
 });
@@ -81,5 +81,32 @@ describe('quick fixes (decision 169)', () => {
     const rows = detailRows(ctx(), group.decisionIds[0]);
     expect(rows.length).toBe(2);
     for (const row of rows) expect(row.text).toMatch(/^K\d{5} · /);
+  });
+});
+
+describe('one rule for who sent a payment (decision 174)', () => {
+  it('says exact, probably, several or none, and files a payment only when one company fits', async () => {
+    const { senderMatch, likelyPartners } = await import('../../../src/domain/guide/candidates');
+    const exact = books.partners[0];
+    expect(senderMatch(books, exact.name).kind).toBe('exact');
+    expect(senderMatch(books, 'Nobody Anywhere').kind).toBe('none');
+    const kinds = new Set<string>();
+    for (const t of books.bankTransactions.filter((b) => (b.decision_ids?.length ?? 0) > 0)) {
+      const match = senderMatch(books, t.counterparty_name);
+      kinds.add(match.kind);
+      if (match.kind === 'several') {
+        expect(match.names.length).toBeGreaterThan(1);
+        expect(likelyPartners(books, t.counterparty_name)).toEqual([]);
+      }
+      if (match.kind === 'likely') expect(match.names).toHaveLength(1);
+    }
+    expect([...kinds].sort()).toEqual(['exact', 'likely', 'none', 'several']);
+  });
+
+  it('the card says the same as the match view', () => {
+    const group = groupOfKind('unmatchedReceipt');
+    const texts = group.decisionIds.map((id) => detailRows(ctx(), id).find((r) => r.label === 'Sender')?.text ?? '');
+    expect(texts.some((t) => /^Could be .+ or .+, so it isn't filed under either$/.test(t))).toBe(true);
+    expect(texts.some((t) => /^Probably .+: the bank leaves out the legal form$/.test(t))).toBe(true);
   });
 });

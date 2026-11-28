@@ -48,7 +48,7 @@ export const BriefingApi = {
       z.object({
         key: z.string(),
         label: z.string(),
-        tone: z.enum(['error', 'warning', 'gray']),
+        tone: z.enum(['error', 'warning', 'gray', 'blue']),
         questions: z.string(),
         amount: AmountShape.nullable(),
         note: z.string().nullable(),
@@ -61,16 +61,16 @@ export const BriefingApi = {
     /** The card's own title and a quiet total beside it (decision 172). */
     title: z.string().optional(),
     total: z.string().optional(),
-    /** Each row's share of all questions, for its bar. */
-    shares: z.array(z.object({ value: z.number().int(), max: z.number().int() })).optional(),
   }),
 };
 
 export const QuestionCardApi = {
   name: 'QuestionCard',
   schema: z.object({
-    urgency: z.object({ key: z.string(), label: z.string(), tone: z.enum(['error', 'warning', 'gray']) }),
+    urgency: z.object({ key: z.string(), label: z.string(), tone: z.enum(['error', 'warning', 'gray', 'blue']) }),
     category: z.string(),
+    /** The category's id, for its colour (decision 189). */
+    tier: z.string().optional(),
     /** The question, asked as a plain question. */
     title: z.string(),
     position: z.string().optional(),
@@ -152,7 +152,7 @@ export const ExplanationApi = {
   schema: z.object({ paragraphs: z.array(z.object({ parts: z.array(z.union([z.object({ text: z.string() }), z.object({ amount: AmountShape })])), variant: z.enum(['lead', 'body', 'muted']).optional() })) }),
 };
 
-const tone = z.enum(['error', 'warning', 'gray', 'success', 'brand']);
+const tone = z.enum(['error', 'warning', 'gray', 'blue', 'success', 'brand']);
 
 /** The compact visual of a reply: a status badge, counts, small bars, a before and after, links and the source. */
 export const GlanceApi = {
@@ -181,10 +181,16 @@ export const BatchOfferApi = {
   schema: z.object({
     titles: z.array(z.string()),
     count: z.number().int(),
-    countLine: z.string(),
+    /** The set as a question: what we found and what to do with it (decision 186). */
+    question: z.string(),
+    urgency: z.object({ key: z.string(), label: z.string(), tone: z.enum(['error', 'warning', 'gray', 'blue']) }),
+    category: z.string(),
+    /** The category's id, for its colour (decision 189). */
+    tier: z.string().optional(),
+    /** How many, as a quiet tag ("18 invoices"). */
+    size: z.string(),
+    suggested: z.string(),
     answer: z.string(),
-    source: z.string(),
-    why: z.string().optional(),
     effect: EffectShape,
     lead: z.boolean(),
   }),
@@ -200,6 +206,53 @@ export const MatchingApi = {
 export const LearnRuleApi = {
   name: 'LearnRule',
   schema: z.object({ title: z.string(), rule: z.string(), note: z.string(), yes: z.string(), no: z.string(), onYes: Action, onNo: Action }),
+};
+
+/** What a file from the chatbox would add (decision 177): the rows, where they go, and the ways on. */
+export const UploadApi = {
+  name: 'Upload',
+  schema: z.object({
+    title: z.string(),
+    file: z.string(),
+    summary: z.string(),
+    demo: z.string(),
+    note: z.string(),
+    rows: z.array(z.object({ name: z.string(), detail: z.string() })),
+    more: z.string(),
+    choices: z.array(z.object({ label: z.string(), action: Action, primary: z.boolean() })),
+  }),
+};
+
+/** A question put to the customer, left open while the reply is awaited (decision 195): tags, the question, what was sent, and the ways on. */
+export const WaitingCardApi = {
+  name: 'WaitingCard',
+  schema: z.object({
+    urgency: z.object({ key: z.string(), label: z.string(), tone: z.enum(['error', 'warning', 'gray', 'blue']) }),
+    category: z.string(),
+    tier: z.string().optional(),
+    status: z.string(),
+    title: z.string(),
+    decisionId: z.string(),
+    answerLabel: z.string(),
+    withdrawLabel: z.string(),
+    keepLabel: z.string(),
+    onAnswer: Action,
+    onWithdraw: Action,
+    onKeep: Action,
+  }),
+};
+
+/** Every question answered: the migration is complete (decision 204). A celebration, what was done, and the way to the hand-over. */
+export const CelebrationApi = {
+  name: 'Celebration',
+  schema: z.object({
+    eyebrow: z.string(),
+    title: z.string(),
+    lead: z.string(),
+    stats: z.array(z.object({ value: z.string(), label: z.string() })),
+    handoverLabel: z.string(),
+    onHandover: Action,
+  }),
 };
 
 export const APIS = [
@@ -223,4 +276,7 @@ export const APIS = [
   BatchOfferApi,
   MatchingApi,
   LearnRuleApi,
+  UploadApi,
+  WaitingCardApi,
+  CelebrationApi,
 ] as const;

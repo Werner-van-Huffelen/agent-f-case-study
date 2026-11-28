@@ -30,7 +30,7 @@ const DIRECTION_WORDS = { output: 'books.vat.direction.output', input: 'books.va
 export function selectionView(ctx: ViewContext, target: SelectionTarget): LineageView {
   const { t } = ctx;
   return {
-    title: t(TITLES[target.screen]),
+    title: target.title ?? t(TITLES[target.screen]),
     crumbs: [{ key: 'selection', label: t('books.lineage.selection.crumb') }],
     tabs: [{ key: 'where', label: t('lineage.tab.where') }],
     render: () => <Selection ctx={ctx} target={target} />,
@@ -86,7 +86,8 @@ function Selection({ ctx, target }: { ctx: ViewContext; target: SelectionTarget 
             <Money value={total} />
           </Row>
         </Rows>
-        <p className="ds-lineage__note">
+        {/* Exactly these records has no filter to report (decision 188). */}
+        {target.screen !== 'records' && <p className="ds-lineage__note">
           {t('books.lineage.selection.filters')}{' '}
           {pieces.length === 0
             ? t('books.lineage.selection.nofilters')
@@ -96,7 +97,7 @@ function Selection({ ctx, target }: { ctx: ViewContext; target: SelectionTarget 
                   {piece}
                 </Fragment>
               ))}
-        </p>
+        </p>}
       </Section>
       <Section title={t('books.lineage.selection.rows')}>
         {rows.length === 0 ? (

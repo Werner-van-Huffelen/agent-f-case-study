@@ -20,9 +20,13 @@ const AskBox = ({
   hint = null,
   defaultValue = '',
   className = '',
+  onAttach,
+  attachLabel,
+  accept,
 }: AskBoxProps) => {
   const fieldId = useId();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const [value, setValue] = useState(defaultValue);
   // The list of matches is open while the person types in the field; Esc closes it until the next keystroke.
@@ -130,6 +134,33 @@ const AskBox = ({
               </li>
             ))}
           </ul>
+        )}
+        {onAttach && (
+          <>
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept={accept}
+              className="ds-askbox__file"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                if (files.length > 0) onAttach(files);
+                e.target.value = '';
+              }}
+            />
+            <Button
+              hierarchy="link-gray"
+              size="sm"
+              iconOnly
+              iconLeading={<Icon name="paperclip" size={16} />}
+              aria-label={attachLabel ?? 'Attach a file'}
+              onClick={() => fileRef.current?.click()}
+              className="ds-askbox__attach"
+            />
+          </>
         )}
         <Button
           hierarchy="primary"

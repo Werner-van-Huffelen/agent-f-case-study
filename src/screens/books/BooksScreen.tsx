@@ -1,3 +1,4 @@
+import { AddedRecords } from './shared/Added';
 import { useEffect, useMemo } from 'react';
 import { Badge, Button } from '../../components';
 import type { BadgeColor } from '../../components';
@@ -194,6 +195,7 @@ export function BooksScreen() {
           note={otherCurrency > 0 ? t('books.invoices.othercurrency', { count: count(otherCurrency) }) : undefined}
           empty={{ title: t('books.invoices.empty.title'), description: t('books.invoices.empty.description') }}
         />
+        <AddedRecords kind="invoice" />
       </section>
     </>
   );

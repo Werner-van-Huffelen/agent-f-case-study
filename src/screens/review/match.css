@@ -84,3 +84,6 @@
 .ds-match__candidate--recommended { background-color: color-mix(in srgb, var(--ds-success) 6%, var(--ds-content)); }
 .ds-match__candidate-id { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ds-match__reason { font-size: 12px; line-height: 16px; color: var(--ds-success); }
+
+/* The tags every question has (decision 186). */
+.ds-match__tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }

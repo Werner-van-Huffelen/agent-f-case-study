@@ -4,6 +4,7 @@ import type { BadgeColor } from '../../components';
 import { ScreenHeader, useAppData, useNavigator, useOpenCounts, usePermissions, useProfile, useT } from '../../app';
 import { wordsLocale } from '../../profile';
 import type { Partner } from '../../data/types';
+import { AddedRecords } from '../books/shared/Added';
 import { DataList } from '../books/shared/DataList';
 import type { ListColumn } from '../books/shared/DataList';
 import { useRangeChips } from '../books/shared/Chips';
@@ -184,6 +185,7 @@ export function PartnersScreen({ kind, store }: { kind: Kind; store: FilterStore
           }
           empty={{ title: t(kind.words.empty), description: t(kind.words.emptyText) }}
         />
+        <AddedRecords kind={kind.type} />
       </section>
     </>
   );

@@ -18,7 +18,6 @@
 
 /* The overview (decision 131): the briefing on top at full width, then a quiet divider with generous space, then the conversation. */
 .ds-review__overview { width: 100%; min-width: 0; scroll-margin-top: 16px; }
-.ds-review__divider { width: auto; height: 0; margin: 16px 0; border: 0; border-top: 1px solid var(--ds-neutral-200); }
 
 .ds-review__thread { display: flex; flex: 1; flex-direction: column; gap: 20px; min-width: 0; }
 /* The chatbox is pinned over the bottom of the thread, so the thread keeps room for it: its last turn never hides behind it. The thread sets --ds-review-composer-height to the chatbox's height. */
@@ -40,23 +39,15 @@
 
 /* The briefing. */
 .ds-review__briefing { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-lg); background-color: var(--ds-content); box-shadow: var(--ds-shadow-xs); }
-/* Decision 172: the title inside the card with a quiet total; labels hug their words; a thin bar per row
-   shows its share of all questions; the money at risk is the strong figure, the time quiet beside it. */
+/* Decision 172: the title inside the card with a quiet total; labels hug their words (decision 178: no share
+   bars); the money at risk is the strong figure, the time quiet beside it. */
 .ds-review__briefing-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 20px 24px 12px; }
 .ds-review__briefing-title { font-size: 17px; line-height: 24px; font-weight: 600; }
 .ds-review__briefing-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.ds-review__briefing-row { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(80px, 160px) minmax(140px, auto) minmax(110px, auto); align-items: center; gap: 4px 24px; padding: 14px 24px; border-top: 1px solid var(--ds-neutral-100); font-size: 14px; line-height: 20px; }
+.ds-review__briefing-row { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(140px, auto) minmax(110px, auto); align-items: center; gap: 4px 24px; padding: 14px 24px; border-top: 1px solid var(--ds-neutral-100); font-size: 14px; line-height: 20px; }
 .ds-review__briefing-what { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ds-review__briefing-what .ds-badge { flex: none; width: auto; }
 .ds-review__briefing-count { font-weight: 600; font-variant-numeric: tabular-nums; }
-.ds-review__briefing-share { width: 100%; height: 6px; border: none; border-radius: 999px; overflow: hidden; appearance: none; background-color: var(--ds-neutral-100); }
-.ds-review__briefing-share::-webkit-progress-bar { background-color: var(--ds-neutral-100); border-radius: 999px; }
-.ds-review__briefing-row--error .ds-review__briefing-share::-webkit-progress-value { background-color: var(--ds-error); border-radius: 999px; }
-.ds-review__briefing-row--warning .ds-review__briefing-share::-webkit-progress-value { background-color: var(--ds-warning); border-radius: 999px; }
-.ds-review__briefing-row--gray .ds-review__briefing-share::-webkit-progress-value { background-color: var(--ds-neutral-300); border-radius: 999px; }
-.ds-review__briefing-row--error .ds-review__briefing-share::-moz-progress-bar { background-color: var(--ds-error); }
-.ds-review__briefing-row--warning .ds-review__briefing-share::-moz-progress-bar { background-color: var(--ds-warning); }
-.ds-review__briefing-row--gray .ds-review__briefing-share::-moz-progress-bar { background-color: var(--ds-neutral-300); }
 .ds-review__briefing-money { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ds-review__briefing-small { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ds-c-61615b); }
 .ds-review__briefing-time { justify-self: end; font-size: 13px; color: var(--ds-c-61615b); white-space: nowrap; }
@@ -117,8 +108,7 @@
 
 @media (max-width: 640px) {
   .ds-review__briefing-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .ds-review__briefing-share { grid-column: 1 / -1; grid-row: 2; }
-  .ds-review__fact { grid-template-columns: 1fr; gap: 0; }
+    .ds-review__fact { grid-template-columns: 1fr; gap: 0; }
   .ds-review__you { max-width: 100%; }
   .ds-review__turn { width: 100%; }
 }
@@ -127,3 +117,41 @@
 .ds-review__learn { border-color: color-mix(in srgb, var(--ds-coral) 45%, var(--ds-neutral-200)); }
 .ds-review__learn-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ds-c-61615b); }
 .ds-review__learn-rule { font-size: 16px; line-height: 24px; font-weight: 600; }
+
+/* An attached file in your message (decision 173): the paperclip, the name, the size. */
+.ds-review__file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin-top: 4px; padding: 6px 10px; border-radius: 10px; background-color: var(--ds-content); font-size: 13px; line-height: 18px; }
+.ds-review__file-name { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.ds-review__file-size { flex: none; color: var(--ds-c-61615b); }
+.ds-review__you:has(.ds-review__file) { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+
+/* A file from the chatbox, read (decision 177): what it would add, and where. */
+.ds-review__upload-head { align-self: stretch; display: flex; align-items: flex-start; gap: 12px; }
+.ds-review__upload-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--ds-neutral-100); color: var(--ds-c-61615b); }
+.ds-review__upload-titles { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ds-review__upload-rows { align-self: stretch; list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-neutral-200); border-radius: 8px; }
+.ds-review__upload-row { display: flex; justify-content: space-between; gap: 16px; padding: 8px 12px; }
+.ds-review__upload-row + .ds-review__upload-row { border-top: 1px solid var(--ds-neutral-200); }
+.ds-review__upload-name { font-weight: 600; }
+
+/* A one-go offer (decision 186): the question as the title, the suggested answer in a tinted block. */
+.ds-review__offer-answer { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background-color: var(--ds-canvas); }
+.ds-review__offer-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ds-c-61615b); }
+.ds-review__offer-label { font-size: 15px; line-height: 22px; font-weight: 600; }
+.ds-review__offer-effect { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+
+/* The migration is complete (decision 204): a celebration in the thread. */
+.ds-review__celebration { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; overflow: hidden; padding: 40px 32px 32px; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-lg); background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--ds-coral) 14%, var(--ds-content)) 0%, var(--ds-content) 60%); text-align: center; }
+.ds-review__celebration-emblem { display: inline-flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin-bottom: 12px; border-radius: 999px; background-color: var(--ds-coral); color: var(--ds-primary); box-shadow: 0 0 0 12px color-mix(in srgb, var(--ds-coral) 22%, transparent), 0 16px 40px color-mix(in srgb, var(--ds-coral) 30%, transparent); animation: ds-celebrate-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ds-review__celebration-eyebrow { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ds-c-61615b); animation: ds-celebrate-rise 420ms 200ms ease-out both; }
+.ds-review__celebration-title { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; animation: ds-celebrate-rise 420ms 260ms ease-out both; }
+.ds-review__celebration-lead { max-width: 440px; font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); animation: ds-celebrate-rise 420ms 320ms ease-out both; }
+.ds-review__celebration-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: min(520px, 100%); margin: 16px 0 20px; padding: 0; list-style: none; }
+.ds-review__celebration-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--ds-neutral-200); border-radius: 12px; background-color: var(--ds-content); font-size: 13px; line-height: 18px; animation: ds-celebrate-rise 420ms ease-out both; }
+.ds-review__celebration-stat:nth-child(1) { animation-delay: 420ms; }
+.ds-review__celebration-stat:nth-child(2) { animation-delay: 500ms; }
+.ds-review__celebration-stat:nth-child(3) { animation-delay: 580ms; }
+.ds-review__celebration-value { font-size: 22px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+@keyframes ds-celebrate-pop { 0% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes ds-celebrate-rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .ds-review__celebration * { animation: none !important; } }
+.ds-review__turn:has(.ds-review__celebration) { width: 100%; }

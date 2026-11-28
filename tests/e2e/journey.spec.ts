@@ -1,13 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { throughOnboarding } from './onboarding';
+import { signInAs } from './signin';
 
 // Elements are found by role and accessible name, never by CSS class, so layout changes don't break the journey.
 
-async function pickRole(page: Page, role: RegExp) {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: /^Welcome/ })).toBeVisible();
-  await page.getByRole('button', { name: role }).click();
-}
+const pickRole = (page: Page, role: RegExp) => signInAs(page, role);
 
 test('finance lead: from welcome to sign-off', async ({ page }) => {
   // Welcome -> pick the role -> the onboarding over home (decision 146), ending on the review.
@@ -54,7 +51,7 @@ test('finance lead: from welcome to sign-off', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(lineage).toBeHidden();
   // Closing the lineage leaves the chat as it was: it opened when the arrival ended, and it is still there.
-  await expect(page.getByRole('complementary', { name: 'Guide' })).toHaveCount(1);
+  await expect(page.getByRole('complementary', { name: 'Search and filter' })).toHaveCount(1);
   await expect(page.locator('.ds-list__totals').getByRole('button', { name: /^Open receivables/ })).toBeFocused();
 
   // Hand over -> sign off.
@@ -156,12 +153,12 @@ test('finance lead: types a sentence on Invoices and sees the chips and the coun
   await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
 
   // The chat opened when the onboarding ended (it completes the arrival); hide it, then open it from its bar: the cursor goes to its field.
-  const chat = page.getByRole('complementary', { name: 'Guide' });
-  if (await chat.isVisible().catch(() => false)) await chat.getByRole('textbox', { name: 'Ask the guide' }).press('Escape');
-  await page.getByRole('button', { name: 'Open the chat' }).click();
+  const chat = page.getByRole('complementary', { name: 'Search and filter' });
+  if (await chat.isVisible().catch(() => false)) await chat.getByRole('textbox', { name: 'Search or give a command' }).press('Escape');
+  await page.getByRole('button', { name: 'Open search and filter' }).click();
   await expect(chat).toBeVisible();
-  await expect(chat.getByRole('textbox', { name: 'Ask the guide' })).toBeFocused();
-  await chat.getByRole('textbox', { name: 'Ask the guide' }).fill('show me all credit notes over 1.000 € from March to June');
+  await expect(chat.getByRole('textbox', { name: 'Search or give a command' })).toBeFocused();
+  await chat.getByRole('textbox', { name: 'Search or give a command' }).fill('show me all credit notes over 1.000 € from March to June');
   await chat.getByRole('button', { name: 'Send' }).click();
 
   // What was understood, as chips, in the chat and on the screen.
@@ -182,9 +179,9 @@ test('finance lead: types a sentence on Invoices and sees the chips and the coun
   await expect(page.getByRole('tab', { name: /^Credit notes/ })).toHaveAttribute('aria-selected', 'true');
 
   // Hide it with Escape: the small bar stays, and ⌘/ brings it back.
-  await chat.getByRole('textbox', { name: 'Ask the guide' }).press('Escape');
+  await chat.getByRole('textbox', { name: 'Search or give a command' }).press('Escape');
   await expect(chat).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Open the chat' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open search and filter' })).toBeVisible();
   await page.keyboard.press('Control+/');
-  await expect(page.getByRole('complementary', { name: 'Guide' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Search and filter' })).toBeVisible();
 });

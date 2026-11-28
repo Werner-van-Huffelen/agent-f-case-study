@@ -45,7 +45,7 @@
     "shell.progress.next": "Next: {step}",
     "shell.switchRole": "Switch role",
     "shell.restart": "Start again",
-    "shell.panel.guide": "Guide",
+    "shell.panel.guide": "Search and filter",
     "shell.panel.guide.placeholder": "The guide will walk you through your books here, but it isn't ready yet.",
     "shell.panel.lineage": "Where this number comes from",
     "shell.panel.lineage.placeholder": "This will show where {kind} {id} comes from, down to the row of the old export, but it isn't ready yet.",

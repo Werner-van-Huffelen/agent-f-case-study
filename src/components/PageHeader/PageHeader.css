@@ -61,3 +61,13 @@
   line-height: 18px;
   color: var(--ds-c-7f7f79);
 }
+
+/* Tabs in the header (decision 191): a row of their own under the title, left-aligned with it (the first tab's
+   text on the title's edge), the selected line in coral on the header's hairline. */
+.ds-page-header--tabs .ds-page-header__row { flex-wrap: wrap; row-gap: 12px; }
+.ds-page-header__tabs { display: flex; order: 3; flex: 1 0 100%; margin: 0 0 -21px -12px; }
+.ds-page-header__tabs .ds-tabs { border-bottom: 0; }
+.ds-page-header__tabs .ds-tabs__tab--selected { border-bottom-color: var(--ds-coral); }
+/* An icon tool beside the search is as tall as the search field. */
+.ds-page-header__tools .ds-btn--icon-only { width: 36px; height: 36px; border-radius: 10px; }
+.ds-page-header--tabs .ds-page-header__tools { flex-wrap: nowrap; }

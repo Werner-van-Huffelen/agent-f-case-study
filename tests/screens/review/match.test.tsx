@@ -38,8 +38,8 @@ const idsOf = (type: string) => groups.filter((g) => g.decisionType === type).fl
 
 describe('loose names', () => {
   it('drops legal forms, case and punctuation', () => {
-    expect(looseName('Weber Systeme GmbH')).toBe(looseName('WEBER-SYSTEME'));
-    expect(looseName('Müller Bau e.K.')).toBe('müllerbau');
+    expect(looseName('Muster Werke GmbH')).toBe(looseName('MUSTER-WERKE'));
+    expect(looseName('Muster Bau e.K.')).toBe('musterbau');
   });
 
   it('finds a partner from a bank counterparty that names them loosely', () => {
@@ -189,14 +189,50 @@ describe('the matching card', () => {
 describe('legal forms (decision 170)', () => {
   it('never joins two names with different legal forms', async () => {
     const { legalForm } = await import('../../../src/domain/guide/candidates');
-    expect(legalForm('Köhler Technik GmbH & Co. KG')).toBe('gmbh-co-kg');
-    expect(legalForm('Köhler Technik e.K.')).toBe('ek');
-    expect(legalForm('Weber Systeme')).toBeNull();
+    expect(legalForm('Muster Technik GmbH & Co. KG')).toBe('gmbh-co-kg');
+    expect(legalForm('Muster Technik e.K.')).toBe('ek');
+    expect(legalForm('Muster Werke')).toBeNull();
     const ek = books.partners.find((p) => legalForm(p.name) === 'ek');
     if (ek) {
       const base = ek.name.replace(/\s*e\.\s?K\.?$/i, '');
       expect(likelyPartners(books, `${base} GmbH & Co. KG`)).not.toContain(ek.id);
-      expect(likelyPartners(books, base)).toContain(ek.id);
+      // Without a legal form the name is filed only when one company fits (decision 174).
+      const { senderMatch } = await import('../../../src/domain/guide/candidates');
+      const match = senderMatch(books, base);
+      expect(match.partnerIds).toContain(ek.id);
+      expect(likelyPartners(books, base)).toEqual(match.kind === 'several' ? [] : match.partnerIds);
     }
+  });
+});
+
+describe('the recommended match (decision 171)', () => {
+  it('is only the likely customer\'s record within 3% of the payment, with the reason', async () => {
+    const storage = savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1, 2] });
+    render(
+      <ProfileProvider search="" defaultCustomer={NORDLICHT}>
+        <AppStateProvider storage={storage}>
+          <NavigationProvider defaultView="decisions">
+            <AppDataProvider load={loadBooksOnce}>
+              <MatchView kind="receipts" embedded onClose={() => undefined} />
+            </AppDataProvider>
+          </NavigationProvider>
+        </AppStateProvider>
+      </ProfileProvider>,
+    );
+    const view = within(await screen.findByRole('region', { name: 'Payments in' }));
+    let recommended = 0;
+    for (const option of view.getAllByRole('option')) {
+      fireEvent.click(option);
+      const tags = view.queryAllByText('Recommended');
+      if (tags.length > 0) {
+        recommended += 1;
+        expect(tags).toHaveLength(1);
+        expect(view.getByText(/^Same customer; the payment is \d+% (less|more)/)).toBeTruthy();
+      }
+    }
+    // The one payment within 3% of an invoice comes from a sender that fits two different companies, so since
+    // decision 174 nothing is recommended: it sits under "Could be several customers" instead.
+    expect(recommended).toBe(0);
+    expect(view.getByText('Could be several customers')).toBeTruthy();
   });
 });

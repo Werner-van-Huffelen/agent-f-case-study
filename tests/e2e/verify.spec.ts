@@ -1,4 +1,5 @@
 import { throughOnboarding } from './onboarding';
+import { signInAs } from './signin';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // Keyboard, focus and reduced-motion verification across the three roles. 
@@ -39,9 +40,7 @@ const ROLES = [
 const FOCUSABLE = 'button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=link], [role=tab], [role=radio], [role=checkbox], [role=switch], [role=menuitem], [role=menuitemradio]';
 
 async function startRole(page: Page, pick: RegExp) {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: /^Welcome/ })).toBeVisible();
-  await page.getByRole('button', { name: pick }).click();
+  await signInAs(page, pick);
   await throughOnboarding(page);
 }
 
@@ -127,9 +126,9 @@ async function checkKeyboard(page: Page, role: string, screen: string) {
         if (el.tabIndex < 0 && el.matches('[role=radio], [role=menuitemradio], [role=tab], [role=menuitem]')) return false;
         return !el.dataset.vid;
       })
-      .map((el) => el.tagName.toLowerCase());
+      .map((el) => `${el.tagName.toLowerCase()}:${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)}`);
   }, FOCUSABLE);
-  record(role, screen, 'every clickable control is reachable by Tab', unreached.length === 0, unreached.length ? `${unreached.length} not reached: ${[...new Set(unreached)].join(', ')}` : '');
+  record(role, screen, 'every clickable control is reachable by Tab', unreached.length === 0, unreached.length ? `${unreached.length} not reached: ${[...new Set(unreached)].join(' | ')}` : '');
 }
 
 async function checkScreenBasics(page: Page, role: string, screen: string) {
@@ -183,14 +182,14 @@ test.describe('finance lead', () => {
       await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible();
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.setAttribute('data-verify-opener', '1'));
       await page.keyboard.press('Control+/');
-      const guide = page.getByRole('complementary', { name: 'Guide' });
+      const guide = page.getByRole('complementary', { name: 'Search and filter' });
       if (!(await guide.isVisible({ timeout: 2000 }).catch(() => false))) {
         await page.keyboard.press('Meta+/');
       }
       const opened = await guide.isVisible({ timeout: 3000 }).catch(() => false);
       record(role.name, 'Invoices', 'Control+/ opens the chat', opened);
       if (opened) {
-        const field = guide.getByRole('textbox', { name: 'Ask the guide' });
+        const field = guide.getByRole('textbox', { name: 'Search or give a command' });
         const focusedOnOpen = await field.evaluate((el) => el === document.activeElement).catch(() => false);
         record(role.name, 'Invoices', 'chat field has focus when opened', focusedOnOpen);
         if (!focusedOnOpen) await field.focus();
@@ -210,7 +209,7 @@ test.describe('finance lead', () => {
         const focusBack = await page.evaluate(() => {
           const active = document.activeElement as HTMLElement | null;
           if (!active || active === document.body) return false;
-          return active.matches('[data-verify-opener]') || active.textContent?.trim() === 'Open the chat' || active.getAttribute('aria-label') === 'Open the chat';
+          return active.matches('[data-verify-opener]') || active.textContent?.trim() === 'Open search and filter' || active.getAttribute('aria-label') === 'Open search and filter';
         });
         record(role.name, 'Invoices', 'focus returns after Escape', focusBack);
       }
@@ -283,12 +282,12 @@ test.describe('tax advisor', () => {
     try {
       await openScreen(page, SCREENS_TAX[2]);
       await page.keyboard.press('Control+/');
-      const guide = page.getByRole('complementary', { name: 'Guide' });
+      const guide = page.getByRole('complementary', { name: 'Search and filter' });
       if (!(await guide.isVisible({ timeout: 2000 }).catch(() => false))) await page.keyboard.press('Meta+/');
       const opened = await guide.isVisible({ timeout: 3000 }).catch(() => false);
       record(role.name, 'Invoices', 'Control+/ opens the chat', opened);
       if (opened) {
-        const field = guide.getByRole('textbox', { name: 'Ask the guide' });
+        const field = guide.getByRole('textbox', { name: 'Search or give a command' });
         if (!(await field.evaluate((el) => el === document.activeElement).catch(() => false))) await field.focus();
         await page.keyboard.type('invoices over 20.000 € from March to June');
         await page.keyboard.press('Enter');

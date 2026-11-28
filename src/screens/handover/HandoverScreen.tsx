@@ -8,7 +8,9 @@ import { useNavigator } from '../../app/Navigation';
 import { ScreenHeader } from '../../app/ScreenHeader';
 import { hasString } from '../../app/titles';
 import { titleParams } from '../decisions/model';
+import { toCents } from '../../data/money';
 import { useCompanyDetails } from '../company/CompanyDetails';
+import { BeforeHandover } from './BeforeHandover';
 import './handover.css';
 
 type CheckStatus = 'done' | 'open' | 'wait' | 'read';
@@ -105,12 +107,23 @@ export function HandoverScreen() {
     },
     {
       key: 'findings',
-      // A finding counts until the finance lead marked it read (decision 157).
+      // A finding counts until the finance lead marked it read (decision 175).
       status: unreadFindings === 0 ? 'done' : 'read',
       text: findings.length === 0 ? t('handover.check.findings.none') : unreadFindings === 0 ? t('handover.check.findings.allRead') : counted('handover.check.findings.some', unreadFindings),
     },
   ];
 
+  // What is handed over: the records and how many questions have an answer.
+  const nf = new Intl.NumberFormat(profile.locale);
+  const totalQuestions = groups.reduce((sum, g) => sum + g.questions.length, 0);
+  const answered = totalQuestions - counts.total;
+  const records: { key: string; count: number; note?: string }[] = [
+    { key: 'invoices', count: books.invoices.length },
+    { key: 'customers', count: books.partners.filter((p) => p.type === 'customer').length },
+    { key: 'suppliers', count: books.partners.filter((p) => p.type === 'supplier').length },
+    { key: 'transactions', count: books.summary.counts.bank_transactions_loaded, note: t('handover.handing.matched', { matched: nf.format(books.summary.counts.bank_transactions_matched) }) },
+    { key: 'accounts', count: books.accounts.length },
+  ];
   const signedOff = state.signedOff;
   const signedBy = signedOff ? (personOf(signedOff.by)?.name ?? users.find((user) => user.role === signedOff.by)?.name ?? nameOfRole(signedOff.by)) : '';
   // The engine's users carry no person names, only the role: say the role once.
@@ -122,7 +135,7 @@ export function HandoverScreen() {
   // Who is invited with the sign-off: everyone who could be, until the person takes one off.
   const [invite, setInvite] = useState<string[]>(readers);
   const [note, setNote] = useState('');
-  // With a Do now question open, signing off is a deliberate choice: the box must be ticked (decision 157).
+  // With a Do now question open, signing off is a deliberate choice: the box must be ticked (decision 175).
   const [understood, setUnderstood] = useState(false);
   const askToSignOff = () => {
     setInvite(readers);
@@ -235,32 +248,80 @@ export function HandoverScreen() {
         </section>
       )}
 
-      <section className="ds-handover__section" aria-label={t('handover.ready.heading')}>
+      {/* What is handed over (decision 197): the records that came over, the figures they add up to and how many
+          questions have an answer, so the person sees what they sign for before the checklist. */}
+      <section className="ds-handover__card ds-handover__handing" aria-labelledby="ds-handover-handing">
+        <h2 id="ds-handover-handing" className="ds-handover__card-title">{t('handover.handing.title')}</h2>
+        <div className="ds-handover__band">
+          <h3 className="ds-handover__band-title">{t('handover.handing.records')}</h3>
+          <ul className="ds-handover__stats">
+            {records.map((r) => (
+              <li key={r.key} className="ds-handover__stat">
+                <span className="ds-handover__stat-value">{nf.format(r.count)}</span>
+                <span className="ds-handover__stat-label">{t(`onboarding.records.${r.key}`)}</span>
+                {r.note && <span className="ds-handover__stat-note">{r.note}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="ds-handover__band">
+          <h3 className="ds-handover__band-title">{t('handover.handing.figures')}</h3>
+          <ul className="ds-handover__stats">
+            <li className="ds-handover__stat">
+              <span className="ds-handover__stat-value"><Amount cents={toCents(books.summary.balance_check.debits_eur)} currency={books.baseCurrency} locale={profile.locale} align="start" onOpen={() => openPanel({ type: 'lineage', target: { kind: 'total', id: 'balanceDebits' } })} /></span>
+              <span className="ds-handover__stat-label">{t('handover.handing.balance')}</span>
+              {books.summary.balance_check.balanced && <Badge size="sm" color="success">{t('arrival.key.balanced')}</Badge>}
+            </li>
+            <li className="ds-handover__stat">
+              <span className="ds-handover__stat-value"><Amount cents={books.openItems.receivables} currency={books.baseCurrency} locale={profile.locale} align="start" onOpen={() => openPanel({ type: 'lineage', target: { kind: 'total', id: 'openReceivables' } })} /></span>
+              <span className="ds-handover__stat-label">{t('home.figure.receivables')}</span>
+              {counts.total > 0 && <Badge size="sm" color="warning">{t('home.figure.receivables.provisional')}</Badge>}
+            </li>
+            <li className="ds-handover__stat">
+              <span className="ds-handover__stat-value"><Amount cents={books.openItems.payables} currency={books.baseCurrency} locale={profile.locale} align="start" onOpen={() => openPanel({ type: 'lineage', target: { kind: 'total', id: 'openPayables' } })} /></span>
+              <span className="ds-handover__stat-label">{t('home.figure.payables')}</span>
+            </li>
+            <li className="ds-handover__stat">
+              <span className="ds-handover__stat-value">{t('handover.handing.answeredValue', { done: nf.format(answered), total: nf.format(totalQuestions) })}</span>
+              <span className="ds-handover__stat-label">{t('handover.handing.answered')}</span>
+              <progress className="ds-handover__progress" value={answered} max={totalQuestions} aria-label={t('handover.handing.answered')} />
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      {/* The checklist as one card (UI refactor, decision 175): a title, one row per check with its status on the
+          right, and a footer with the way to the first open question and what signing means. */}
+      <section className="ds-handover__card" aria-labelledby="ds-handover-ready">
+        <h2 id="ds-handover-ready" className="ds-handover__card-title">{t('handover.ready.heading')}</h2>
         <ul className="ds-handover__checks">
           {checks.map((check) => (
-            <li key={check.key} className="ds-handover__check">
+            <li key={check.key} className={`ds-handover__check ds-handover__check--${check.status}`}>
+              <span className="ds-handover__check-text">{check.text}</span>
               <Badge type="pill-color" size="sm" color={BADGE_COLOR[check.status]}>
                 {t(`handover.check.status.${check.status}`)}
               </Badge>
-              <span>{check.text}</span>
             </li>
           ))}
         </ul>
-        {permissions.canSignOff && !signedOff && firstOpenGroupId && (
-          <Button hierarchy="link-color" size="sm" onClick={() => go('decisions', { groupId: firstOpenGroupId })}>
-            {t('handover.signoff.open.link')}
-          </Button>
+        {!signedOff && permissions.canSignOff && (
+          <div className="ds-handover__card-foot">
+            <p className="ds-handover__note">{t('handover.signoff.note')}</p>
+            {firstOpenGroupId && (
+              <Button hierarchy="secondary" size="sm" onClick={() => go('decisions', { groupId: firstOpenGroupId })}>
+                {/* Finish the open questions (decision 193): the review opens at the first one. */}
+                {t(doNow.count + taxOpen + otherOpen === 1 ? 'handover.signoff.open.link.one' : 'handover.signoff.open.link')}
+              </Button>
+            )}
+          </div>
         )}
       </section>
 
-      {!signedOff && (
-        <section className="ds-handover__section" aria-label={t('handover.signoff.heading')}>
-          {permissions.canSignOff ? (
-            <p className="ds-handover__note">{t('handover.signoff.note')}</p>
-          ) : (
-            <Alert variant="info" title={t('handover.signoff.readonly.title', { role: signer ? nameOfRole(signer).toLocaleLowerCase(profile.locale) : '' })} />
-          )}
-        </section>
+      {/* Before you hand over (decision 201): bank balance, VAT of filed months, opening balances, tax settings. */}
+      {(permissions.canSignOff || signedOff) && <BeforeHandover />}
+
+      {!signedOff && !permissions.canSignOff && (
+        <Alert variant="info" title={t('handover.signoff.readonly.title', { role: signer ? nameOfRole(signer).toLocaleLowerCase(profile.locale) : '' })} />
       )}
 
       <Disclosure label={t('handover.summary.heading')}>

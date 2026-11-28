@@ -53,7 +53,7 @@ export function PriorityRow({ group, decisions, onOpen, badge, detail, showWaiti
           {waiting.length > 0 && <span className="ds-decisions__row-waits">{t('decisions.row.waits', { titles: waiting.map(text.title).join(', ') })}</span>}
         </span>
         <span className="ds-decisions__row-meta">
-          <Tag size="sm">{t(`shell.tier.${group.tier}`)}</Tag>
+          <Tag size="sm" className={`ds-tier ds-tier--${group.tier}`}>{t(`shell.tier.${group.tier}`)}</Tag>
           {detail ?? (
             <>
               <span className="ds-decisions__row-risk">{money}</span>

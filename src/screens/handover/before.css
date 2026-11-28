@@ -1,0 +1,44 @@
+/* Before you hand over (decision 201): four rows, each a status, a title and one line; the row opens to its
+   one action. Hairlines between rows, edge to edge (decision 139). */
+.ds-before { gap: 0; }
+.ds-before__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-right: 24px; }
+.ds-before__count { font-size: 13px; color: var(--ds-c-61615b); font-variant-numeric: tabular-nums; }
+.ds-before__rows { margin: 0; padding: 0; list-style: none; }
+.ds-before__row { border-top: 1px solid var(--ds-neutral-100); }
+.ds-before__toggle { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 14px 24px; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.ds-before__toggle:hover { background-color: var(--ds-neutral-50); }
+.ds-before__toggle:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: -2px; }
+.ds-before__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ds-before__row-title { font-size: 15px; line-height: 22px; font-weight: 500; }
+.ds-before__line { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+.ds-before__body { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 0 24px 18px; }
+.ds-before__facts { display: flex; flex-direction: column; gap: 4px; width: 100%; margin: 0; }
+.ds-before__facts > div { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; }
+.ds-before__facts dt { color: var(--ds-c-61615b); }
+.ds-before__facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ds-before__form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.ds-before__form--stack { flex-direction: column; align-items: stretch; width: min(420px, 100%); }
+.ds-before__form .ds-input-field { width: min(320px, 100%); }
+.ds-before__form--stack .ds-input-field, .ds-before__form--stack .ds-input-field__input-with-label, .ds-before__form--stack .ds-input-field__input-row, .ds-before__form--stack .ds-input-field__input, .ds-before__form--stack .ds-input-field__content, .ds-before__form--stack .ds-input-field__native { width: 100%; }
+.ds-before__form--stack > .ds-btn { align-self: flex-start; }
+.ds-before__select { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.ds-before__select select { height: 32px; padding: 0 8px; border: 1px solid var(--ds-neutral-200); border-radius: 8px; background-color: var(--ds-content); font: inherit; }
+.ds-before__table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.ds-before__table th, .ds-before__table td { padding: 6px 8px; text-align: right; font-weight: 400; border-top: 1px solid var(--ds-neutral-100); }
+.ds-before__table thead th { border-top: none; font-size: 12px; color: var(--ds-c-61615b); }
+.ds-before__table th[scope='row'], .ds-before__table thead th:first-child { text-align: left; }
+.ds-before__note { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+.ds-before__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ds-before__choice { display: flex; flex-direction: column; gap: 6px; }
+.ds-before__label { font-size: 14px; line-height: 20px; font-weight: 500; }
+
+/* Connect your bank account (decision 204): the methods as rows with a radio, like the onboarding's e-mail step. */
+.ds-before__methods { display: flex; flex-direction: column; gap: 8px; width: min(480px, 100%); }
+.ds-before__method { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--ds-neutral-200); border-radius: 10px; background: var(--ds-content); font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.ds-before__method[aria-checked='true'] { border-color: var(--ds-coral); background-color: color-mix(in srgb, var(--ds-coral) 8%, var(--ds-content)); }
+.ds-before__method:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
+.ds-before__method-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background-color: var(--ds-neutral-50); }
+.ds-before__radio { width: 16px; height: 16px; border: 1px solid var(--ds-neutral-300); border-radius: 999px; }
+.ds-before__method[aria-checked='true'] .ds-before__radio { border: 5px solid var(--ds-primary); }
+.ds-before__demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+.ds-before__note { display: inline-flex; align-items: center; gap: 6px; }

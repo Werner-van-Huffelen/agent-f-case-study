@@ -7,6 +7,7 @@ export * from './urgency';
 export * from './measure';
 export * from './effect';
 export * from './vatImpact';
+export * from './handover';
 export * from './taxRules';
 export * from './findings';
 export * from './lineage';

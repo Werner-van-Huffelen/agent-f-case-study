@@ -139,13 +139,13 @@
 .ds-ob__tick--doNow + .ds-ob__tick--next, .ds-ob__tick--next + .ds-ob__tick--canWait, .ds-ob__tick--doNow + .ds-ob__tick--canWait { margin-left: 3px; }
 .ds-ob__tick--doNow { background-color: var(--ds-error); }
 .ds-ob__tick--next { background-color: var(--ds-warning); }
-.ds-ob__tick--canWait { background-color: var(--ds-neutral-200); }
+.ds-ob__tick--canWait { background-color: var(--ds-c-b2ddff); } /* Can wait is blue everywhere (decision 187). */
 .ds-ob__legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--ds-c-61615b); }
 .ds-ob__legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .ds-ob__legend-dot { width: 8px; height: 8px; border-radius: 2px; }
 .ds-ob__legend-item--doNow .ds-ob__legend-dot { background-color: var(--ds-error); }
 .ds-ob__legend-item--next .ds-ob__legend-dot { background-color: var(--ds-warning); }
-.ds-ob__legend-item--canWait .ds-ob__legend-dot { background-color: var(--ds-neutral-200); }
+.ds-ob__legend-item--canWait .ds-ob__legend-dot { background-color: var(--ds-c-b2ddff); }
 .ds-ob__skip { align-self: center; }
 .ds-ob--done .ds-ob__title { font-size: 34px; line-height: 42px; }
 
@@ -184,3 +184,16 @@
 .ds-ob__choice { display: flex; align-items: center; gap: 16px; }
 .ds-ob__choice > .ds-ob__primary { flex: 1; width: auto; }
 .ds-ob__off { flex: none; }
+
+/* Connect your e-mail (decision 199): the mailbox as three choices, what may be read as checkboxes. */
+.ds-ob__providers { display: flex; flex-direction: column; gap: 8px; }
+.ds-ob__provider { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 1px solid var(--ds-neutral-200); border-radius: 14px; background-color: var(--ds-content); font-family: inherit; text-align: left; color: inherit; cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; }
+.ds-ob__provider:hover { border-color: var(--ds-neutral-300); }
+.ds-ob__provider[aria-checked='true'] { border-color: var(--ds-coral); box-shadow: 0 0 0 1px var(--ds-coral); }
+.ds-ob__provider:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-content), 0 0 0 4px var(--ds-primary); }
+.ds-ob__provider .ds-ob__stack { flex: 1; min-width: 0; }
+.ds-ob__radio { flex: none; width: 16px; height: 16px; border: 1px solid var(--ds-neutral-300); border-radius: 50%; }
+.ds-ob__provider[aria-checked='true'] .ds-ob__radio { border: 5px solid var(--ds-coral); }
+.ds-ob__scopes { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; border: 0; }
+.ds-ob__scopes legend { margin-bottom: 4px; padding: 0; }
+.ds-ob__mail--off { opacity: 0.5; }

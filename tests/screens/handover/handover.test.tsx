@@ -94,7 +94,7 @@ describe('the hand-over: sign-off never blocks (decision #89)', () => {
     // The tax line counts the tax questions that aren't Do now, so no question counts twice.
     if (taxOpen > count) expect(list.getByText(/more tax questions? (is|are) still open/)).toBeTruthy();
 
-    fireEvent.click(list.getByRole('button', { name: 'Go to the first open question' }));
+    fireEvent.click(list.getByRole('button', { name: /^Finish (open questions|the open question)$/ }));
     expect(window.location.hash).toMatch(/^#\/decisions/);
     expect(stateOf(storage).signedOff).toBeNull();
   });
@@ -121,10 +121,10 @@ describe('the hand-over: sign-off never blocks (decision #89)', () => {
     const list = checklist();
     expect(list.getByText('No Do now questions are open.')).toBeTruthy();
     if (taxOpen === 0) {
-      expect(list.queryByRole('button', { name: 'Go to the first open question' })).toBeNull();
+      expect(list.queryByRole('button', { name: /^Finish (open questions|the open question)$/ })).toBeNull();
     } else {
       expect(list.getByText(said('handover.check.tax.open', taxOpen))).toBeTruthy();
-      expect(list.getByRole('button', { name: 'Go to the first open question' })).toBeTruthy();
+      expect(list.getByRole('button', { name: /^Finish (open questions|the open question)$/ })).toBeTruthy();
     }
     expect((screen.getByRole('button', { name: 'Sign off the books' }) as HTMLButtonElement).disabled).toBe(false);
   });

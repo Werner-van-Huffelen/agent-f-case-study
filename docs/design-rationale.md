@@ -35,7 +35,7 @@ Welcome ─► Your books are in ─► Home ─► Review ─► Books ─► V
 ## 3. The key screens
 
 ### Welcome and onboarding
-**What it is.** "Who are you?" picks the role. Then the arrival replay plays the engine's real loads one by one, the failed bank load included, ending on the books balancing.
+**What it is.** A sign-in page in the onboarding's look; any e-mail and password work, and a team member's address signs in as them (#182). Then the arrival replay plays the engine's real loads one by one, the failed bank load included, ending on the books balancing.
 
 **Why.** "Show before you ask": the customer watches their books arrive before answering anything. The failed load stays in the list, in the error colour, with its retry next to it. Hiding it would be the first broken promise (F1, F14).
 
@@ -71,6 +71,8 @@ The same page is home from then on: the sidebar's Home and where the app opens w
 - The card holds the context: the question, the records, and where the suggestion comes from.
 - The answers sit as buttons above the chatbox. The suggested one is coral and records at once; any other answer shows its effect first and then asks to confirm.
 - Every answer can be undone until sign-off. Context questions ("What changes in my books?", "Why is this first?") explain; they don't repeat the card.
+- A paperclip in the chatbox takes a file. A CSV of customers, suppliers or invoices is read in the browser, and a card shows the new rows and the list they go to. A PDF or photo gets an example reading, marked Demo (#177).
+- A second tab, Your changes, lists every answer, rule and added record, each with Undo, Change or Remove (#176).
 
 **Why.**
 - **168 questions are about 10 decisions.** The data groups into 11 root causes, so one answer often settles a whole group ("Answer all 37").
@@ -113,7 +115,7 @@ The same page is home from then on: the sidebar's Home and where the app opens w
 ### The shell
 **What it is.** The sidebar sits straight on a sand canvas, always the window's height, collapsible to icons. The content is one white card, up to 1920px wide and centred. Each page has its own header. The role switcher is at the foot of the sidebar. A floating "Ask ⌘/" chat appears on every page without a chatbox of its own (#74 to #101, #119, #129, #140).
 
-**Rejected.** A top bar with a breadcrumb (#98). A sidebar wider than a quarter of the screen (#74). Per-screen narrow reading columns (#119). An "Ask your guide" header button as well as the floating chat (#129).
+**Rejected.** A top bar with a breadcrumb (#98). A sidebar wider than a quarter of the screen (#74). Per-screen narrow reading columns (#119). An "Ask your guide" header button as well as the floating chat (#129). A migration guide in the overlay: it became Search and filter, a tool to find and steer, since the review already walks through the questions (#205).
 
 ## 4. How the screens look, and why
 
@@ -161,7 +163,7 @@ Nothing in `src/` names Nordlicht, tools or wholesale; a check script fails the 
 
 | Left out | Why |
 |---|---|
-| Uploading files, real sign-in, a backend | The engine has already run and the brief gives its output; these would be theatre in a click-dummy |
+| Uploading files to a server, reading PDFs for real, real sign-in, a backend | The engine has already run and the brief gives its output; these would be theatre in a click-dummy. A CSV attached in the review is read in the browser; a PDF gets an example reading marked Demo (#177) |
 | A language model behind the guide and the filters | It would mean sending customer data to a service; the scripted version is testable and the interface is ready for a model later (#11) |
 | Editing invoices, comments between users, a DATEV export | Outside the journey from first login to trusting the result |
 | Mobile layouts | The finance lead does this at a desk; the layouts reflow but aren't designed for a phone |
@@ -175,3 +177,8 @@ Nothing in `src/` names Nordlicht, tools or wholesale; a check script fails the 
 | 28 Nov 2026 | First version, covering decisions #1 to #145; the onboarding overlay and company details (#146) noted as in progress. |
 | 28 Nov 2026 | Trust gaps from the first-use walkthrough (#157): proof against the old system in the onboarding, a home that counts only open questions, findings that can be marked read or noted, and a deliberate sign-off. |
 | 28 Nov 2026 | Review speed (#160): payments show sender, customer or not, and reference; "nothing fits" said plainly; candidates labelled by fit; set answers say "all N", the engine's most-picked first. |
+| 28 Nov 2026 | Name matching (#174): one rule for who sent a payment across the card and the match view; a sender that fits several companies is never filed under one. |
+| 28 Nov 2026 | Files in the chatbox and Your changes (#176, #177): a CSV lands in the right list, a PDF gets a reading marked Demo, and every change of the review is listed with a way back. |
+| 28 Nov 2026 | Sign in (#182): the role cards are replaced by a sign-in page in the onboarding's split frame; the role switcher stays in the sidebar. |
+| 28 Nov 2026 | Before you hand over (#201): bank movements against the statement, VAT of months already filed, opening balances on the cut-off date, and the tax settings, as four rows on the hand-over page. |
+| 28 Nov 2026 | Before you hand over (#204): connect your bank account (simulated, marked Demo) for the statement balances; tax settings prefilled from the old system, marked Demo, to confirm. |

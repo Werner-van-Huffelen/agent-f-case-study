@@ -45,6 +45,8 @@ export function answersDock(ctx: AgentContext, memory: Memory): A2uiComponent[] 
             : { label: button.label, hierarchy: 'secondary', onPress: act('choose', { option: button.id, said: button.label }) },
         );
       }
+      // A set can also be answered one question at a time (decision 190).
+      if (live.batch && unit.decisionIds.length > 1) buttons.push({ label: say('review.offer.apart'), hierarchy: 'secondary', onPress: act('oneByOne', { said: say('review.offer.apart') }) });
     } else if (live.stage === 'typing') {
       buttons.push({ label: say('review.preview.back'), hierarchy: 'secondary', onPress: act('back') });
     }
@@ -63,7 +65,7 @@ export function answersDock(ctx: AgentContext, memory: Memory): A2uiComponent[] 
 /** The two choices of each one-go offer on the table. */
 function offerButtons(ctx: AgentContext, memory: Memory): { label: string; name: string; context: Record<string, unknown> }[] {
   return memory.offers.flatMap((offer) => [
-    { label: ctx.say('review.offer.accept', { count: offer.decisionIds.length }), name: 'offerAccept', context: { offerId: offer.id } },
+    { label: ctx.say(`review.offer.accept.${ctx.books.decisionById.get(offer.decisionIds[0])!.type}`, { count: offer.decisionIds.length }), name: 'offerAccept', context: { offerId: offer.id } },
     { label: ctx.say('review.offer.apart'), name: 'offerApart', context: { offerId: offer.id } },
   ]);
 }
@@ -196,6 +198,7 @@ export function answerFor(ctx: AgentContext, memory: Memory, text: string): Agen
       return live.stage === 'preview' && wanted === plain(ctx.say('review.preview.confirm', { count: live.decisionIds.length })) && live.option !== null ? make('confirm', { option: live.option, ...(live.value !== null ? { value: live.value } : {}) }) : null;
     }
     const unit = unitOf(live);
+    if (live.batch && unit.decisionIds.length > 1 && wanted === plain(ctx.say('review.offer.apart'))) return make('oneByOne', {});
     for (const button of answerButtons(ctx, unit)) {
       if (![button.label, ...button.aliases].some((label) => plain(label) === wanted)) continue;
       if (button.suggested) return make('answer', { option: button.id, ...(button.value !== undefined ? { value: button.value } : {}) });

@@ -44,7 +44,7 @@ export function titleParams(books: Books, group: DecisionGroup): Record<string, 
 }
 
 /** The badge colour of an urgency label (Q5): red, amber, grey, each with its words. */
-export const LABEL_COLOR: Record<UrgencyLabel, BadgeColor> = { doNow: 'error', next: 'warning', canWait: 'gray' };
+export const LABEL_COLOR: Record<UrgencyLabel, BadgeColor> = { doNow: 'error', next: 'warning', canWait: 'blue' };
 
 // ---- suggestions ------------------------------------------------------------------------------------
 

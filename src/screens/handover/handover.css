@@ -24,7 +24,36 @@
 .ds-handover__figure { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ds-handover__open { display: flex; flex-direction: column; gap: 4px; margin: 0; padding-left: 20px; font-size: 14px; line-height: 20px; }
 
-/* Signing off with a Do now question open is ticked on purpose (decision 157). */
+/* Signing off with a Do now question open is ticked on purpose (decision 175). */
 .ds-handover__warning { padding: 12px; border-radius: 10px; background-color: color-mix(in srgb, var(--ds-warning) 10%, var(--ds-content)); }
 .ds-handover__heading { font-size: 16px; line-height: 24px; font-weight: 600; }
 .ds-handover__next { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 20px; }
+
+/* The checklist card (UI refactor, decision 175, after the references' list cards): a title, rows with the
+   text on the left and the status on the right, full-width dividers, and a tinted footer. */
+.ds-handover { gap: 32px; }
+.ds-handover__card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-lg); background-color: var(--ds-content); box-shadow: var(--ds-shadow-xs); }
+.ds-handover__card-title { padding: 20px 24px 12px; font-size: 18px; line-height: 28px; font-weight: 600; }
+.ds-handover__card .ds-handover__checks { gap: 0; }
+.ds-handover__card .ds-handover__check { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; border-top: 1px solid var(--ds-neutral-100); font-size: 15px; line-height: 22px; }
+.ds-handover__check-text { min-width: 0; }
+.ds-handover__check--done .ds-handover__check-text { color: var(--ds-c-61615b); }
+.ds-handover__check .ds-badge { flex: none; }
+.ds-handover__card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 24px; border-top: 1px solid var(--ds-neutral-200); background-color: var(--ds-tint); }
+.ds-handover__card-foot .ds-handover__note { margin: 0; }
+/* What you are signing, folded, on the same card style. */
+.ds-handover > .ds-disclosure { padding: 16px 24px; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-lg); background-color: var(--ds-content); box-shadow: var(--ds-shadow-xs); }
+
+/* What is handed over (decision 197): two bands in one card, records then figures, each a row of stats. */
+.ds-handover__band { display: flex; flex-direction: column; gap: 12px; padding: 16px 24px 20px; border-top: 1px solid var(--ds-neutral-100); }
+.ds-handover__band-title { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ds-c-7f7f79); }
+.ds-handover__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px 24px; margin: 0; padding: 0; list-style: none; }
+.ds-handover__stat { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.ds-handover__stat-value { font-size: 22px; line-height: 30px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.ds-handover__stat-value .ds-amount { width: auto; font: inherit; }
+.ds-handover__stat-label { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+.ds-handover__stat-note { font-size: 12px; line-height: 16px; color: var(--ds-c-7f7f79); }
+.ds-handover__progress { width: 100%; max-width: 180px; height: 6px; margin-top: 4px; border: none; border-radius: 999px; overflow: hidden; appearance: none; background-color: var(--ds-neutral-100); }
+.ds-handover__progress::-webkit-progress-bar { background-color: var(--ds-neutral-100); }
+.ds-handover__progress::-webkit-progress-value { background-color: var(--ds-success); border-radius: 999px; }
+.ds-handover__progress::-moz-progress-bar { background-color: var(--ds-success); }

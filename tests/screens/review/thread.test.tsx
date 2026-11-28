@@ -50,14 +50,14 @@ describe('the layout (decision 131)', () => {
       .map((block) => block.split('{')[1])
       .join(' ');
 
-  it('puts the briefing above the conversation at full width, not in an 80% turn, with a divider between', async () => {
+  it('puts the briefing above the conversation at full width, not in an 80% turn, with no divider below it (decision 181)', async () => {
     renderDecisions();
     await screen.findByText(copy('review.briefing.lead', { count: 168 }));
     const briefing = document.querySelector('.ds-review__briefing')!;
     expect(briefing.closest('.ds-review__overview')).not.toBeNull();
     expect(briefing.closest('.ds-review__turn')).toBeNull();
     expect(briefing.closest('.ds-review__thread')).toBeNull();
-    expect(document.querySelector('.ds-review__overview')!.nextElementSibling!.className).toContain('ds-review__divider');
+    expect(document.querySelector('.ds-review__divider')).toBeNull();
     expect(rule('.ds-review__overview')).toContain('width: 100%');
     expect(rule('.ds-review__turn')).toContain('width: 80%');
   });
@@ -144,12 +144,13 @@ describe('one-go offers', () => {
   it('are made when the thread reaches a group where every question has the same suggested answer, with how many and where it comes from; their choices sit above the chatbox, with no coral button', async () => {
     const group = byKind('overpayment');
     reach(group);
-    const offer = await screen.findByRole('article', { name: groupTitle(group) });
-    expect(offer.textContent).toContain(copy('review.offer.count', { count: group.count }));
-    expect(offer.textContent).toContain(copy('review.offer.source', { count: group.count }));
-    expect(within(offer).queryAllByRole('button').filter((b) => /Answer all|One by one/.test(b.textContent ?? ''))).toHaveLength(0);
+    // Decision 186: the set asked as one question, with the tags every question has.
+    const offer = await screen.findByRole('article', { name: copy('review.offer.question.overpayment', { count: group.count }) });
+    expect(offer.textContent).toContain(copy('review.offer.suggested'));
+    expect(offer.querySelector('.ds-badge')).not.toBeNull();
+    expect(within(offer).queryAllByRole('button').filter((b) => /for all|one by one/.test(b.textContent ?? ''))).toHaveLength(0);
     const dock = await answers();
-    expect(dock.getByRole('button', { name: copy('review.offer.accept', { count: group.count }) })).toBeTruthy();
+    expect(dock.getByRole('button', { name: copy('review.offer.accept.overpayment', { count: group.count }) })).toBeTruthy();
     expect(dock.getByRole('button', { name: copy('review.offer.apart') })).toBeTruthy();
     expect(document.querySelectorAll('.ds-btn--cta')).toHaveLength(0);
   });
@@ -163,19 +164,21 @@ describe('one-go offers', () => {
     const overpayment = byKind('overpayment');
     renderDecisions({ hash: groupHash(overpayment.id) });
     await screen.findByRole('article', { name: titleOf(overpayment) });
-    expect(screen.queryByRole('button', { name: copy('review.offer.apart') })).toBeNull();
+    // No offer: the set is asked as a question card (which can still be walked one by one, decision 190).
+    expect(screen.queryByRole('button', { name: copy('review.offer.accept.overpayment', { count: overpayment.count }) })).toBeNull();
+    expect(document.querySelector('.ds-review__offer')).toBeNull();
   });
 
   it('batch the decisions when an offer is accepted, and show them as one readable row with Undo', async () => {
     const group = byKind('overpayment');
     const { storage } = reach(group);
-    await screen.findByRole('article', { name: groupTitle(group) });
+    await screen.findByRole('article', { name: copy('review.offer.question.overpayment', { count: group.count }) });
     const before = Object.keys(saved(storage).decisions).length;
-    await answer(copy('review.offer.accept', { count: group.count }));
+    await answer(copy('review.offer.accept.overpayment', { count: group.count }));
     await waitFor(() => expect(Object.keys(saved(storage).decisions)).toHaveLength(before + group.count));
     expect(Object.values(saved(storage).decisions).filter((d) => d.groupId === group.id).every((d) => d.option === 'keep_as_credit')).toBe(true);
     // What the person chose is said on the right.
-    expect(document.querySelector('.ds-review__you')?.textContent).toContain(copy('review.offer.accept', { count: group.count }));
+    expect(document.querySelector('.ds-review__you')?.textContent).toContain(copy('review.offer.accept.overpayment', { count: group.count }));
     // Undo takes the whole batch back.
     fireEvent.click(screen.getAllByRole('button', { name: /^Undo/ })[0]);
     await waitFor(() => expect(Object.keys(saved(storage).decisions)).toHaveLength(before));
@@ -184,7 +187,7 @@ describe('one-go offers', () => {
   it('walk a group one by one when asked', async () => {
     const group = byKind('roundingDifference');
     const { storage } = reach(group);
-    await screen.findByRole('article', { name: groupTitle(group) });
+    await screen.findByRole('article', { name: copy('review.offer.question.rounding_difference', { count: group.count }) });
     const before = Object.keys(saved(storage).decisions).length;
     await answer(copy('review.offer.apart'));
     await waitFor(() => expect(document.body.textContent).toContain(copy('review.offer.walk', { title: groupTitle(group) })));

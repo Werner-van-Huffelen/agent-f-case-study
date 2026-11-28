@@ -2,10 +2,11 @@
 // app (decide, undo, ask the customer), `respond` composes the next turn from the app's state after
 // that, and `typed` answers a typed question from a fixed set. All of them are pure.
 import { candidateRecords, checkCountry, checkVatId, partnerOf } from '../../../domain';
-import { decidedClusters } from '../../decisions/model';
+import { LABEL_COLOR, decidedClusters } from '../../decisions/model';
+import { uploadDetail } from '../../../domain/upload';
 import { briefingNumbers, isBlocked, leftForLater, offerEffect, offersFor, openOf, queue, settledIds, waitingIds } from './plan';
 import type { Unit } from './plan';
-import { answeredItem, briefingComponent, briefingComponents, composerStep, decisionOf, effectOf, evidenceRows, groupOf, inputKind, optionLabel, previewStep, questionCard, stepFor, suggestionFor, titleOf } from './build';
+import { questionOf, answeredItem, briefingComponent, briefingComponents, composerStep, decisionOf, effectOf, evidenceRows, groupOf, inputKind, optionLabel, previewStep, questionCard, stepFor, suggestionFor, titleOf } from './build';
 import { ANSWERS, CONTEXT, answersDock, chipsFor, completionsFor, composerOf, contextDock, unitOf, valueFor } from './dock';
 import { classify } from './intents';
 import type { Intent } from './intents';
@@ -13,7 +14,7 @@ import { act, createSurface, newSurface, stack, textOf, updateComponents } from 
 import { answerName, explainChanges, explainNoSuggestion, explainWhyAnswer, explainWhyFirst } from './explain';
 import type { Answer } from './explain';
 import { emptyMemory } from './types';
-import type { A2uiComponent, A2uiMessage, AgentAction, AgentContext, AppCommand, Explained, LiveQuestion, Memory, Offer, Reply } from './types';
+import type { A2uiComponent, A2uiMessage, AgentAction, AgentContext, AppCommand, Explained, LiveQuestion, Memory, Offer, PendingUpload, Reply } from './types';
 import type { Suggestion } from '../../../domain';
 
 export { emptyMemory };
@@ -72,6 +73,14 @@ export function open(ctx: AgentContext, memory: Memory = emptyMemory()): Reply {
     return done(ctx, draft);
   }
   const settled = settledIds(ctx);
+  // Opened at a question that waits for the customer's reply (a link from hand-over or Your changes): it is
+  // left open, so the thread shows it with the way to take the e-mail back and answer it here (decision 193).
+  const asked = memory.focusGroupId === null ? undefined : ctx.groups.find((g) => g.id === memory.focusGroupId);
+  const waitingHere = asked ? asked.decisionIds.filter((id) => id in ctx.waiting && !(id in ctx.decisions)) : [];
+  if (asked && waitingHere.length > 0 && openOf(asked, settled).length === 0) {
+    waitingTurn(ctx, draft, asked.id, waitingHere);
+    return done(ctx, draft);
+  }
   const anyOpen = ctx.groups.some((g) => openOf(g, settled).length > 0);
   if (!anyOpen) {
     endTurn(ctx, draft, true);
@@ -84,6 +93,38 @@ export function open(ctx: AgentContext, memory: Memory = emptyMemory()): Reply {
   }
   briefingTurn(ctx, draft);
   return done(ctx, draft);
+}
+
+/** A question left open because the customer was asked (decisions 193, 195): a card with what was sent, Withdraw to answer it here, or keep waiting. */
+function waitingTurn(ctx: AgentContext, draft: Draft, groupId: string, decisionIds: string[]): void {
+  const partnerId = partnerOf(ctx.books, decisionOf(ctx, decisionIds[0]));
+  const partner = (partnerId && ctx.books.partnerById.get(partnerId)?.name) || ctx.say('review.waiting.customer');
+  const group = groupOf(ctx, groupId);
+  const question = group.questions.find((q) => q.decisionId === decisionIds[0]);
+  const label = question?.label ?? 'next';
+  draft.live = add(draft, [
+    stack('root', ['lead', 'card']),
+    lead(ctx, ctx.mailReplies ? 'review.waiting.lead.mail' : 'review.waiting.lead', { partner }),
+    {
+      id: 'card',
+      component: 'WaitingCard',
+      urgency: { key: label, label: ctx.say(`urgency.label.${label}`), tone: LABEL_COLOR[label] },
+      category: ctx.say(`shell.tier.${group.tier}`),
+      tier: group.tier,
+      status: ctx.say('review.waiting.status'),
+      title: questionOf(ctx, groupId, 1),
+      decisionId: decisionIds[0],
+      answerLabel: ctx.say('review.waiting.answer'),
+      withdrawLabel: ctx.say('review.waiting.withdraw'),
+      keepLabel: ctx.say('review.waiting.keep'),
+      onAnswer: act('answerWaiting', { decisionIds, groupId, said: ctx.say('review.waiting.answer') }),
+      onWithdraw: act('withdraw', { decisionIds, said: ctx.say('review.waiting.withdraw') }),
+      onKeep: act('keepWaiting', { said: ctx.say('review.waiting.keep') }),
+    },
+  ]);
+  draft.focus = 'turn';
+  draft.address = { groupId };
+  draft.memory = { ...draft.memory, phase: 'briefing', live: null, focusGroupId: groupId };
 }
 
 function briefingTurn(ctx: AgentContext, draft: Draft): void {
@@ -131,6 +172,37 @@ function endTurn(ctx: AgentContext, draft: Draft, fresh = false): void {
       : [{ label: ctx.say('review.end.handover'), hierarchy: 'cta', onPress: act('handover') }];
   const clusters = ctx.groups.flatMap((g) => decidedClusters(g, ctx.decisions));
   const total = clusters.reduce((sum, c) => sum + c.ids.length, 0);
+  // Nothing left, nothing waiting: the migration is complete, and the thread celebrates it (decision 204).
+  if (laterCount === 0 && waiting === 0) {
+    const nf = new Intl.NumberFormat(ctx.locale);
+    const { books } = ctx;
+    const records = books.invoices.length + books.partners.length + books.bankTransactions.length + books.accounts.length;
+    const rules = (ctx.savedRules ?? []).length;
+    draft.live = add(draft, [
+      stack('root', ['party', ...(fresh && clusters.length > 0 ? ['answered'] : [])]),
+      {
+        id: 'party',
+        component: 'Celebration',
+        eyebrow: ctx.say('review.celebrate.eyebrow'),
+        title: ctx.say('review.celebrate.title'),
+        lead: ctx.say(books.summary.balance_check.balanced ? 'review.celebrate.lead' : 'review.celebrate.lead.unbalanced'),
+        stats: [
+          { value: nf.format(total), label: ctx.say('review.celebrate.answered') },
+          { value: nf.format(records), label: ctx.say('review.celebrate.records') },
+          { value: nf.format(rules), label: ctx.say(rules === 1 ? 'review.celebrate.rules.one' : 'review.celebrate.rules') },
+        ],
+        handoverLabel: ctx.say('review.end.handover'),
+        onHandover: act('handover'),
+      },
+      ...(fresh && clusters.length > 0
+        ? [{ id: 'answered', component: 'Fold', label: ctx.say('review.answered.fold', { count: total }), children: clusters.map((_, i) => `a${i}`) }, ...clusters.map((c, i) => answeredItem(`a${i}`, c.ids))]
+        : []),
+    ]);
+    draft.focus = 'turn';
+    draft.memory = { ...draft.memory, live: null, phase: 'end' };
+    draft.address = { groupId: null };
+    return;
+  }
   const components: A2uiComponent[] = [
     stack('root', ['lead', 'actions', ...(fresh && clusters.length > 0 ? ['answered'] : [])]),
     textOf('lead', text, 'lead'),
@@ -231,18 +303,26 @@ function pose(ctx: AgentContext, draft: Draft, unit: Unit, leadKey: string): voi
 function offersTurn(ctx: AgentContext, draft: Draft, offers: Offer[]): void {
   const components: A2uiComponent[] = [
     stack('root', ['lead', ...offers.map((o) => o.id)]),
-    lead(ctx, 'review.offers.lead', { count: offers.length }),
+    lead(ctx, offers.length === 1 ? 'review.offers.lead.one' : 'review.offers.lead', { count: offers.length }),
     ...offers.map((offer, index) => {
       const first = decisionOf(ctx, offer.decisionIds[0]);
+      const count = offer.decisionIds.length;
+      const groups = offer.groupIds.map((id) => groupOf(ctx, id));
+      // The set's tags, as on every question card: its most urgent label and its category.
+      const labels = groups.flatMap((g) => g.questions.filter((q) => offer.decisionIds.includes(q.decisionId)).map((q) => q.label));
+      const label = (['doNow', 'next', 'canWait'] as const).find((l) => labels.includes(l)) ?? 'canWait';
       return {
         id: offer.id,
         component: 'BatchOffer',
         titles: offer.groupIds.map((id) => titleOf(ctx, id)),
-        count: offer.decisionIds.length,
-        countLine: ctx.say('review.offer.count', { count: offer.decisionIds.length }),
+        count,
+        question: ctx.say(`review.offer.question.${first.type}`, { count }),
+        urgency: { key: label, label: ctx.say(`urgency.label.${label}`), tone: LABEL_COLOR[label] },
+        category: ctx.say(`shell.tier.${groups[0].tier}`),
+        tier: groups[0].tier,
+        size: ctx.say(`review.offer.size.${first.type}`, { count }),
+        suggested: ctx.say('review.offer.suggested'),
         answer: optionLabel(ctx, first.id, offer.option),
-        source: ctx.say('review.offer.source', { count: offer.decisionIds.length }),
-        ...(first.why_suggested ? { why: ctx.say('review.offer.why', { why: first.why_suggested }) } : {}),
         effect: offerEffect(ctx, offer),
         lead: index === 0,
       };
@@ -267,6 +347,15 @@ export function commandsOf(ctx: AgentContext, memory: Memory, action: AgentActio
   if (recordsAsked) {
     const given = idsOf(action.context.decisionIds);
     const ids = given.length > 0 ? given : (memory.live?.decisionIds ?? []);
+    // A card that answers several questions at once opens all their records as one list (decision 188).
+    if (ids.length > 1) {
+      const refs = ids.flatMap((id) => ctx.books.decisionById.get(id)?.references ?? []);
+      const invoiceIds = [...new Set(refs.flatMap((r) => (r.invoice ? [r.invoice] : [])))];
+      const transactionIds = [...new Set(refs.flatMap((r) => (r.transaction ? [r.transaction] : [])))];
+      if (invoiceIds.length + transactionIds.length > 1) {
+        return [{ type: 'openRecord', target: { kind: 'selection', id: `records:${ids[0]}:${ids.length}`, title: ctx.say('review.records.title', { count: invoiceIds.length + transactionIds.length }), screen: 'records', filter: { ...(invoiceIds.length > 0 ? { invoiceIds } : {}), ...(transactionIds.length > 0 ? { transactionIds } : {}) } } }];
+      }
+    }
     const decision = ids.length > 0 ? ctx.books.decisionById.get(ids[0]) : undefined;
     const ref = decision?.references[0];
     if (ref?.transaction) return [{ type: 'openRecord', target: { kind: 'transaction', id: ref.transaction } }];
@@ -278,6 +367,12 @@ export function commandsOf(ctx: AgentContext, memory: Memory, action: AgentActio
   if (!ctx.canDecide || ctx.signedOff) return action.name === 'handover' ? [{ type: 'handover' }] : [];
   if (action.name === 'learnYes' && memory.learning) {
     return [{ type: 'saveRule', rule: { kind: 'classification', description: memory.learning.description, option: memory.learning.option, label: memory.learning.account } }];
+  }
+  if (action.name === 'uploadAdd' && memory.upload) {
+    const kind = (stringOf(action.context.kind) as PendingUpload['kind'] | undefined) ?? memory.upload.kind;
+    if (!kind) return [];
+    const { file, demo } = memory.upload;
+    return [{ type: 'addRecords', records: memory.upload.rows.map((r) => ({ kind, name: r.name, file, demo, fields: r.fields })) }];
   }
   const live = memory.live;
   switch (action.name) {
@@ -382,6 +477,11 @@ export function respond(ctx: AgentContext, memory: Memory, action: AgentAction):
       askNext(ctx, draft, 'review.lead.next');
       break;
     }
+    case 'uploadAdd':
+    case 'uploadSkip': {
+      resolveUpload(ctx, draft, action);
+      break;
+    }
     case 'learnYes':
     case 'learnNo': {
       const learning = draft.memory.learning;
@@ -414,6 +514,29 @@ export function respond(ctx: AgentContext, memory: Memory, action: AgentAction):
     case 'skip': {
       if (!live) break;
       skip(ctx, draft, live);
+      break;
+    }
+    case 'answerWaiting': {
+      // The answer is given here while the e-mail is out (decision 199): the question as usual; answering it closes the e-mail.
+      const groupId = stringOf(action.context.groupId);
+      const ids = idsOf(action.context.decisionIds).filter((id) => id in ctx.waiting && !(id in ctx.decisions));
+      if (groupId === undefined || ids.length === 0) break;
+      pose(ctx, draft, { groupId, decisionIds: ids, batch: false, position: null }, 'review.waiting.answerLead');
+      break;
+    }
+    case 'keepWaiting': {
+      // The e-mail stays out: on with the rest, or the end when nothing else is open.
+      draft.memory = { ...draft.memory, focusGroupId: null };
+      add(draft, [stack('root', ['t']), textOf('t', ctx.say('review.waiting.kept'), 'muted')]);
+      askNext(ctx, draft, 'review.lead.next');
+      break;
+    }
+    case 'oneByOne': {
+      // The set is walked question by question, starting now (decision 190).
+      if (!live || !live.batch) break;
+      draft.memory = { ...draft.memory, live: null, apart: [...draft.memory.apart, live.groupId], focusGroupId: live.groupId };
+      add(draft, [stack('root', ['t']), textOf('t', ctx.say('review.offer.walk', { title: titleOf(ctx, live.groupId) }), 'muted')]);
+      askNext(ctx, draft, 'review.lead.next');
       break;
     }
     case 'ask': {
@@ -597,6 +720,86 @@ export function typed(ctx: AgentContext, memory: Memory, text: string): Reply {
     reply(ctx, draft, intent);
   }
   return done(ctx, draft);
+}
+
+/**
+ * A file was attached in the chatbox (decision 173). This version reads no files and sends none anywhere:
+ * the agent says what it noted it with, and asks for a sentence about what the file shows.
+ */
+/** What a file read in the chatbox would add (decision 177). */
+export interface FileRead {
+  file: string;
+  demo: boolean;
+  /** What the file holds; null for partners that don't say, 'unknown' when nothing could be read, 'sheet' for a spreadsheet. */
+  kind: PendingUpload['kind'] | 'unknown' | 'sheet';
+  rows: { name: string; fields: Record<string, string>; known: boolean }[];
+}
+
+/**
+ * A file from the paperclip, read (decision 177): a card with what it would add and where, and the ways on.
+ * Rows already in the books are left out and counted. While the card is open the question waits; it comes back after.
+ */
+export function uploaded(ctx: AgentContext, memory: Memory, read: FileRead, surface: string | null): Reply {
+  const draft = start(memory);
+  const fresh = read.rows.filter((r) => !r.known);
+  if (read.kind === 'unknown' || read.kind === 'sheet' || fresh.length === 0) {
+    const key = read.kind === 'sheet' ? 'review.upload.sheet' : read.kind === 'unknown' ? 'review.upload.unknown' : 'review.upload.nothing';
+    add(draft, [stack('root', ['t']), textOf('t', ctx.say(key, { file: read.file }), 'body')]);
+    if (memory.live || surface) draft.live = memory.live?.surfaceId ?? surface;
+    return done(ctx, draft);
+  }
+  const kind = read.kind;
+  const choices = kind === null
+    ? [
+        { label: ctx.say('review.upload.as.customer'), action: act('uploadAdd', { kind: 'customer', said: ctx.say('review.upload.as.customer') }), primary: true },
+        { label: ctx.say('review.upload.as.supplier'), action: act('uploadAdd', { kind: 'supplier', said: ctx.say('review.upload.as.supplier') }), primary: false },
+      ]
+    : [{ label: ctx.say(`review.upload.add.${kind}`, { count: fresh.length }), action: act('uploadAdd', { kind, said: ctx.say(`review.upload.add.${kind}`, { count: fresh.length }) }), primary: true }];
+  choices.push({ label: ctx.say('review.upload.notNow'), action: act('uploadSkip', { said: ctx.say('review.upload.notNow') }), primary: false });
+  const shown = fresh.slice(0, 5);
+  const surfaceId = add(draft, [
+    stack('root', ['lead', 'card']),
+    textOf('lead', ctx.say(read.demo ? 'review.upload.leadDemo' : 'review.upload.lead', { file: read.file }), 'lead'),
+    {
+      id: 'card',
+      component: 'Upload',
+      title: ctx.say(`review.upload.title.${kind ?? 'partners'}${fresh.length === 1 ? '.one' : ''}`, { count: fresh.length }),
+      file: read.file,
+      summary: read.rows.length > fresh.length ? ctx.say(read.rows.length - fresh.length === 1 ? 'review.upload.known.one' : 'review.upload.known', { count: read.rows.length - fresh.length }) : '',
+      demo: read.demo ? ctx.say('upload.demo') : '',
+      note: read.demo ? ctx.say('review.upload.demoNote') : '',
+      rows: shown.map((r) => ({ name: r.name, detail: uploadDetail(r.fields, r.name) })),
+      more: fresh.length > shown.length ? ctx.say('review.upload.more', { count: fresh.length - shown.length }) : '',
+      choices,
+    },
+  ]);
+  draft.live = surfaceId;
+  draft.focus = 'turn';
+  draft.memory = {
+    ...draft.memory,
+    phase: 'upload',
+    live: null,
+    upload: { file: read.file, demo: read.demo, kind, rows: fresh.map(({ name, fields }) => ({ name, fields })), known: read.rows.length - fresh.length, resume: { phase: memory.phase, live: memory.live, surface } },
+  };
+  return done(ctx, draft);
+}
+
+/** The upload card was answered: say what happened and where, then back to where the conversation was. */
+function resolveUpload(ctx: AgentContext, draft: Draft, action: AgentAction): void {
+  const upload = draft.memory.upload;
+  if (!upload) return;
+  const kind = (stringOf(action.context.kind) as PendingUpload['kind'] | undefined) ?? upload.kind;
+  const line = action.name === 'uploadAdd' && kind
+    ? ctx.say('review.upload.added', { count: upload.rows.length, list: ctx.say(`review.upload.list.${kind}`) })
+    : ctx.say('review.upload.skipped', { file: upload.file });
+  add(draft, [stack('root', ['t']), textOf('t', line, 'muted')]);
+  const { resume } = upload;
+  draft.memory = { ...draft.memory, upload: null, phase: resume.phase, live: resume.live };
+  if (resume.phase === 'ask' && resume.live) {
+    // The question that waited is asked again, where the conversation is now.
+    draft.memory = { ...draft.memory, live: null };
+    askNext(ctx, draft, 'review.lead.back');
+  } else draft.live = resume.surface;
 }
 
 /** Something was typed for a value that doesn't fit it: the agent says so, and what would. */

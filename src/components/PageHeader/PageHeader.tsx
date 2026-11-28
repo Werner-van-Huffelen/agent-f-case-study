@@ -8,8 +8,8 @@ import type { PageHeaderProps } from './PageHeader.types';
  * content. Fills the width of the card. A plain div, not a header element: it must not become a second
  * banner landmark; the page has none.
  */
-const PageHeader = ({ title, titleId, subtitle, back, meta, search, guide, actions, className = '' }: PageHeaderProps) => (
-  <div className={['ds-page-header', className].filter(Boolean).join(' ')}>
+const PageHeader = ({ title, titleId, subtitle, back, meta, search, guide, actions, tabs, toolsStart, className = '' }: PageHeaderProps) => (
+  <div className={['ds-page-header', tabs ? 'ds-page-header--tabs' : '', className].filter(Boolean).join(' ')}>
     {back && (
       <div className="ds-page-header__back">
         <Button hierarchy="link-gray" size="sm" iconLeading={<Icon name="arrow-left" size={16} />} onClick={back.onClick}>
@@ -27,8 +27,10 @@ const PageHeader = ({ title, titleId, subtitle, back, meta, search, guide, actio
         </div>
         {subtitle && <p className="ds-page-header__subtitle">{subtitle}</p>}
       </div>
-      {(search || guide || actions) && (
+      {tabs && <div className="ds-page-header__tabs">{tabs}</div>}
+      {(search || guide || actions || toolsStart) && (
         <div className="ds-page-header__tools">
+          {toolsStart}
           {search && (
             <button type="button" className="ds-page-header__search" onClick={search.onOpen}>
               <Icon name="search-lg" size={16} />

@@ -17,7 +17,9 @@ const BUDGET = 90; // "about 80"
 // Werner raised its limit (28 Nov, decision 143); it still may not grow past this.
 const ARRIVAL_BUDGET = 240; // 210 (decision 143), plus the company details card (decision 146)
 // Home is the same overview since decision 145.
-const budgetOf = (name: string) => (name === 'arrival' || name === 'home' ? ARRIVAL_BUDGET : BUDGET);
+// The hand-over carries what is handed over (records, figures, answers): Werner raised it to 120 (28 Nov, decision 198).
+const HANDOVER_BUDGET = 120;
+const budgetOf = (name: string) => (name === 'arrival' || name === 'home' ? ARRIVAL_BUDGET : name === 'hand-over' ? HANDOVER_BUDGET : BUDGET);
 const profile = loadProfile('nordlicht');
 const customers = ['nordlicht', 'example-saas'];
 

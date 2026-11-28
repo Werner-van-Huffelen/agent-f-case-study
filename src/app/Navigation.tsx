@@ -24,7 +24,7 @@ export interface PartnerTarget {
  * The rows behind a total of a filtered list: the screen, the typed filter it had on, and for the lists with
  * two figures (debit and credit, output and input VAT) which one. `id` names the selection, so the panel can tell two apart.
  */
-export type SelectionTarget = { kind: 'selection'; id: string; measure?: 'debit' | 'credit' | 'output' | 'input' | 'net' | 'vat' | 'gross' | 'excess' | 'difference' } & (
+export type SelectionTarget = { kind: 'selection'; id: string; /** A title of its own, where the list isn't a figure's breakdown. */ title?: string; measure?: 'debit' | 'credit' | 'output' | 'input' | 'net' | 'vat' | 'gross' | 'excess' | 'difference' } & (
   | { screen: 'invoices'; filter: InvoiceFilter }
   | { screen: 'bank'; filter: BankFilter }
   | { screen: 'accounts'; filter: AccountFilter }

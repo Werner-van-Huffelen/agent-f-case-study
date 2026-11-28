@@ -394,3 +394,11 @@
   .ds-table-footer { grid-template-columns: 1fr; justify-items: start; }
   .ds-table-footer__range { justify-self: start; }
 }
+
+/* Tables never break words letter by letter (decision 179): text stays on one line and is cut with "…"
+   past its width; a cell's plain text shows at most two lines; masked values keep "Show" beside them. */
+.ds-table__cell { overflow-wrap: normal; word-break: normal; }
+.ds-table__cell-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ds-table__cell .ds-masked { display: flex; flex-wrap: nowrap; align-items: baseline; max-width: 200px; overflow-wrap: normal; }
+.ds-table__cell .ds-masked__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-table__cell .ds-masked__toggle { flex: none; }

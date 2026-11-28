@@ -21,6 +21,15 @@
       "email": "michael.scott@nordlicht.example"
     }
   ],
+  "demo": {
+    "bankOpeningBalance": "184250.00",
+    "taxSettings": {
+      "vatId": "DE318274659",
+      "taxNumber": "201/5874/3916",
+      "filing": "monthly",
+      "basis": "invoice"
+    }
+  },
   "brand": {
     "accent": "#c8a84e",
     "accentLight": "#d4b85e",

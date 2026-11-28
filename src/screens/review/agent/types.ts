@@ -85,6 +85,8 @@ export interface AgentContext {
   /** The profile's words: every sentence the agent says is a string key. */
   say: Translator['t'];
   /** Rules saved from earlier answers (decision 166), so a similar question can say so after a reload. */
+  /** Replies are read from the connected mailbox (decision 199). */
+  mailReplies?: boolean;
   savedRules?: { description: string; label: string }[];
 }
 
@@ -107,15 +109,31 @@ export interface Memory {
   /** The surface the offers are on. */
   offersSurface: string | null;
   /** What the thread is about now, so the chips under the chatbox fit the task. */
-  phase: 'briefing' | 'ask' | 'offers' | 'matching' | 'learn' | 'end';
+  phase: 'briefing' | 'ask' | 'offers' | 'matching' | 'learn' | 'upload' | 'end';
   /** The kind being matched side by side in the conversation, while a matching card is live (decision 166). */
   matching: 'receipts' | 'refunds' | null;
   /** A one-go answer that could become a rule, while the question is on the table. */
   learning: { groupId: string; option: string; description: string; account: string } | null;
+  /** A file read in the chatbox, while its card waits for an answer (decision 177). */
+  upload: PendingUpload | null;
   /** The rules made in this conversation, so a similar question can say so. */
   rules: { groupId: string; description: string; account: string }[];
   /** The last reply to a question about the task, and the surface it is on: asked again straight away, it isn't said twice. */
   told: { key: string; surfaceId: string } | null;
+}
+
+/** A file read in the chatbox: the new rows it would add, and what it holds (decision 177). */
+export interface PendingUpload {
+  file: string;
+  /** Not read for real: the reader for PDFs and photos isn't in this version, so the fields are an example. */
+  demo: boolean;
+  /** Customers, suppliers or invoices; null when a list of partners doesn't say which. */
+  kind: 'customer' | 'supplier' | 'invoice' | null;
+  rows: { name: string; fields: Record<string, string> }[];
+  /** Rows already in the books, left out. */
+  known: number;
+  /** Where the conversation was, to go back there once the card is answered. */
+  resume: { phase: Memory['phase']; live: LiveQuestion | null; surface: string | null };
 }
 
 export interface LiveQuestion {
@@ -158,6 +176,7 @@ export const emptyMemory = (focusGroupId: string | null = null): Memory => ({
   matching: null,
   learning: null,
   rules: [],
+  upload: null,
 });
 
 // ---- what the agent returns -------------------------------------------------------------------------
@@ -173,10 +192,16 @@ export type AppCommand =
   /** Show where a record came from, in the panel beside the conversation (decision 166). */
   | { type: 'openRecord'; target: RecordTargetRef }
   /** Remember an answer as a rule for the next imports (decision 166). */
-  | { type: 'saveRule'; rule: { kind: 'classification'; description: string; option: string; label: string } };
+  | { type: 'saveRule'; rule: { kind: 'classification'; description: string; option: string; label: string } }
+  /** Add the records read from a file to the books' lists (decision 177). */
+  | { type: 'addRecords'; records: { kind: 'customer' | 'supplier' | 'invoice'; name: string; file: string; demo: boolean; fields: Record<string, string> }[] };
 
 /** A record the lineage panel can open: a payment, an invoice or a partner. */
-export type RecordTargetRef = { kind: 'transaction' | 'invoice'; id: string } | { kind: 'partner'; id: string };
+export type RecordTargetRef =
+  | { kind: 'transaction' | 'invoice'; id: string }
+  | { kind: 'partner'; id: string }
+  /** Every record a question that answers several at once is about, as one list (decision 188). */
+  | { kind: 'selection'; id: string; title: string; screen: 'records'; filter: { invoiceIds?: string[]; transactionIds?: string[] } };
 
 /** What a value typed in the chatbox can be: the answer to the question at hand. */
 export type TypingKind = 'country' | 'vatId' | 'invoice' | 'credit_note';

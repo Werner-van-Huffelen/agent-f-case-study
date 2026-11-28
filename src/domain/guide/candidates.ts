@@ -38,6 +38,8 @@ export function candidateRecords(books: Books, decisionId: string, optionId: str
   const signed = toCents(transaction.amount.amount);
   const amount = Math.abs(signed);
   const moneyIn = signed > 0;
+  // "Same customer" follows the shared rule: the exact name, or the one company it can only be (decision 174).
+  const partnerIds = new Set(likelyPartners(books, transaction.counterparty_name));
   const counterparty = transaction.counterparty_name.trim().toLocaleLowerCase();
 
   const found = books.invoices
@@ -47,7 +49,7 @@ export function candidateRecords(books: Books, decisionId: string, optionId: str
     })
     .map((i): Candidate => {
       const exactAmount = toCents(i.payment.open.amount) === amount;
-      const samePartner = i.partner_name.trim().toLocaleLowerCase() === counterparty;
+      const samePartner = partnerIds.has(i.partner_id) || i.partner_name.trim().toLocaleLowerCase() === counterparty;
       const gap = Date.parse(transaction.booking_date) - Date.parse(i.date);
       return {
         recordId: i.id,
@@ -70,7 +72,7 @@ export function candidateRecords(books: Books, decisionId: string, optionId: str
 
 // ---- matching side by side (decision 165) ------------------------------------------------------------
 
-/** A name without legal forms, punctuation or case, so "Weber Systeme GmbH" and "WEBER SYSTEME" meet. */
+/** A name without legal forms, punctuation or case, so "Muster Werke GmbH" and "MUSTER WERKE" meet. */
 export function looseName(name: string): string {
   return name
     .toLocaleLowerCase()
@@ -91,18 +93,34 @@ export function legalForm(name: string): string | null {
   return null;
 }
 
-/** The partners whose name loosely matches a bank counterparty (one contains the other, same legal form where both name one), best first. */
-export function likelyPartners(books: Books, counterparty: string): string[] {
+/**
+ * Who sent a payment, as one rule for every screen (decision 174). The bank often leaves the legal form off
+ * ("Muster Werke" for "Muster Werke AG"), so names are compared without it, but:
+ * - `exact`: a customer or supplier has exactly this name;
+ * - `likely`: one company has this name once the legal form is set aside, and no legal form disagrees;
+ * - `several`: more than one company fits (e.g. "Muster Werke e.K." and "Muster Werke AG"), so none is picked;
+ * - `none`: nobody fits.
+ * Two records with the very same name count as one company (a possible duplicate, asked about elsewhere).
+ */
+export type SenderMatch = { kind: 'exact' | 'likely' | 'several' | 'none'; partnerIds: string[]; names: string[] };
+
+export function senderMatch(books: Books, counterparty: string): SenderMatch {
+  const exact = books.partners.filter((p) => p.name === counterparty);
+  if (exact.length > 0) return { kind: 'exact', partnerIds: exact.map((p) => p.id), names: [counterparty] };
   const name = looseName(counterparty);
-  if (name.length < 3) return [];
+  if (name.length < 3) return { kind: 'none', partnerIds: [], names: [] };
   const form = legalForm(counterparty);
-  return books.partners
-    .filter((p) => {
-      const n = looseName(p.name);
-      const other = legalForm(p.name);
-      if (form !== null && other !== null && form !== other) return false;
-      return n.length >= 3 && (n.includes(name) || name.includes(n));
-    })
-    .sort((a, b) => Math.abs(looseName(a.name).length - name.length) - Math.abs(looseName(b.name).length - name.length))
-    .map((p) => p.id);
+  const fitting = books.partners.filter((p) => {
+    const other = legalForm(p.name);
+    return looseName(p.name) === name && !(form !== null && other !== null && form !== other);
+  });
+  const names = [...new Set(fitting.map((p) => p.name))].sort((a, b) => a.localeCompare(b));
+  if (names.length === 0) return { kind: 'none', partnerIds: [], names: [] };
+  return { kind: names.length === 1 ? 'likely' : 'several', partnerIds: fitting.map((p) => p.id), names };
+}
+
+/** The partners a counterparty can be filed under: only when exactly one company fits (decision 174). */
+export function likelyPartners(books: Books, counterparty: string): string[] {
+  const match = senderMatch(books, counterparty);
+  return match.kind === 'exact' || match.kind === 'likely' ? match.partnerIds : [];
 }

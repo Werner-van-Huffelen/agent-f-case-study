@@ -38,6 +38,10 @@ export interface PageHeaderProps {
   search?: PageHeaderSearch;
   /** The button that opens and closes the guide. */
   guide?: PageHeaderGuide;
+  /** Tabs that switch the page's views, sitting on the header's hairline between the title and the tools. */
+  tabs?: ReactNode;
+  /** Small tools placed before the search, such as an icon button for help. */
+  toolsStart?: ReactNode;
   /** The page's own actions: an outline secondary, a filled primary or the one coral cta. */
   actions?: ReactNode;
   className?: string;

@@ -61,7 +61,7 @@ Don't change the PRD, the customer document or the decision log. If you think on
 
 **Less text, clear hierarchy (Werner, 26 Nov)**
 - One job per screen. The top of the screen says what that job is in a title and one line, with the one action that does it. Everything else supports it or waits.
-- Word budgets (tightened 27 Nov): a screen shows at most about 80 words before anything is expanded; its intro line at most 10 words; a list row is its title and a badge, no second line; a paragraph one sentence. Labels are nouns or 2–4 word phrases, not sentences. If it needs more, it goes behind "Show details" or into the lineage panel. One exception: the arrival, the import summary, may show up to 240 words (Werner, 28 Nov, decision 143; 240 since the company details, decision 146).
+- Word budgets (tightened 27 Nov): a screen shows at most about 80 words before anything is expanded; its intro line at most 10 words; a list row is its title and a badge, no second line; a paragraph one sentence. Labels are nouns or 2–4 word phrases, not sentences. If it needs more, it goes behind "Show details" or into the lineage panel. One exception: the arrival, the import summary, may show up to 240 words (Werner, 28 Nov, decision 143; 240 since the company details, decision 146); the hand-over may show up to 120 (decision 198).
 - Show, then explain on request: details, reasons and evidence open on demand (disclosure, the lineage panel, "Why?"), they don't sit on the page.
 - Never say the same thing twice on one screen: the guide doesn't repeat the screen's figures or text; it adds the next step.
 - Three levels of type at most in view: the page title, section titles, and body; muted grey only for secondary detail, never for whole paragraphs.

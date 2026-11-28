@@ -3,25 +3,28 @@ import { A2uiSurface } from '@a2ui/react';
 import type { ReactCatalogComponent } from '@a2ui/react';
 import { MessageProcessor } from '@a2ui/web_core';
 import type { ActionPayload } from '@a2ui/web_core';
-import { AskBox } from '../../components';
+import { AskBox, Icon } from '../../components';
 import type { AskBoxOption } from '../../components';
 import { useAppData } from '../../app/AppData';
 import { useApp, useNow, usePermissions } from '../../app/AppState';
 import { useNavigator } from '../../app/Navigation';
 import { nextStep, viewOfStep } from '../../app/views';
 import { useProfile, useT, wordsLocale } from '../../profile';
-import { answerFor, commandsOf, completionsFor, emptyMemory, open, respond, typed } from './agent/agent';
+import { answerFor, commandsOf, completionsFor, emptyMemory, open, respond, typed, uploaded } from './agent/agent';
+import type { FileRead } from './agent/agent';
+import { readUpload } from '../../domain/upload';
 import { ANSWERS, CONTEXT } from './agent/dock';
 import type { A2uiMessage, AgentAction, AgentContext, AppCommand, ComposerSpec, Memory, Reply } from './agent/types';
 import { Figure } from '../decisions/Figure';
 import { ThreadContext } from './catalog/context';
 import { reviewCatalog } from './catalog/components';
 import { useComposerFocusRequests } from './focus';
+import { centreInView } from './scroll';
 import './review.css';
 
 const DECISION_STEP = 3;
 
-type Entry = { kind: 'surface'; id: string } | { kind: 'you'; id: string; text: string };
+type Entry = { kind: 'surface'; id: string } | { kind: 'you'; id: string; text: string; files?: { name: string; size: number }[] };
 
 interface Props {
   /** The group the thread starts at (a deep link), or null for the briefing. */
@@ -59,6 +62,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
       decisions: state.decisions,
       waiting: state.waiting,
       savedRules: state.rules.map((r) => ({ description: r.description, label: r.label })),
+      mailReplies: state.mail?.scopes.includes('replies') ?? false,
       canDecide: permissions.canDecide,
       signedOff: state.signedOff !== null,
       canSeeContactDetails: permissions.canSeeContactDetails,
@@ -68,7 +72,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
       now: clock(),
       say: t,
     }),
-    [books, groups, rules, state.decisions, state.waiting, state.rules, state.signedOff, permissions.canDecide, permissions.canSeeContactDetails, company, clock, profile.locale, t],
+    [books, groups, rules, state.decisions, state.waiting, state.rules, state.mail, state.signedOff, permissions.canDecide, permissions.canSeeContactDetails, company, clock, profile.locale, t],
   );
   const latest = useRef({ ctx, actions, go, openPanel });
   latest.current = { ctx, actions, go, openPanel };
@@ -82,6 +86,8 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   /** The briefing: shown above the conversation at full width, not as a turn in it. */
   const [overview, setOverview] = useState<string | null>(null);
   const [liveSurface, setLiveSurface] = useState<string | null>(null);
+  const liveRef = useRef<string | null>(null);
+  liveRef.current = liveSurface;
   const [focusOn, setFocusOn] = useState<{ surface: string | null; target: NonNullable<Reply['focus']>; n: number } | null>(null);
   const [scrollOn, setScrollOn] = useState<{ surface: string; n: number; block: 'start' | 'nearest' } | null>(null);
   const [spec, setSpec] = useState<ComposerSpec>({ placeholder: t('review.ask.placeholder'), typing: null });
@@ -153,6 +159,28 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
     apply(respond(latest.current.ctx, memory.current, action));
   }, [tick, apply]);
 
+  /**
+   * A file from the paperclip (decisions 173, 177): shown as your message, then read here in the browser. A CSV
+   * is read for real; a PDF or a photo gets an example reading, marked Demo, because that reader isn't in this
+   * version. Nothing is uploaded. One file at a time: the first is read.
+   */
+  const attach = async (files: File[]) => {
+    const file = files[0];
+    if (!file) return;
+    setEntries((before) => [...before, { kind: 'you', id: `you${(counter.current += 1)}`, text: '', files: [{ name: file.name, size: file.size }] }]);
+    const name = file.name.toLocaleLowerCase();
+    let read: FileRead;
+    if (name.endsWith('.csv')) {
+      const result = readUpload(latest.current.ctx.books, file.name, await textOfFile(file));
+      read = { file: file.name, demo: false, kind: result.rows.length === 0 ? 'unknown' : result.kind, rows: result.rows };
+    } else if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+      read = { file: file.name, demo: false, kind: 'sheet', rows: [] };
+    } else {
+      read = { file: file.name, demo: true, kind: 'invoice', rows: [demoInvoice(file.name, latest.current.ctx.say)] };
+    }
+    apply(uploaded(latest.current.ctx, memory.current, read, liveRef.current), { focus: false });
+  };
+
   /** What was typed: an answer or a value that fits answers the question; anything else is a question to the agent. */
   const send = (text: string) => {
     say(text);
@@ -195,7 +223,8 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
       const ready = control && (focusOn.target !== 'turn' || turn) && (focusOn.surface === null || turn);
       if (ready) {
         control!.focus({ preventScroll: true });
-        turn?.scrollIntoView?.({ block: 'start' });
+        // The new question to the middle of the screen, with a short ease-out glide (decision 185).
+        if (turn) centreInView(turn, composer.current, spacer.current);
       } else if (tries++ < 10) {
         window.requestAnimationFrame(find);
       }
@@ -208,6 +237,8 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   }, [scrollOn]);
 
   const root = useRef<HTMLDivElement>(null);
+  /** Room under the last turn, so a new question can come to the middle of the screen. */
+  const spacer = useRef<HTMLDivElement>(null);
 
   const requests = useComposerFocusRequests();
   const seen = useRef(requests);
@@ -234,12 +265,18 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
             <SurfaceOf processor={processor.current!} id={overview} />
           </section>
         )}
-        {overview !== null && <hr className="ds-review__divider" />}
         <div className="ds-review__thread" role="log" aria-live="polite" aria-relevant="additions" aria-label={t('review.thread.label')}>
           {entries.filter((entry) => entry.id !== overview).map((entry) =>
             entry.kind === 'you' ? (
               <p key={entry.id} className="ds-review__you">
                 <span className="ds-review__you-label">{t('review.you')}</span> {entry.text}
+                {entry.files?.map((file) => (
+                  <span key={file.name} className="ds-review__file">
+                    <Icon name="paperclip" size={14} />
+                    <span className="ds-review__file-name">{file.name}</span>
+                    <span className="ds-review__file-size">{sizeOf(file.size)}</span>
+                  </span>
+                ))}
               </p>
             ) : (
               <section
@@ -256,6 +293,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
             ),
           )}
         </div>
+        <div className="ds-review__spacer" ref={spacer} aria-hidden="true" />
       {editable && (
         <div className="ds-review__composer" ref={composer}>
           <SurfaceOf processor={processor.current!} id={ANSWERS} />
@@ -269,6 +307,9 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
             autoSuggestLabel={t('review.suggest.label')}
             onPick={pick}
             hint={matches.hint}
+            onAttach={attach}
+            attachLabel={t('review.attach.label')}
+            accept="application/pdf,image/*,.csv,.xlsx"
           />
           <SurfaceOf processor={processor.current!} id={CONTEXT} />
         </div>
@@ -277,6 +318,36 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
     </div>
   );
 }
+
+/**
+ * The example reading of a PDF or a photo (decision 177): an invoice from a made-up supplier, every field
+ * marked Demo where it shows. The invoice number comes from the file's name, so two files are two records.
+ */
+function demoInvoice(fileName: string, say: AgentContext['say']): FileRead['rows'][number] {
+  const number = fileName.replace(/\.[^.]+$/, '');
+  return {
+    name: number,
+    known: false,
+    fields: {
+      [say('upload.field.supplier')]: say('upload.demo.supplier'),
+      [say('upload.field.date')]: say('upload.demo.date'),
+      [say('upload.field.amount')]: say('upload.demo.amount'),
+      [say('upload.field.vat')]: say('upload.demo.vat'),
+    },
+  };
+}
+
+/** A file's text, read here in the browser. */
+const textOfFile = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+
+/** A file size in words: KB below a megabyte, MB above. */
+const sizeOf = (bytes: number): string => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`); // check-allow: a file size, not money
 
 function SurfaceOf({ processor, id }: { processor: MessageProcessor<ReactCatalogComponent>; id: string }) {
   const surface = processor.getSurface(id);
@@ -304,6 +375,9 @@ function carryOut(command: AppCommand, store: ReturnType<typeof useApp>['actions
       return;
     case 'openRecord':
       openPanel({ type: 'lineage', target: command.target });
+      return;
+    case 'addRecords':
+      store.addRecords(command.records);
       return;
     case 'saveRule':
       store.saveRule({ kind: command.rule.kind, description: command.rule.description, option: command.rule.option, label: command.rule.label });

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Icon } from '../../components';
 import { useT } from '../../profile';
-import { GuidePanel } from '../guide';
+import { SearchPanel } from './SearchPanel';
 import './views.css';
 
 /** The key that opens and hides the chat: ⌘/ (Ctrl+/ elsewhere). Not ⌘K (the palette) or ⌘\ (the sidebar). */
@@ -83,7 +83,7 @@ export function ChatOverlay({ open, onOpenChange }: Props) {
           onOpenChange(true);
         }}
       >
-        <Icon name="message-question-circle" size={20} />
+        <Icon name="search-md" size={18} />
         <span>{t('views.chat.bar')}</span>
         <kbd className="ds-chat__key" aria-hidden="true">
           {t('views.chat.shortcut')}
@@ -94,7 +94,7 @@ export function ChatOverlay({ open, onOpenChange }: Props) {
 
   return (
     <aside ref={panel} className="ds-chat" aria-label={t('shell.panel.guide')} aria-keyshortcuts="Meta+/ Control+/" onKeyDown={onKeyDown}>
-      <GuidePanel onClose={() => onOpenChange(false)} closeLabel={t('views.chat.hide')} closeAriaLabel={t('views.chat.hide.label')} placeholder={t('views.chat.placeholder')} />
+      <SearchPanel onClose={() => onOpenChange(false)} closeLabel={t('views.chat.hide')} closeAriaLabel={t('views.chat.hide.label')} />
     </aside>
   );
 }

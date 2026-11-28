@@ -10,7 +10,7 @@ const AT = '2026-11-26T10:00:00.000Z';
 
 describe('the app state', () => {
   it('starts with no role, no progress and nothing decided', () => {
-    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, signedOff: null, invited: {}, quickCheck: {}, savedViews: {}, language: null, onboarded: false, company: null, rules: [], findingsRead: {} });
+    expect(initialState()).toEqual({ version: 1, role: null, step: 0, completed: [], decisions: {}, waiting: {}, guideOpen: false, sidebarCollapsed: false, signedOff: null, invited: {}, quickCheck: {}, savedViews: {}, language: null, onboarded: false, company: null, rules: [], added: [], mail: null, handoverChecks: {}, bankConnection: null, findingsRead: {} });
   });
 
   it('keeps the language, the finished onboarding and the company details (decision 146)', () => {
@@ -172,6 +172,10 @@ describe('saving and resuming', () => {
       company: null,
       findingsRead: {},
       rules: [],
+      added: [],
+      mail: null,
+      handoverChecks: {},
+      bankConnection: null,
     });
   });
 

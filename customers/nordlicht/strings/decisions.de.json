@@ -307,6 +307,8 @@
     "match.recommended": "Empfohlen",
     "match.recommended.exact": "Gleicher Kunde, genauer Betrag.",
     "match.recommended.less": "Gleicher Kunde; die Zahlung ist {percent} % niedriger: wahrscheinlich Skonto oder eine Bankgebühr.",
-    "match.recommended.more": "Gleicher Kunde; die Zahlung ist {percent} % höher: wahrscheinlich ein kleiner Mehrbetrag oder eine Rundung."
+    "match.recommended.more": "Gleicher Kunde; die Zahlung ist {percent} % höher: wahrscheinlich ein kleiner Mehrbetrag oder eine Rundung.",
+    "match.list.several": "Mehrere Kunden möglich",
+    "match.payment.who": "Kunde"
   }
 }

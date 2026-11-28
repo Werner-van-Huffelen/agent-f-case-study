@@ -133,8 +133,13 @@ describe('the order', () => {
 
   it('moves on when a question is answered, and ends with the hand-over when none is left', () => {
     const ids = groups.flatMap((g) => g.decisionIds);
-    const r = open(ctx({ decisions: answered(ids) }));
-    expect(find(r.messages, 'Actions')[0].actions).toEqual([expect.objectContaining({ hierarchy: 'cta', label: say('review.end.handover') })]);
+    const c0 = ctx({ decisions: answered(ids) });
+    const r = open(c0);
+    // Decision 204: everything answered is celebrated, with the way to the hand-over.
+    const [party] = find(r.messages, 'Celebration');
+    expect(party.title).toBe(say('review.celebrate.title'));
+    expect(party.handoverLabel).toBe(say('review.end.handover'));
+    expect((party.stats as { value: string }[])[0].value).toBe(new Intl.NumberFormat(c0.locale).format(ids.length));
   });
 });
 
@@ -329,11 +334,46 @@ describe('the answers above the chatbox', () => {
     expect(buttons.filter((b) => b.hierarchy === 'cta').length).toBeLessThanOrEqual(1);
   });
 
+  it('show a question put to the customer when opened at it, left open with the way to withdraw (decisions 193, 195)', () => {
+    const group = groupOfKind('malformedVatIdDomestic');
+    const id = group.decisionIds[0];
+    const c = ctx({ waiting: { [id]: { by: 'finance_lead', at: '2026-11-28T10:00:00.000Z', to: 'a@b.example', subject: 's', body: 'b' } } as never });
+    const r = open(c, emptyMemory(group.id));
+    // Decision 194: a card with the tags every question has, and the two ways on.
+    const [card] = find(r.messages, 'WaitingCard');
+    expect(card).toBeTruthy();
+    expect(card.urgency).toBeTruthy();
+    expect(card.category).toBe(say(`shell.tier.${group.tier}`));
+    expect(r.live).not.toBeNull();
+    expect(commandsOf(c, r.memory, action('withdraw', r.live!, { decisionIds: [id] }))).toEqual([{ type: 'withdrawAsk', decisionIds: [id] }]);
+    // Decision 196: the answer can be given here without withdrawing the e-mail.
+    const answering = respond(c, r.memory, action('answerWaiting', r.live!, { decisionIds: [id], groupId: group.id }));
+    expect(answering.memory.live?.decisionIds).toEqual([id]);
+    expect(find(answering.messages, 'QuestionCard')).toHaveLength(1);
+    // Keep waiting: on with the rest, nothing changes in the books.
+    expect(commandsOf(c, r.memory, action('keepWaiting', r.live!, {}))).toEqual([]);
+    const kept = respond(c, r.memory, action('keepWaiting', r.live!, {}));
+    expect(kept.memory.focusGroupId).toBeNull();
+  });
+
+  it('let a set be answered one by one (decision 190)', () => {
+    const group = groups.find((g) => g.decisionType === 'uncertain_classification' && g.count > 1)!;
+    const c = ctx();
+    const r = open(c, emptyMemory(group.id));
+    expect(r.memory.live?.batch).toBe(true);
+    const labels = buttonsOn(r.messages).map((b) => b.label);
+    expect(labels).toContain(say('review.offer.apart'));
+    const walked = respond(c, r.memory, action('oneByOne', r.memory.live!.surfaceId, {}));
+    expect(walked.memory.live?.groupId).toBe(group.id);
+    expect(walked.memory.live?.batch).toBe(false);
+    expect(walked.memory.live?.decisionIds).toHaveLength(1);
+  });
+
   it('hold the two choices of a one-go offer, and no coral button', () => {
     const settled = answered(groups.filter((g) => g.rank < groupOfKind('overpayment').rank).flatMap((g) => g.decisionIds));
     const r = open(ctx({ decisions: settled }), emptyMemory(groupOfKind('overpayment').id));
     const buttons = buttonsOn(r.messages);
-    expect(buttons.map((b) => b.label)).toEqual([say('review.offer.accept', { count: groupOfKind('overpayment').count }), say('review.offer.apart')]);
+    expect(buttons.map((b) => b.label)).toEqual([say('review.offer.accept.overpayment', { count: groupOfKind('overpayment').count }), say('review.offer.apart')]);
     expect(buttons.some((b) => b.hierarchy === 'cta')).toBe(false);
   });
 
@@ -470,5 +510,17 @@ describe('the questions under the chatbox', () => {
     expect(commandsOf(c, memory, record)).toEqual([{ type: 'openRecord', target: { kind: 'partner', id: c.books.decisionById.get(group.decisionIds[0])!.references[0].partner } }]);
     const asked = respond(c, memory, record);
     expect(find(asked.messages, 'Records')).toHaveLength(0);
+  });
+  it('open every record of a question that answers several at once, as one list', () => {
+    // Decision 188: "Show the records" on a set opens all of its invoices or payments, not only the first.
+    const group = groupOfKind('overpayment');
+    const c = ctx();
+    const memory = open(c, emptyMemory(group.id)).memory;
+    const [command] = commandsOf(c, memory, action('records', 'turn1', { decisionIds: group.decisionIds }));
+    expect(command.type).toBe('openRecord');
+    const target = (command as { target: { kind: string; screen?: string; filter?: { invoiceIds?: string[]; transactionIds?: string[] } } }).target;
+    expect(target.kind).toBe('selection');
+    expect(target.screen).toBe('records');
+    expect((target.filter?.invoiceIds?.length ?? 0) + (target.filter?.transactionIds?.length ?? 0)).toBeGreaterThanOrEqual(group.count);
   });
 });

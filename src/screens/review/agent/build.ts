@@ -1,7 +1,7 @@
 // The agent's parts: how a question, an offer, an answer or a briefing becomes A2UI components. Every
 // sentence is a string key through `ctx.say`; every figure is cents and a currency for the catalog's `Amount`.
 import { toCents } from '../../../data/money';
-import { candidateRecords, decisionEffect, optionInput, partnerOf, recordKindFor, referencedInvoices, referencedPartners, referencedTransactions, suggestAnswer, vatIdFlagReason, mailInvoices, replyBy } from '../../../domain';
+import { candidateRecords, senderMatch, decisionEffect, optionInput, partnerOf, recordKindFor, referencedInvoices, referencedPartners, referencedTransactions, suggestAnswer, vatIdFlagReason, mailInvoices, replyBy } from '../../../domain';
 import type { Suggestion } from '../../../domain';
 import type { Decision } from '../../../data/types';
 import { LABEL_COLOR, combineEffects, titleParams } from '../../decisions/model';
@@ -200,8 +200,10 @@ export function detailRows(ctx: AgentContext, decisionId: string): EvidenceRow[]
   if (transaction && partners.length === 0) {
     // The sender's name is on the payment line already; the row says only whether it is one of your customers.
     if (ctx.canSeeContactDetails && transaction.counterparty_name) {
-      const known = books.partners.some((p) => p.name === transaction.counterparty_name);
-      rows.push({ label: say('review.card.sender'), text: say(known ? 'review.card.sender.known' : 'review.card.sender.unknown') });
+      // The same rule as the match view (decision 174): exact, the one company it can be, several, or none.
+      const match = senderMatch(books, transaction.counterparty_name);
+      const list = new Intl.ListFormat(ctx.wordsLocale ?? ctx.locale, { type: 'disjunction' }).format(match.names);
+      rows.push({ label: say('review.card.sender'), text: say(`review.card.sender.${match.kind}`, { name: list }) });
     }
     if (ctx.canSeeContactDetails && transaction.reference) rows.push({ label: say('review.card.reference'), text: `“${transaction.reference}”` });
   }
@@ -273,6 +275,8 @@ function noMatchNote(ctx: AgentContext, unit: Unit): string {
   if (unit.decisionIds.length === 1 && pick) {
     const best = candidateRecords(ctx.books, decision.id, pick.id, 1)[0];
     if (!best || best.fit === 'possible') return ctx.say(decision.type === 'unmatched_receipt' ? 'review.card.noMatch.invoice' : 'review.card.noMatch.creditNote');
+    // The sender's own records exist, but none for this amount (decision 174).
+    if (best.fit === 'samePartner') return ctx.say(decision.type === 'unmatched_receipt' ? 'review.card.noMatch.invoiceAmount' : 'review.card.noMatch.creditNoteAmount');
   }
   return ctx.say('guide.suggest.none');
 }
@@ -294,6 +298,7 @@ export function questionCard(ctx: AgentContext, unit: Unit): A2uiComponent {
     component: 'QuestionCard',
     urgency: { key: question.label, label: say(`urgency.label.${question.label}`), tone: LABEL_COLOR[question.label] },
     category: say(`shell.tier.${group.tier}`),
+    tier: group.tier,
     title: questionOf(ctx, unit.groupId, unit.decisionIds.length),
     ...(unit.position ? { position: say('review.card.position', { n: unit.position.n, total: unit.position.total }) } : {}),
     ...(single ? { decisionId: unit.decisionIds[0] } : { batchNote: say('review.card.batch', { count: unit.decisionIds.length }) }),
@@ -401,9 +406,8 @@ export function briefingComponent(ctx: AgentContext, withStart: boolean, title?:
     })),
     waiting: waiting > 0 ? say(waiting === 1 ? 'review.briefing.waiting.one' : 'review.briefing.waiting', { count: waiting }) : null,
     ...(withStart && numbers.first ? { startLabel: say('review.start'), onStart: act('start') } : {}),
-    // The title inside the card, the total beside it, and each row's share for its bar (decision 172).
+    // The title inside the card and the total beside it (decision 172).
     ...(title ? { title, total: say('review.briefing.total', { minutes }) } : {}),
-    shares: numbers.rows.map((row) => ({ value: row.questions, max: Math.max(1, numbers.questions) })),
   };
 }
 

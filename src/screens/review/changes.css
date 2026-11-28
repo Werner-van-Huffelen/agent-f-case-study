@@ -1,0 +1,52 @@
+/* Your changes (decision 176): the review's answers, rules and added records in one calm list. */
+.ds-changes { display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 880px; margin: 0 auto; font-family: var(--ds-font-sans); color: var(--ds-neutral-950); }
+.ds-changes__stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ds-changes__stat { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--ds-neutral-200); border-radius: 14px; background-color: var(--ds-content); font-family: inherit; font-size: 13px; line-height: 18px; text-align: left; color: var(--ds-c-61615b); cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+.ds-changes__stats > li { display: flex; }
+.ds-changes__stats > li > .ds-changes__stat { width: 100%; }
+/* The cards filter the list (decision 192): hover lifts the border, the chosen card is outlined in coral. */
+.ds-changes__stat:hover:not(:disabled) { border-color: var(--ds-neutral-300); }
+.ds-changes__stat[aria-pressed='true'] { border-color: var(--ds-coral); box-shadow: 0 0 0 1px var(--ds-coral); background-color: color-mix(in srgb, var(--ds-coral) 6%, var(--ds-content)); }
+.ds-changes__stat:disabled { cursor: default; opacity: 0.6; }
+.ds-changes__stat:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-content), 0 0 0 4px var(--ds-primary); }
+.ds-changes__stat-value { font-size: 22px; line-height: 28px; font-weight: 600; color: var(--ds-neutral-950); font-variant-numeric: tabular-nums; }
+.ds-changes__section { display: flex; flex-direction: column; gap: 10px; }
+.ds-changes__title { font-size: 15px; line-height: 22px; font-weight: 600; }
+.ds-changes__groups, .ds-changes__rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--ds-neutral-200); border-radius: 14px; background-color: var(--ds-content); }
+.ds-changes__group { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; }
+.ds-changes__group + .ds-changes__group, .ds-changes__row + .ds-changes__row { border-top: 1px solid var(--ds-neutral-100); }
+.ds-changes__group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ds-changes__group-title { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
+.ds-changes__row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.ds-changes__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background-color: var(--ds-canvas); }
+.ds-changes__row-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.ds-changes__strong { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.ds-changes__muted { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
+@media (max-width: 720px) { .ds-changes__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Nothing changed yet (decision 180): a preview of the three kinds of change, stacked like cards, then one
+   line and the way back to the conversation. The rows rise in one after another; still under reduced motion. */
+.ds-changes-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 24px 56px; text-align: center; }
+.ds-changes-empty__preview { position: relative; display: flex; flex-direction: column; gap: 10px; width: min(380px, 100%); margin: 0 0 24px; padding: 0; list-style: none; }
+.ds-changes-empty__preview::after { content: ''; position: absolute; inset: auto 0 -1px; height: 32px; background: linear-gradient(to bottom, transparent, var(--ds-content)); pointer-events: none; }
+.ds-changes-empty__row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--ds-neutral-200); border-radius: 14px; background-color: var(--ds-content); box-shadow: var(--ds-shadow-xs); text-align: left; animation: ds-changes-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ds-changes-empty__row--answer { box-shadow: var(--ds-shadow-sm); }
+.ds-changes-empty__row--rule { margin: 0 16px; opacity: 0.8; animation-delay: 80ms; }
+.ds-changes-empty__row--file { margin: 0 32px; opacity: 0.6; animation-delay: 160ms; }
+.ds-changes-empty__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; }
+.ds-changes-empty__icon--success { background-color: color-mix(in srgb, var(--ds-success) 12%, var(--ds-content)); color: var(--ds-success); }
+.ds-changes-empty__icon--coral { background-color: color-mix(in srgb, var(--ds-coral) 14%, var(--ds-content)); color: var(--ds-coral-hover); }
+.ds-changes-empty__icon--neutral { background-color: var(--ds-canvas); color: var(--ds-c-61615b); }
+.ds-changes-empty__lines { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
+.ds-changes-empty__label { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--ds-neutral-950); }
+.ds-changes-empty__bar { width: 70%; height: 6px; border-radius: 999px; background-color: var(--ds-neutral-100); }
+.ds-changes-empty__row--rule .ds-changes-empty__bar { width: 55%; }
+.ds-changes-empty__row--file .ds-changes-empty__bar { width: 40%; }
+.ds-changes-empty__undo { flex: none; padding: 2px 8px; border: 1px solid var(--ds-neutral-200); border-radius: 999px; font-size: 12px; line-height: 16px; color: var(--ds-c-61615b); }
+.ds-changes-empty__title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; }
+.ds-changes-empty__text { max-width: 420px; margin: 0 0 12px; font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+@keyframes ds-changes-rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .ds-changes-empty__row { animation: none; } }
+
+/* A question put to the customer: left open, waiting for the reply (decision 193). */
+.ds-changes__waiting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; line-height: 20px; }

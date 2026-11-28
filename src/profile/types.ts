@@ -58,6 +58,14 @@ export interface Profile {
    * click-dummy, shown in the company details and editable there. Never the engine's users.
    */
   team?: TeamMember[];
+  /**
+   * Made-up values for what production would read automatically (decision 204): the bank statement's opening
+   * balance, and the company's tax settings from the old system. Shown marked Demo; never the engine's data.
+   */
+  demo?: {
+    bankOpeningBalance?: string;
+    taxSettings?: { vatId: string; taxNumber: string; filing: 'monthly' | 'quarterly'; basis: 'invoice' | 'payment' };
+  };
   brand: Brand;
   /** Keyed by the role ids in the engine output's users. */
   roles: Record<string, RoleDefinition>;

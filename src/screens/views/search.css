@@ -1,0 +1,15 @@
+/* Search and filter (decision 205): ready-made searches as a list of quiet rows, notes, and what a file held. */
+.ds-search__start { display: flex; flex-direction: column; gap: 12px; }
+.ds-search__lead { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+.ds-search__presets { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ds-search__preset { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-md); background-color: var(--ds-content); color: var(--ds-neutral-950); font: inherit; font-size: 14px; line-height: 20px; text-align: left; cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; }
+.ds-search__preset:hover { border-color: var(--ds-neutral-300); box-shadow: var(--ds-shadow-xs); }
+.ds-search__preset:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ds-content), 0 0 0 4px var(--ds-primary); }
+.ds-search__preset > svg { flex: none; color: var(--ds-c-7f7f79); }
+.ds-search__preset-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background-color: var(--ds-tint); color: var(--ds-c-61615b); }
+.ds-search__preset-text { flex: 1; min-width: 0; }
+.ds-search__hint { font-size: 12px; line-height: 16px; color: var(--ds-c-7f7f79); }
+.ds-search__note { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
+.ds-search__upload { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 14px; border: 1px solid var(--ds-neutral-200); border-radius: var(--ds-radius-md); }
+.ds-search__upload-head { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; }
+.ds-search__upload-badges { display: flex; flex-wrap: wrap; gap: 6px; }

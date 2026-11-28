@@ -1,24 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { stepOfView, useApp, useAppData, useNavigator, useOpenCounts, usePermissions, useT } from '../../app';
-import type { CompanyDetails } from '../../app/state';
-import { Amount, Badge, Button, Icon, ProgressBar, TextareaField, Timeline } from '../../components';
+import type { MailProvider, MailScope } from '../../app/state';
+import { MAIL_PROVIDERS, MAIL_SCOPES } from '../../app/state';
+import { Amount, Badge, Button, Checkbox, Icon, ProgressBar, TextareaField, Timeline } from '../../components';
 import agentFLogoMark from '../../app/assets/agent-f-mark.png';
 import type { TimelineStep } from '../../components/Timeline/Timeline.types';
 import { formatMoney, toCents } from '../../data/money';
 import { useProfile } from '../../profile';
 import { buildSteps } from '../arrival/steps';
 import { exportTotals, openCreditNotes, urgencyCounts } from '../arrival/overview';
-import { CompanyDetailsForm, Confetti, useCompanyDetails } from '../company/CompanyDetails';
-import { roleNameOf } from '../home/roles';
+import { Confetti } from '../company/CompanyDetails';
 import { titleParams } from '../decisions/model';
 import { markReviewIntroDue } from '../review/intro';
 import './onboarding.css';
 
-const STEPS = ['welcome', 'records', 'figures', 'company', 'done'] as const;
+// The company details step is gone (decision 200): they stay on home and in the settings.
+const STEPS = ['welcome', 'records', 'figures', 'email', 'done'] as const;
 type Step = (typeof STEPS)[number];
 /** The three steps the progress bar counts; welcome and "all set" stand outside it, as in the inspiration. */
-const COUNTED: Step[] = ['records', 'figures', 'company'];
+const COUNTED: Step[] = ['records', 'figures', 'email'];
 /** How long the loads take to play in the records step, however many there are. */
 const REPLAY_MS = 4500;
 const ARRIVAL = stepOfView('arrival');
@@ -37,7 +38,7 @@ const reducedMotion = (): boolean => {
  * laid out after the Coursewell sign-up flow Werner shared. Split in two: on the left the logo, a
  * three-part progress bar, the step's title, line and form, the way on as one full-width button and Back
  * under it; on the right, on a soft glow, a mark in a circle and a preview card that follows the step
- * (the key figures, the loads arriving, the balance, the company as it is typed, what is left to review).
+ * (the key figures, the loads arriving, the balance, what comes in by e-mail, what is left to review).
  * Finishing or skipping marks it done, so it never comes back on its own.
  */
 export function Onboarding() {
@@ -48,12 +49,18 @@ export function Onboarding() {
   const { go } = useNavigator();
   const permissions = usePermissions();
   const openCounts = useOpenCounts();
-  const saved = useCompanyDetails();
   const [step, setStep] = useState<Step>('welcome');
   const [off, setOff] = useState(false);
   const [note, setNote] = useState('');
-  const [draft, setDraft] = useState<Omit<CompanyDetails, 'savedAt'>>(saved);
-  const onDraftChange = useCallback((next: Omit<CompanyDetails, 'savedAt'>) => setDraft(next), []);
+  // Connect your e-mail (decision 199): which mailbox, and what Agent F may read from it.
+  const [provider, setProvider] = useState<MailProvider | null>(state.mail?.provider ?? null);
+  const [scopes, setScopes] = useState<MailScope[]>(state.mail?.scopes ?? ['replies', 'invoices']);
+  const toggleScope = (scope: MailScope, on: boolean) => setScopes((now) => (on ? [...now.filter((x) => x !== scope), scope] : now.filter((x) => x !== scope)));
+  const connect = () => {
+    if (provider === null || scopes.length === 0) return;
+    actions.connectMail({ provider, scopes: MAIL_SCOPES.filter((x) => scopes.includes(x)) });
+    next();
+  };
   const rootRef = useRef<HTMLDivElement>(null);
   const locale = profile.locale;
   const nf = new Intl.NumberFormat(locale);
@@ -79,7 +86,8 @@ export function Onboarding() {
   }, [step]);
 
   const name = profile.team?.find((m) => m.role === state.role)?.name.split(' ')[0];
-  const urgency = urgencyCounts(groups);
+  // Only what is still open (decision 202): the bar, the legend and the count say the same number.
+  const urgency = urgencyCounts(groups, state.decisions);
   const issues = openCounts.total;
   const balance = summary.balance_check;
   const currency = books.baseCurrency;
@@ -108,8 +116,6 @@ export function Onboarding() {
     if (at < 0 || shown > at) return nf.format(n);
     return shown === at ? '…' : '–';
   };
-  const { duplicate_rows_removed: duplicates, rows_rejected: rejected } = summary.counts;
-  const retried = summary.loads.some((l) => l.retry_of !== undefined);
   const timeline: TimelineStep[] = loads.map((load, i) => {
     const status = i < shown ? load.status : i === shown ? 'running' : 'waiting';
     return { key: load.key, title: load.title, status, statusLabel: t(`arrival.status.${status}`), description: i < shown ? load.result : undefined };
@@ -123,7 +129,7 @@ export function Onboarding() {
     actions.finishOnboarding();
     // The review opens with how it works the first time (decision 158).
     markReviewIntroDue();
-    const first = groups[0];
+    const first = groups.find((g) => g.decisionIds.some((id) => !(id in state.decisions)));
     if (to === 'review' && first) go('decisions', { groupId: first.id });
     else go('home');
   };
@@ -157,9 +163,9 @@ export function Onboarding() {
   ) : null;
 
   // What the person did in the onboarding, for the last step's checklist.
-  const checks = ['records', balance.balanced ? 'balanced' : 'figures', state.quickCheck.figures ? 'noted' : null, state.company ? 'company' : null].filter((c): c is string => c !== null);
+  const checks = ['records', balance.balanced ? 'balanced' : 'figures', state.quickCheck.figures ? 'noted' : null, state.mail ? 'mail' : null].filter((c): c is string => c !== null);
   // The first question of the review, so the last step shows what comes next.
-  const firstGroup = groups[0];
+  const firstGroup = groups.find((g) => g.decisionIds.some((id) => !(id in state.decisions)));
   const firstDecision = firstGroup ? books.decisionById.get(firstGroup.decisionIds[0]) : undefined;
   const suggestedId = firstGroup?.suggestedOption ?? firstDecision?.suggested_option ?? null;
   const suggestion = suggestedId ? firstDecision?.options.find((o) => o.id === suggestedId)?.label : undefined;
@@ -196,17 +202,8 @@ export function Onboarding() {
               </li>
             ))}
           </ul>
-          {!playing && (
-            <p className="ds-ob__assurance">
-              <Icon name="check" size={14} />
-              {t(retried ? 'onboarding.records.safe.retried' : 'onboarding.records.safe', { duplicates: nf.format(duplicates), rejected: nf.format(rejected) })}
-            </p>
-          )}
-          {playing ? (
-            <Button hierarchy="secondary" size="lg" className="ds-ob__primary" onClick={() => setShown(loads.length)}>{t('arrival.skip')}</Button>
-          ) : (
-            primary(t('onboarding.next'), next)
-          )}
+          {/* Next from the start (decision 203): the loads keep playing on the right; the "nothing was lost" line is gone. */}
+          {primary(t('onboarding.next'), next)}
         </>
       ),
     },
@@ -277,10 +274,52 @@ export function Onboarding() {
         </>
       ),
     },
-    company: {
-      title: t('onboarding.company.title'),
-      lead: t('onboarding.company.lead'),
-      body: <CompanyDetailsForm startEditing chips hideName hideCancel saveLabel={t('onboarding.company.save')} onSaved={next} onDraftChange={onDraftChange} />,
+    email: {
+      title: t('onboarding.email.title'),
+      lead: t('onboarding.email.lead'),
+      body: (
+        <>
+          <div className="ds-ob__providers" role="radiogroup" aria-label={t('onboarding.email.provider')}>
+            {MAIL_PROVIDERS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={provider === key}
+                className="ds-ob__provider"
+                onClick={() => setProvider(key)}
+              >
+                <span className="ds-ob__icon" aria-hidden="true"><Icon name={key === 'imap' ? 'globe-01' : 'mail-01'} size={18} /></span>
+                <span className="ds-ob__stack">
+                  <span className="ds-ob__strong">{t(`onboarding.email.provider.${key}`)}</span>
+                  <span className="ds-ob__muted">{t(`onboarding.email.provider.${key}.note`)}</span>
+                </span>
+                <span className="ds-ob__radio" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          <fieldset className="ds-ob__scopes">
+            <legend className="ds-ob__strong">{t('onboarding.email.scopes')}</legend>
+            {MAIL_SCOPES.map((scope) => (
+              <Checkbox
+                key={scope}
+                size="sm"
+                checked={scopes.includes(scope)}
+                onCheckedChange={(on) => toggleScope(scope, on)}
+                label={t(`onboarding.email.scope.${scope}`)}
+              />
+            ))}
+          </fieldset>
+          <p className="ds-ob__assurance">
+            <Icon name="lock-01" size={14} />
+            {t('onboarding.email.trust')}
+          </p>
+          <div className="ds-ob__choice">
+            {primary(provider ? t('onboarding.email.connect', { provider: t(`onboarding.email.provider.${provider}`) }) : t('onboarding.email.connect.pick'), connect, provider === null || scopes.length === 0)}
+            <Button hierarchy="link-gray" className="ds-ob__off" onClick={next}>{t('onboarding.email.later')}</Button>
+          </div>
+        </>
+      ),
     },
     done: {
       title: name ? t('onboarding.done.title.name', { name }) : t('onboarding.done.title'),
@@ -299,7 +338,7 @@ export function Onboarding() {
           <div className="ds-ob__next">
             <p className="ds-ob__next-head">
               <span className="ds-ob__issues-count">{nf.format(issues)}</span>
-              <span className="ds-ob__strong">{t('onboarding.done.issues.title')}</span>
+              <span className="ds-ob__strong">{t(issues === 1 ? 'onboarding.done.issues.title.one' : 'onboarding.done.issues.title')}</span>
             </p>
             {/* One tick per question, coloured by urgency: the bar is the count, not a drawing of it. */}
             <div className="ds-ob__ticks" aria-hidden="true">
@@ -318,7 +357,7 @@ export function Onboarding() {
 
           {permissions.canDecide && (
             <Button hierarchy="cta" size="lg" className="ds-ob__primary" iconTrailing={<Icon name="arrow-right" size={16} />} onClick={() => finish('review')}>
-              {urgency.doNow > 0 ? t('onboarding.done.start.doNow', { count: urgency.doNow }) : t('arrival.next.review.action')}
+              {urgency.doNow > 0 ? t(urgency.doNow === 1 ? 'onboarding.done.start.doNow.one' : 'onboarding.done.start.doNow', { count: urgency.doNow }) : t('arrival.next.review.action')}
             </Button>
           )}
           <Button hierarchy="link-gray" className="ds-ob__secondary ds-ob__skip" onClick={() => finish('home')}>{t('onboarding.done.skip')}</Button>
@@ -381,32 +420,22 @@ export function Onboarding() {
         </p>
       </div>
     ),
-    company: (
+    email: (
       <div className="ds-ob__card">
-        <div className="ds-ob__company-row ds-ob__company-row--plain">
-          <span className="ds-ob__tile" aria-hidden="true">{company.slice(0, 1)}</span>
-          <span className="ds-ob__stack">
-            <span className="ds-ob__strong">{company}</span>
-            <span className="ds-ob__muted">{t('onboarding.company.preview', { people: Object.keys(draft.people).length, chart: profile.chartOfAccounts })}</span>
-          </span>
-        </div>
-        <p className="ds-ob__card-line ds-ob__muted">
-          <Icon name="coins-stacked-01" size={14} /> {draft.currency}
-          <span aria-hidden="true">·</span>
-          <Icon name="globe-01" size={14} /> {t(`company.language.${state.language ?? profile.language}`)}
-        </p>
+        <p className="ds-ob__card-title">{t('onboarding.email.preview.title')}</p>
         <ul className="ds-ob__list">
-          {Object.entries(draft.people).map(([role, person]) => (
-            <li key={role} className="ds-ob__list-item">
-              <span className="ds-ob__avatar" aria-hidden="true">{person.name.trim().slice(0, 1) || '?'}</span>
+          {(['replies', 'invoices', 'statements'] as const).map((scope) => (
+            <li key={scope} className={scopes.includes(scope) ? 'ds-ob__list-item ds-ob__mail' : 'ds-ob__list-item ds-ob__mail ds-ob__mail--off'}>
+              <span className="ds-ob__icon" aria-hidden="true"><Icon name={scope === 'replies' ? 'message-question-circle' : scope === 'invoices' ? 'file-02' : 'bank'} size={16} /></span>
               <span className="ds-ob__stack">
-                <span className="ds-ob__strong">{person.name || '…'}</span>
-                <span className="ds-ob__muted">{person.email || '…'}</span>
+                <span className="ds-ob__strong">{t(`onboarding.email.preview.${scope}`)}</span>
+                <span className="ds-ob__muted">{t(`onboarding.email.preview.${scope}.to`)}</span>
               </span>
-              <Badge size="sm" color="gray">{roleNameOf(profile, t, role)}</Badge>
+              <Badge size="sm" color={scopes.includes(scope) ? 'success' : 'gray'}>{t(scopes.includes(scope) ? 'onboarding.email.preview.on' : 'onboarding.email.preview.off')}</Badge>
             </li>
           ))}
         </ul>
+        <p className="ds-ob__muted ds-ob__card-line"><Icon name="info-circle" size={14} /> {t('onboarding.email.demo')}</p>
       </div>
     ),
     done: firstGroup ? (

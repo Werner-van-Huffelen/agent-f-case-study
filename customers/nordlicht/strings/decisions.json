@@ -307,6 +307,8 @@
     "match.recommended": "Recommended",
     "match.recommended.exact": "Same customer, exact amount.",
     "match.recommended.less": "Same customer; the payment is {percent}% less: likely an early-payment discount or a bank fee.",
-    "match.recommended.more": "Same customer; the payment is {percent}% more: likely a small extra or rounding."
+    "match.recommended.more": "Same customer; the payment is {percent}% more: likely a small extra or rounding.",
+    "match.list.several": "Could be several customers",
+    "match.payment.who": "Customer"
   }
 }

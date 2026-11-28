@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useAppData } from '../../app/AppData';
 import { useApp } from '../../app/AppState';
-import { Badge, Button, ButtonGroup, Icon, InputField, Modal } from '../../components';
+import { Badge, Button, ButtonGroup, Icon, InputField, Modal, Tag } from '../../components';
+import { LABEL_COLOR } from '../decisions/model';
 import { formatMoney, toCents } from '../../data/money';
 import type { BankTransaction, Invoice } from '../../data/types';
-import { likelyPartners, referencedTransactions } from '../../domain';
+import { referencedTransactions, senderMatch } from '../../domain';
+import type { SenderMatch } from '../../domain';
 import { useProfile, useT } from '../../profile';
 import './match.css';
 
@@ -13,12 +15,17 @@ const TYPE: Record<Kind, string> = { receipts: 'unmatched_receipt', refunds: 'un
 const PICK: Record<Kind, string> = { receipts: 'assign_invoice', refunds: 'pick_credit_note' };
 const RECORD: Record<Kind, 'invoice' | 'credit_note'> = { receipts: 'invoice', refunds: 'credit_note' };
 
+/** The heading for senders that fit more than one company. */
+const SEVERAL = '?several';
+
 interface Payment {
   decisionId: string;
   groupId: string;
   transaction: BankTransaction;
-  /** The likely partner by a loose name match, or null. */
+  /** The partner the sender can only be (exact name, or the one company once the legal form is set aside), or null. */
   partnerId: string | null;
+  /** Who sent it, by the shared rule (decision 174). */
+  sender: SenderMatch;
 }
 
 /**
@@ -54,11 +61,17 @@ export function MatchView({ onClose, kind: fixedKind, embedded = false }: {
       .flatMap((g) =>
         g.decisionIds.map((id) => {
           const transaction = referencedTransactions(books, books.decisionById.get(id)!)[0];
-          return { decisionId: id, groupId: g.id, transaction, partnerId: likelyPartners(books, transaction.counterparty_name)[0] ?? null };
+          const sender = senderMatch(books, transaction?.counterparty_name ?? '');
+          const partnerId = sender.kind === 'exact' || sender.kind === 'likely' ? sender.partnerIds[0] : null;
+          return { decisionId: id, groupId: g.id, transaction, partnerId, sender };
         }),
       )
       .filter((p) => p.transaction !== undefined);
   const payments = paymentsOf(kind);
+  // The tags every question has (decision 186): the most urgent label among these payments, and the category.
+  const kindGroups = groups.filter((g) => g.decisionType === TYPE[kind]);
+  const labels = kindGroups.flatMap((g) => g.questions.map((q) => q.label));
+  const urgency = (['doNow', 'next', 'canWait'] as const).find((l) => labels.includes(l)) ?? null;
   const counts = { receipts: paymentsOf('receipts').length, refunds: paymentsOf('refunds').length };
 
   // Records already used by an answer here are not offered again.
@@ -72,11 +85,13 @@ export function MatchView({ onClose, kind: fixedKind, embedded = false }: {
 
   // The payments under the customer their name loosely matches; the rest under "No customer found".
   const byPartner = new Map<string, Payment[]>();
+  // A sender that fits several companies gets its own heading, never one of them (decision 174).
   for (const p of payments) {
-    const key = p.partnerId ?? '';
+    const key = p.partnerId ?? (p.sender.kind === 'several' ? SEVERAL : '');
     byPartner.set(key, [...(byPartner.get(key) ?? []), p]);
   }
-  const sections = [...byPartner.entries()].sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : (books.partnerById.get(a)?.name ?? '').localeCompare(books.partnerById.get(b)?.name ?? '')));
+  const rankOf = (key: string) => (key === '' ? 2 : key === SEVERAL ? 1 : 0);
+  const sections = [...byPartner.entries()].sort(([a], [b]) => rankOf(a) - rankOf(b) || (books.partnerById.get(a)?.name ?? '').localeCompare(books.partnerById.get(b)?.name ?? ''));
   // Selection and "next" follow the list as shown.
   const ordered = sections.flatMap(([, list]) => list);
   const current = ordered.find((p) => p.decisionId === selected) ?? ordered.find((p) => !answerOf(p.decisionId)) ?? ordered[0];
@@ -86,12 +101,15 @@ export function MatchView({ onClose, kind: fixedKind, embedded = false }: {
   const q = query.trim().toLocaleLowerCase();
   const byCloseness = (list: Invoice[], p: Payment) => [...list].sort((a, b) => Math.abs(diff(a, p)) - Math.abs(diff(b, p)));
   // Two honest lists: the likely customer's own open records, then the closest amounts from anyone.
-  const fromPartner = current && current.partnerId !== null && !q ? byCloseness(openRecords.filter((r) => r.partner_id === current.partnerId), current) : [];
+  // For a sender that fits several companies, the open records of each of them, side by side, none recommended.
+  const candidateIds = current ? (current.partnerId !== null ? current.sender.partnerIds : current.sender.kind === 'several' ? current.sender.partnerIds : []) : [];
+  const fromPartner = current && candidateIds.length > 0 && !q ? byCloseness(openRecords.filter((r) => candidateIds.includes(r.partner_id)), current) : [];
   // Recommended (decision 171): only the likely customer's record within 3% of the payment, the size of a
   // bank fee or an early-payment discount. Anything further off is listed, never recommended.
-  const recommended = current && fromPartner[0] && Math.abs(diff(fromPartner[0], current)) <= Math.round(amountOf(current) * 0.03) ? fromPartner[0].id : null; // check-allow: a share of the payment, not money maths
+  const recommended = current && current.partnerId !== null && fromPartner[0] && Math.abs(diff(fromPartner[0], current)) <= Math.round(amountOf(current) * 0.03) ? fromPartner[0].id : null; // check-allow: a share of the payment, not money maths
   const percent = (record: Invoice, p: Payment) => Math.round((Math.abs(diff(record, p)) * 100) / amountOf(p)); // check-allow: a share for the reason, not money maths
-  const closest = current && !q ? byCloseness(openRecords.filter((r) => r.partner_id !== current.partnerId), current).slice(0, 4) : [];
+  const closest = current && !q ? byCloseness(openRecords.filter((r) => !candidateIds.includes(r.partner_id)), current).slice(0, 4) : [];
+  const orNames = (names: string[]) => new Intl.ListFormat(profile.locale, { type: 'disjunction' }).format(names);
   const found = current && q ? openRecords.filter((r) => r.id.toLocaleLowerCase().includes(q) || r.partner_name.toLocaleLowerCase().includes(q)).slice(0, 8) : [];
 
   const nextOpen = (after: string) => {
@@ -168,6 +186,12 @@ export function MatchView({ onClose, kind: fixedKind, embedded = false }: {
     <div className={embedded ? 'ds-match ds-match--embedded' : 'ds-match'} role="region" aria-labelledby={`ds-match-title-${kind}`}>
       <div className="ds-match__head">
         <div className="ds-match__intro">
+          {urgency && kindGroups[0] && (
+            <div className="ds-match__tags">
+              <Badge size="sm" color={LABEL_COLOR[urgency]}>{t(`urgency.label.${urgency}`)}</Badge>
+              <Tag size="sm" className={`ds-tier ds-tier--${kindGroups[0].tier}`}>{t(`shell.tier.${kindGroups[0].tier}`)}</Tag>
+            </div>
+          )}
           <h2 id={`ds-match-title-${kind}`} className="ds-match__title">{t(fixedKind ? `match.title.${kind}` : 'match.title')}</h2>
           <p className="ds-match__lead">{t(`match.lead.${kind}`, { count: payments.length })}</p>
         </div>
@@ -190,7 +214,7 @@ export function MatchView({ onClose, kind: fixedKind, embedded = false }: {
           {sections.map(([partnerId, list]) => (
             <div key={partnerId || 'none'} className="ds-match__section">
               <p className="ds-match__section-title">
-                {partnerId ? books.partnerById.get(partnerId)?.name : t('match.list.noPartner')}
+                {partnerId === SEVERAL ? t('match.list.several') : partnerId ? books.partnerById.get(partnerId)?.name : t('match.list.noPartner')}
                 <span className="ds-match__muted"> · {list.length}</span>
               </p>
               {list.map((p) => (
@@ -221,6 +245,9 @@ export function MatchView({ onClose, kind: fixedKind, embedded = false }: {
               <p className="ds-match__big">{money(amountOf(current), current.transaction.currency)}</p>
               <dl className="ds-match__facts">
                 <div><dt>{t(kind === 'refunds' ? 'match.payment.to' : 'match.payment.from')}</dt><dd>{current.transaction.counterparty_name}</dd></div>
+                {current.sender.kind !== 'exact' && (
+                  <div className="ds-match__sender"><dt>{t('match.payment.who')}</dt><dd>{t(`review.card.sender.${current.sender.kind}`, { name: orNames(current.sender.names) })}</dd></div>
+                )}
                 <div><dt>{t('match.payment.date')}</dt><dd>{date(current.transaction.booking_date)}</dd></div>
                 <div><dt>{t('match.payment.reference')}</dt><dd>{current.transaction.reference || '–'}</dd></div>
               </dl>
@@ -241,14 +268,14 @@ export function MatchView({ onClose, kind: fixedKind, embedded = false }: {
                   <CandidateList title={t(`match.candidates.all.${kind}`)} records={found} empty={t('match.candidates.none')} />
                 ) : (
                   <>
-                    {current.partnerId !== null && (
+                    {candidateIds.length > 0 && (
                       <CandidateList
-                        title={t(`match.candidates.partner.${kind}`, { partner: books.partnerById.get(current.partnerId)?.name ?? '' })}
+                        title={t(`match.candidates.partner.${kind}`, { partner: orNames(current.sender.names) })}
                         records={fromPartner}
                         empty={t(`match.candidates.partnerNone.${kind}`)}
                       />
                     )}
-                    {current.partnerId === null && <p className="ds-match__muted">{t('match.candidates.noPartner')}</p>}
+                    {candidateIds.length === 0 && <p className="ds-match__muted">{t('match.candidates.noPartner')}</p>}
                     <CandidateList title={t('match.candidates.closest')} records={closest} empty={t('match.candidates.none')} />
                   </>
                 )}

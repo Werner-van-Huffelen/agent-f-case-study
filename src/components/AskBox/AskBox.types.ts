@@ -39,5 +39,11 @@ export interface AskBoxProps {
   hint?: string | null;
   /** Start with this text in the field. */
   defaultValue?: string;
+  /** Shows a paperclip that opens the file picker; called with the files chosen. Nothing is uploaded by the box. */
+  onAttach?: (files: File[]) => void;
+  /** Accessible name of the paperclip, e.g. "Attach a file". */
+  attachLabel?: string;
+  /** The file types the picker offers, as the input's `accept`. */
+  accept?: string;
   className?: string;
 }

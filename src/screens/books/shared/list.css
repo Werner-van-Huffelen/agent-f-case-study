@@ -54,3 +54,19 @@
 @media (max-width: 640px) {
   .ds-list__search { width: 100%; }
 }
+
+/* Records added from files in the review (decision 177), under their list. */
+.ds-added { margin-top: 32px; display: flex; flex-direction: column; gap: 8px; }
+.ds-added__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+.ds-added__lead { margin: 0; color: var(--ds-c-61615b); }
+.ds-added__rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-neutral-200); border-radius: 12px; }
+.ds-added__row { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr auto; align-items: center; gap: 16px; padding: 12px 16px; }
+.ds-added__row + .ds-added__row { border-top: 1px solid var(--ds-neutral-200); }
+.ds-added__name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.ds-added__detail, .ds-added__file { color: var(--ds-c-61615b); }
+
+/* On a narrow screen the lists keep their shape (decision 179): cells don't wrap, a name and its second line
+   are two lines at most, each cut with "…", and a table that still doesn't fit scrolls sideways. */
+.ds-list__table .ds-table__cell { white-space: nowrap; }
+.ds-list__primary, .ds-list__secondary { display: block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-list__cell { min-width: 0; }

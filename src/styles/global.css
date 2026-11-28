@@ -52,5 +52,5 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color: var(--ds-neutral-950);
-  overflow-y: scroll;
+  overflow-y: auto;
 }

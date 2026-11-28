@@ -83,7 +83,7 @@ G5 covers a second customer that looks like Nordlicht. The stretch is that the p
 
 Proof for the case: two practice profiles beyond Nordlicht (a SaaS startup and one very different business), each with engine output that differs in shape, both running from the same `src/` with the same tests.
 
-**Non-goals (this version):** uploading files, editing invoices, comments between users, a DATEV export, real authentication, a backend, mobile layouts, a full tax-advisor app, a language model behind the guide.
+**Non-goals (this version):** uploading files to a server (a file attached in the review is read in the browser only, decision #177), editing invoices, comments between users, a DATEV export, real authentication, a backend, mobile layouts, a full tax-advisor app, a language model behind the guide.
 
 ## 4. Users
 
@@ -145,7 +145,7 @@ The customer document (PR/FAQ, draft 4) and this PRD's draft 1 were written on 2
 | Area | First drafts | Now | Decisions |
 |---|---|---|---|
 | **First screen** | A replay of the loads, then a separate home screen to "understand what happened" | The replay ends on an overview that *is* home: key figures, what's next, what came over per record. The app opens there every time. A step-by-step onboarding overlay before it is being built | 92, 141–145 |
-| **The guide** | A scripted guide panel beside every screen | The review is one conversation (A2UI): briefing on top, one question at a time, answers as buttons above the chatbox. Other screens get a floating chat that sets the screen's filters from a sentence | 115, 116, 118, 120–122, 129 |
+| **The guide** | A scripted guide panel beside every screen | The review is one conversation (A2UI): briefing on top, one question at a time, answers as buttons above the chatbox. Other screens get **Search and filter**, an overlay that searches and filters from a sentence or a ready-made search, opens screens on "go to …" and reads an attached CSV (decision 205) | 115, 116, 118, 120–122, 129, 205 |
 | **Order of questions** | Tiers: tax, money, housekeeping | Tiers stay, and every question also gets an urgency score (consequence 40, money 30, unblocks 15, quick 15) and a label: Do now, Next, Can wait | 65, 66, 69, 132 |
 | **Answering** | Choices on a decision screen, effect shown before confirming | The suggested answer records at once and can be undone; a typed or other answer shows its effect, then Confirm. "What changes in my books?" explains, never repeats | 121, 122, 128 |
 | **Hand-over** | The tax advisor sees the same books, read-only | Sign-off asks first and never blocks. The tax advisor gets a finished hand-over: an audit report with what was left open first, then VAT, then the rest | 89, 123–126 |
@@ -156,7 +156,7 @@ The customer document (PR/FAQ, draft 4) and this PRD's draft 1 were written on 2
 | **How we built it** | A fresh lead session per wave, four gated waves | One long lead session; wave 3 grew into a queue of about 27 items from Werner's walkthroughs | 99–130 |
 
 **Promised but not built**
-- A visible list of learned rules ("this also applies to the 36 other invoices"). Answers apply to a whole group in one go, but the product doesn't yet list what it learned (vision point 4).
+- Learned rules now show in the review's Your changes tab (decision #176), but they apply to the next import only: there is no next import in this version (vision point 4).
 - A language model behind the guide and the views: both are scripted on local data, behind one interface a model can replace (decisions 11, 30).
 
 The feature list in section 8 still shows every feature as Planned; most are built. Updating those statuses is a separate task.
@@ -193,7 +193,7 @@ The guide (F9) leads it; every step is also a screen the customer can use withou
 
 | Step | What happens | Specified in |
 |---|---|---|
-| 0. Welcome | "Welcome, Nordlicht Werkzeuge." Who are you? | F1, below |
+| 0. Sign in | E-mail and password, in the onboarding's look. A demo: any credentials work; a team member's address signs in as them, any other as the finance lead (decision #182) | F1, below |
 | 1. Your books are in | The replay of the four loads, the failed one included, then an overview of what came over | F1, below |
 | 2. Understand what happened | What arrived and how sure the system is, then a quick check of the company's details, people and language | F1, below |
 | 3. Decide what only you can decide | The 11 groups in order, tax first. Answer, or leave one for later. | F4, F9 |
@@ -251,6 +251,8 @@ The heart of the product.
   - **Answered turns** collapse to the readable row of Q14 with Undo (until sign-off). A question can be left for later and comes back at the end. After the last question the agent says what is done and leads to the hand-over with the screen's one coral button.
   - **Typed questions** in a composer at the bottom answer a fixed set from the data: why this comes first, why this suggestion (with the source rows), what changes in my books, skip, and what is left. Anything else gets a line listing these. Nothing is invented and no figure is typed into code.
   - **A2UI v1.0.** The agent is pure functions (`src/screens/review/agent`) that emit `createSurface`, `updateComponents` and `updateDataModel`, one surface per turn. A custom catalog (`src/screens/review/catalog`) maps Stack, Text, Fold, Actions, Briefing, QuestionCard, AnswerPreview, RecordPicker, Composer, EvidenceList, EffectCard, AnsweredItem and BatchOffer to design system components. Every button is an A2UI action; the thread's controller maps it to the app's actions (decide, undo, ask the customer, withdraw) and then asks the agent for its next turn.
+  - **Files in the chatbox (decisions #173, #177):** a CSV of customers, suppliers or invoices is read in the browser; a card shows the new rows (those already in the books left out) and adds them to the right list. A PDF or photo gets an example reading marked Demo. Added records show under their list as "Added by you", outside the totals. Nothing is uploaded.
+  - **Your changes (decision #176):** a second tab beside the conversation lists every answer (Undo, Change), the rules made from answers (Remove) and the records added from files (Remove), with the counts on top.
   - **Roles:** only roles that can decide get the thread. The tax advisor keeps the read-only decision record. Masking (F12) and bank-detail permissions apply inside the cards.
   - **Keyboard and screen readers:** the thread is a polite live region, focus moves to the first control of each new turn, and it works with the sidebar collapsed and at narrow widths.
 - **Detail (the decision record):** the question in plain language, the evidence (invoice, transaction, partner, source row), what was answered and by whom, and "applies to N invoices" with the list.
@@ -409,3 +411,5 @@ A deterministic parser turns the sentence into a filter object, using the fields
 | 26 Nov 2026 | Merged F2 (arrival replay), F3 (arrival overview) and F17 (onboarding) into F1, onboarding on first open (decision #20). |
 | 27 Nov 2026 | F4 and F9: the review is one conversation built with A2UI v1.0; the guide panel no longer opens on the review pages (decision #116, Q15). |
 | 28 Nov 2026 | Added section 7b: what changed since the first drafts. |
+| 28 Nov 2026 | F4: files in the review's chatbox are read in the browser and added to the right list; a Your changes tab (decisions #176, #177). Non-goals narrowed to uploads to a server. |
+| 28 Nov 2026 | F1: step 0 is a sign-in page instead of the role cards (decision #182). |

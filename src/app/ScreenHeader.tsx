@@ -25,6 +25,10 @@ export interface ScreenHeaderProps {
   meta?: ReactNode;
   /** The page's own action: a secondary, a primary or the one coral cta. */
   actions?: ReactNode;
+  /** Tabs that switch the page's views, in the header. */
+  tabs?: ReactNode;
+  /** Small tools before the search, such as a help icon. */
+  toolsStart?: ReactNode;
   /** No search in this header: the arrival overview has nothing to search yet (decision 144). */
   noSearch?: boolean;
 }

@@ -7,7 +7,7 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 describe('string areas', () => {
   it('merge the area files into the profile, and keep what profile.json already had', () => {
     const profile = loadProfile('nordlicht');
-    expect(profile.strings.en['welcome.title']).toBe('Welcome, {company}');
+    expect(profile.strings.en['signin.title']).toBe('Sign in');
     expect(profile.strings.en['shell.skip']).toBeTruthy();
     expect(profile.strings.en['role.finance_lead.name']).toBe('Finance lead');
     expect(profile.strings.de?.['role.finance_lead.name']).toBeTruthy();
@@ -17,7 +17,7 @@ describe('string areas', () => {
     for (const id of listProfileIds()) {
       const { strings } = loadProfile(id);
       expect(strings.en['shell.skip'], id).toBeTruthy();
-      expect(strings.en['welcome.title'], id).toBeTruthy();
+      expect(strings.en['signin.title'], id).toBeTruthy();
     }
   });
 

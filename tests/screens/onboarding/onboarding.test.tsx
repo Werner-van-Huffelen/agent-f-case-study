@@ -66,30 +66,24 @@ describe('the onboarding overlay', () => {
     fireEvent.change(dialog().getByLabelText('What looks off?'), { target: { value: 'Payables look low' } });
     click('Note it and continue');
     await waitFor(() => expect(savedOf(storage).quickCheck.figures).toMatchObject({ status: 'corrected', note: 'Payables look low' }));
-    expect(dialog().getByRole('heading', { level: 2, name: 'Your company details' })).toBeTruthy();
+    // The company details step is gone (decision 200): the e-mail step comes next.
+    expect(dialog().getByRole('heading', { level: 2, name: 'Connect your e-mail' })).toBeTruthy();
   });
 
-  it('switches the whole UI to German from the company details, and saves the people', async () => {
+  it('connects the e-mail: the mailbox and what may be read (decision 199)', async () => {
     const storage = await start();
     await screen.findByRole('dialog');
     click("Let's go");
     click('Next');
     click('Looks alright');
-    // The form, not the preview beside it: the person signed in is marked, each person opens from the icon at the end of the row.
-    const form = within(document.querySelector('.ds-ob__left') as HTMLElement);
-    expect(form.getByText('Angela Martin')).toBeTruthy();
-    expect(form.getByText('Dwight Schrute').textContent).toContain('(You)');
-    fireEvent.click(dialog().getByRole('radio', { name: 'Deutsch' }));
-    await waitFor(() => expect(savedOf(storage).language).toBe('de'));
-    expect(document.documentElement.lang).toBe('de');
-    // German now: the save button says so; back to English for the rest of the test.
-    expect(dialog().getByRole('button', { name: 'Speichern und weiter' })).toBeTruthy();
-    fireEvent.click(dialog().getByRole('radio', { name: 'English' }));
-    fireEvent.click(dialog().getByRole('button', { name: 'Edit Michael Scott' }));
-    fireEvent.change(dialog().getByDisplayValue('Michael Scott'), { target: { value: 'Michael Scott-Schmidt' } });
-    click('Save and continue');
-    await waitFor(() => expect(savedOf(storage).company?.people.owner.name).toBe('Michael Scott-Schmidt'));
+    // Connect your e-mail (decision 199): pick the mailbox and what may be read; simulated, so nothing is sent.
+    expect(dialog().getByRole('heading', { level: 2, name: 'Connect your e-mail' })).toBeTruthy();
+    expect((dialog().getByRole('button', { name: 'Choose your mailbox' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(dialog().getByRole('radio', { name: /Microsoft 365/ }));
+    click('Connect Microsoft 365');
+    await waitFor(() => expect(savedOf(storage).mail).toMatchObject({ provider: 'microsoft', scopes: ['replies', 'invoices'] }));
     expect(dialog().getByRole('heading', { level: 2, name: "You're all set, Dwight" })).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'What is done' })).getByText('E-mail connected')).toBeTruthy();
   });
 
   it('ends with the things to review: Start review opens the review, and the overlay never comes back', async () => {
@@ -98,10 +92,9 @@ describe('the onboarding overlay', () => {
     click("Let's go");
     click('Next');
     click('Looks alright');
-    click('Save and continue');
+    click('Later');
     expect(dialog().getByText('questions left, only you can answer').previousElementSibling!.textContent).toBe(nf.format(summary.counts.open_decisions));
     // What was done, as a checklist, and the first question waiting on the right.
-    expect(within(screen.getByRole('list', { name: 'What is done' })).getByText('Company details saved')).toBeTruthy();
     expect(screen.getByText('First up')).toBeTruthy();
     click(/^Start with the \d+ that matter most$/);
     await waitFor(() => expect(window.location.hash).toMatch(/^#\/decisions/));
@@ -115,7 +108,7 @@ describe('the onboarding overlay', () => {
     click("Let's go");
     click('Next');
     click('Looks alright');
-    click('Save and continue');
+    click('Later');
     click('Skip for now');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(window.location.hash).toBe('#/home');

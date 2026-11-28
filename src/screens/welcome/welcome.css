@@ -1,70 +1,86 @@
-/* The welcome: one calm surface on the canvas, role cards in a row. */
-.ds-welcome {
-  display: flex;
-  justify-content: center;
-  min-height: 100vh;
-  padding: 48px 16px;
-  background-color: var(--ds-canvas);
-  font-family: var(--ds-font-sans);
-  color: var(--ds-neutral-950);
+/* Sign in (decision 182): the onboarding's split frame (onboarding.css), the demo line quiet under the button. */
+.ds-signin__demo { display: flex; align-items: flex-start; gap: 6px; }
+.ds-signin__demo svg { flex: none; margin-top: 2px; }
+.ds-signin .ds-ob__form .ds-alert { margin-bottom: 16px; }
+.ds-signin .ds-input-field { width: 100%; max-width: none; }
+
+/* The right side (Werner, 28 Nov: more emphasis, not centred, no orphan): the pitch large and left-aligned,
+   balanced over its lines, and under it a quiet picture of the product that runs off the frame's edge. */
+.ds-signin__right {
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 72px 0 0 64px;
+  background-image:
+    radial-gradient(50% 45% at 100% 0%, color-mix(in srgb, var(--ds-coral) 30%, transparent), transparent 75%),
+    radial-gradient(60% 50% at 70% 100%, color-mix(in srgb, var(--ds-coral) 22%, transparent), transparent 75%);
 }
+.ds-signin__pitch { max-width: 520px; padding-right: 64px; font-size: 40px; line-height: 48px; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 
-.ds-welcome__surface {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  max-width: 880px;
-  height: fit-content;
-  padding: 56px 40px;
-  border: 1px solid var(--ds-neutral-200);
-  border-radius: 16px;
-  background-color: var(--ds-surface);
-  text-align: center;
-}
-
-.ds-welcome__surface > .ds-alert { text-align: left; align-self: stretch; }
-
-.ds-welcome__title { font-size: 32px; line-height: 40px; font-weight: 600; }
-.ds-welcome__lead { max-width: 560px; font-size: 16px; line-height: 24px; color: var(--ds-c-61615b); }
-.ds-welcome__question { margin-top: 16px; font-size: 14px; line-height: 20px; font-weight: 600; }
-
-.ds-welcome__roles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ds-welcome__item { display: flex; }
-
-.ds-welcome__role {
+.ds-signin__scene { position: relative; flex: 1; min-height: 300px; }
+.ds-signin__card {
+  position: absolute;
+  inset: 0 0 0 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  width: 100%;
-  padding: 20px;
-  border: 1px solid var(--ds-neutral-200);
-  border-radius: 16px;
-  background-color: var(--ds-surface);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  gap: 16px;
+  padding: 28px;
+  border-radius: 20px 0 0 0;
+  background-color: var(--ds-content);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ds-primary) 5%, transparent), 0 24px 56px color-mix(in srgb, var(--ds-primary) 10%, transparent);
+  animation: ds-signin-rise 600ms 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+.ds-signin__card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.ds-signin__card-mark { width: 32px; height: 32px; padding: 6px; border-radius: 10px; background-color: var(--ds-canvas); }
+.ds-signin__row { display: grid; grid-template-columns: 1fr 96px 20px; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ds-neutral-100); }
+.ds-signin__line { display: block; height: 10px; border-radius: 999px; background-color: var(--ds-neutral-200); }
+.ds-signin__line--strong { width: 40%; height: 12px; background-color: var(--ds-neutral-300); }
+.ds-signin__line--short { width: 60%; justify-self: end; }
+.ds-signin__row .ds-signin__line:first-child { width: 70%; }
+.ds-signin__tick { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background-color: color-mix(in srgb, var(--ds-success) 14%, var(--ds-content)); color: var(--ds-success); }
+.ds-signin__bars { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+/* Two totals filled to the same length: debits and credits balancing. */
+.ds-signin__bar { position: relative; height: 64px; border-radius: 12px; background-color: var(--ds-canvas); }
+.ds-signin__bar::before { content: ''; position: absolute; top: 16px; left: 16px; width: 40%; height: 8px; border-radius: 999px; background-color: var(--ds-neutral-200); }
+.ds-signin__bar::after { content: ''; position: absolute; left: 16px; bottom: 16px; width: calc(100% - 32px); height: 10px; border-radius: 999px; background-color: var(--ds-primary); transform-origin: left; animation: ds-signin-fill 900ms 1100ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ds-signin__bar + .ds-signin__bar::after { background-color: var(--ds-coral); }
+@keyframes ds-signin-fill { from { transform: scaleX(0); } }
 
-.ds-welcome__role:hover { border-color: var(--ds-neutral-300); background-color: var(--ds-canvas); }
-.ds-welcome__role:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
-.ds-welcome__role--current { border-color: var(--ds-primary); }
+/* A question in the conversation, floating over the card's edge. */
+.ds-signin__bubble {
+  position: absolute;
+  top: -28px;
+  right: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 220px;
+  padding: 16px;
+  border-radius: 16px 16px 4px 16px;
+  background-color: var(--ds-primary);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--ds-primary) 22%, transparent);
+  animation: ds-signin-rise 600ms 1700ms cubic-bezier(0.22, 1, 0.36, 1) both, ds-signin-float 6s 2300ms ease-in-out infinite;
+}
+.ds-signin__line--light { background-color: color-mix(in srgb, var(--ds-cream) 30%, transparent); }
+.ds-signin__bubble .ds-signin__line--short { justify-self: start; }
+.ds-signin__chips { display: flex; gap: 6px; margin-top: 4px; }
+.ds-signin__chip { width: 56px; height: 22px; border-radius: 8px; background-color: color-mix(in srgb, var(--ds-cream) 18%, transparent); }
+.ds-signin__chip--on { background-color: var(--ds-coral); }
 
-.ds-welcome__role-name { font-size: 16px; line-height: 24px; font-weight: 600; }
-.ds-welcome__role-person { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
-.ds-welcome__role-description { margin-top: 8px; font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
-.ds-welcome__role-action { margin-top: auto; padding-top: 12px; font-size: 14px; line-height: 20px; font-weight: 600; }
+@keyframes ds-signin-rise { from { opacity: 0; transform: translateY(16px); } }
 
-.ds-welcome__note { font-size: 14px; line-height: 20px; color: var(--ds-c-7f7f79); }
+/* The order it plays in (Werner, 28 Nov: "a little animation"): the pitch, then the card, then each row is
+   ticked off one by one, the two totals fill to the same length, and last a question arrives in the chat,
+   its suggested answer lighting up once. After that only the bubble keeps a slow, small float. */
+.ds-signin__pitch { animation: ds-signin-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ds-signin__tick { animation: ds-signin-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ds-signin__row:nth-child(2) .ds-signin__tick { animation-delay: 700ms; }
+.ds-signin__row:nth-child(3) .ds-signin__tick { animation-delay: 850ms; }
+.ds-signin__row:nth-child(4) .ds-signin__tick { animation-delay: 1000ms; }
+.ds-signin__chip--on { animation: ds-signin-glow 700ms 2200ms ease-out both; }
+@keyframes ds-signin-pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes ds-signin-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes ds-signin-glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ds-coral) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .ds-signin__pitch, .ds-signin__card, .ds-signin__bubble, .ds-signin__bar::after, .ds-signin__tick, .ds-signin__chip--on { animation: none; }
+}

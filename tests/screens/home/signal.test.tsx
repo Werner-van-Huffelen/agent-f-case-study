@@ -26,7 +26,7 @@ describe('signal colours (Q5)', () => {
     };
     expect(colour('doNow')).toContain('ds-badge--error');
     expect(colour('next')).toContain('ds-badge--warning');
-    expect(colour('canWait')).toContain('ds-badge--gray');
+    expect(colour('canWait')).toContain('ds-badge--blue');
   });
 
   it('the sidebar To review badge is red while anything is Do now, and says so in words', async () => {

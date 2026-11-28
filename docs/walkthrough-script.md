@@ -16,25 +16,25 @@ Five minutes at most, narrated: about a minute of introduction (for whom, what I
 
 ### 0:00 – 0:10 · What this video is, and who it's for
 
-**On screen:** the welcome screen with the three roles. Don't click yet.
+**On screen:** the sign-in page. Don't sign in yet.
 
 > This is for the Agent F team: the customer side of Nordlicht Werkzeuge's migration, which I designed and built.
 
 ### 0:10 – 0:30 · What I focused on
 
-**On screen:** still the welcome screen.
+**On screen:** still the sign-in page.
 
 > I focused on first-time use: walking the finance lead through the tool, from first login to the hand-over. Because of the time, I skipped the other roles and spent less time on the other views. First use is where lasting trust is built. If it feels intuitive from day one, the migration has worked.
 
 ### 0:30 – 0:50 · The vision
 
-**On screen:** still the welcome screen.
+**On screen:** still the sign-in page.
 
 > A migration is the moment customers lose trust. So I started from four things the customer should be able to say: I can trust it from the first minute. It understands my business. It spends my time only on what matters, and leaves the decisions to me. And it learns from my decisions. Every screen serves at least one of those.
 
 ### 0:50 – 1:10 · The choices you'll see
 
-**On screen:** still the welcome screen.
+**On screen:** still the sign-in page.
 
 > So: the books arrive before any question. Every number opens to its source. The 168 questions are ranked by consequence, VAT first, and one answer covers many. It ends in a hand-over the tax advisor can check, not "import done". And everything specific to this customer lives in a settings file, so the next one gets their own version without new code.
 
@@ -44,7 +44,7 @@ Five minutes at most, narrated: about a minute of introduction (for whom, what I
 
 ### 1:10 – 1:20 · Meet Dwight
 
-**Do:** click **Finance lead**.
+**Do:** type Dwight's address (dwight.schrute@nordlicht.example) and any password, then **Sign in**.
 
 > Meet Dwight, Nordlicht's finance lead. He knows the business inside out, but he's not an accountant, and by the end he has to stand behind every number.
 

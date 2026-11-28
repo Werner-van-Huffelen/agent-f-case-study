@@ -12,6 +12,7 @@ import { bankFilter } from '../../../src/screens/bank/filter';
 import { invoiceFilter } from '../../../src/screens/books';
 import { customerFilter } from '../../../src/screens/customers/filter';
 import { resetGuideSessions } from '../../../src/screens/guide/session';
+import { resetSearchSessions } from '../../../src/screens/views/SearchPanel';
 import { clearChatInbox } from '../../../src/screens/views';
 import { supplierFilter } from '../../../src/screens/suppliers/filter';
 import { vatFilter } from '../../../src/screens/vat/filter';
@@ -29,6 +30,7 @@ beforeEach(async () => {
   books ??= await loadBooksOnce();
   for (const store of [invoiceFilter, bankFilter, accountFilter, customerFilter, supplierFilter, vatFilter]) store.reset();
   resetGuideSessions();
+  resetSearchSessions();
   clearChatInbox();
   window.localStorage.clear();
 });
@@ -47,13 +49,13 @@ async function openAt(hash: string, role = 'finance_lead', changes: Partial<AppS
   return { storage: store, ...view };
 }
 
-const chat = () => screen.getByRole('complementary', { name: 'Guide' });
+const chat = () => screen.getByRole('complementary', { name: 'Search and filter' });
 const log = () => within(chat()).getByRole('log');
-const textbox = () => within(chat()).getByRole('textbox', { name: 'Ask the guide' });
+const textbox = () => within(chat()).getByRole('textbox', { name: 'Search or give a command' });
 
 /** Types a sentence into the chat and sends it. */
 async function say(sentence: string) {
-  const field = await screen.findByRole('textbox', { name: 'Ask the guide' });
+  const field = await screen.findByRole('textbox', { name: 'Search or give a command' });
   fireEvent.change(field, { target: { value: sentence } });
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 }
@@ -66,29 +68,32 @@ const lastReply = () => {
 describe('the overlay', () => {
   it('opens, hides and remembers, as a small bar and a compact thread', async () => {
     const { storage } = await openAt('#/books', 'finance_lead', { guideOpen: false });
-    const bar = await screen.findByRole('button', { name: 'Open the chat' });
-    expect(bar.textContent).toContain('Ask');
+    const bar = await screen.findByRole('button', { name: 'Open search and filter' });
+    expect(bar.textContent).toContain('Search');
     expect(bar.textContent).toContain('⌘/'); // the shortcut is shown
-    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
     expect(document.querySelector('.ds-shell__main')!.className).toContain('ds-shell__main--overlay'); // room for the bar
 
     fireEvent.click(bar);
-    expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
+    expect(await screen.findByRole('complementary', { name: 'Search and filter' })).toBeTruthy();
     expect(document.querySelector('.ds-shell__main')!.className).toContain('ds-shell__main--overlay-open'); // room for the thread
     await waitFor(() => expect(savedOf(storage).guideOpen).toBe(true));
     expect(log().getAttribute('aria-live')).toBe('polite');
 
-    fireEvent.click(within(chat()).getByRole('button', { name: 'Hide the chat' }));
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull());
+    fireEvent.click(within(chat()).getByRole('button', { name: 'Hide search and filter' }));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull());
     await waitFor(() => expect(savedOf(storage).guideOpen).toBe(false));
   });
 
-  it('is the guide: its first message is what comes next, and the floating bar opens it', async () => {
+  it('is search and filter: it starts with ready-made searches from the data, and one sets the filter (decision 205)', async () => {
     await openAt('#/books', 'finance_lead', { guideOpen: false });
-    fireEvent.click(await screen.findByRole('button', { name: 'Open the chat' }));
-    expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
-    expect(log().querySelectorAll('.ds-guide__turn').length).toBeGreaterThan(0);
-    expect(within(chat()).getByRole('heading', { name: 'Migration guide' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open search and filter' }));
+    expect(await screen.findByRole('complementary', { name: 'Search and filter' })).toBeTruthy();
+    expect(within(chat()).getByRole('heading', { name: 'Search and filter' })).toBeTruthy();
+    const presets = within(chat()).getByRole('list', { name: 'Ready-made searches' });
+    fireEvent.click(within(presets).getByRole('button', { name: /^Open invoices over 10\.000 €/ }));
+    await waitFor(() => expect(invoiceFilter.get()).toMatchObject({ status: 'open', amountMin: 1000001 }));
+    expect(lastReply().textContent).toContain('Done. Invoices now shows this view.');
   });
 
   it('opens with ⌘/ and hides with Esc, and focus goes back to where it came from', async () => {
@@ -97,45 +102,45 @@ describe('the overlay', () => {
     const opener = await screen.findByRole('button', { name: /Search/ });
     opener.focus();
     fireEvent.keyDown(document, { key: '/', metaKey: true });
-    await screen.findByRole('complementary', { name: 'Guide' });
+    await screen.findByRole('complementary', { name: 'Search and filter' });
     await waitFor(() => expect(document.activeElement).toBe(textbox()));
 
     fireEvent.keyDown(textbox(), { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull());
     expect(document.activeElement).toBe(opener);
 
     // Ctrl+/ does the same, and the shortcut also hides it from inside.
     fireEvent.keyDown(document, { key: '/', ctrlKey: true });
-    await screen.findByRole('complementary', { name: 'Guide' });
+    await screen.findByRole('complementary', { name: 'Search and filter' });
     await waitFor(() => expect(document.activeElement).toBe(textbox()));
     fireEvent.keyDown(textbox(), { key: '/', ctrlKey: true });
-    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull());
   });
 
   it('does not clash with the palette: ⌘K still opens it, and ⌘/ does not', async () => {
     await openAt('#/books', 'finance_lead', { guideOpen: false });
-    await screen.findByRole('button', { name: 'Open the chat' });
+    await screen.findByRole('button', { name: 'Open search and filter' });
     fireEvent.keyDown(document, { key: 'k', metaKey: true });
     expect(await screen.findByRole('dialog', { name: 'Search' })).toBeTruthy();
-    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
   });
 
   it('works with the sidebar collapsed, and on every screen but the review', { timeout: 30_000 }, async () => {
     await openAt('#/books', 'finance_lead', { guideOpen: true, sidebarCollapsed: true });
-    expect(await screen.findByRole('complementary', { name: 'Guide' })).toBeTruthy();
+    expect(await screen.findByRole('complementary', { name: 'Search and filter' })).toBeTruthy();
     expect(document.querySelector('.ds-shell__sidebar--collapsed')).toBeTruthy();
     for (const hash of ['#/home', '#/bank', '#/accounts', '#/customers', '#/suppliers', '#/vat']) {
       cleanup();
       await openAt(hash, 'finance_lead', { guideOpen: true });
-      expect(await screen.findByRole('complementary', { name: 'Guide' }), hash).toBeTruthy();
+      expect(await screen.findByRole('complementary', { name: 'Search and filter' }), hash).toBeTruthy();
     }
   });
 
   it('is not on the review pages, which have their own chatbox', async () => {
     await openAt('#/decisions', 'finance_lead', { guideOpen: true });
     await screen.findByRole('heading', { level: 1, name: 'To review' });
-    expect(screen.queryByRole('complementary', { name: 'Guide' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Open the chat' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Search and filter' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open search and filter' })).toBeNull();
     expect(document.querySelector('.ds-shell__overlay')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ask your guide' })).toBeNull();
   });
@@ -192,16 +197,28 @@ describe('a sentence on Invoices', () => {
     expect(await screen.findByRole('complementary', { name: 'Where this number comes from' })).toBeTruthy();
   });
 
-  it("doesn't put the guide's next step after an answer, and brings it back when asked", async () => {
+  it('opens a screen on "go to VAT", and keeps "show me all invoices…" a search', async () => {
     await openAt('#/books');
     await screen.findByRole('heading', { level: 1, name: 'Invoices' });
-    const turns = () => log().querySelectorAll('.ds-guide__turn:not(.ds-views__reply)').length;
-    expect(turns()).toBe(1); // the opening message
-    await say('credit notes since March');
-    await waitFor(() => expect(lastReply()).toBeTruthy());
-    expect(turns()).toBe(0);
-    fireEvent.click(within(chat()).getByRole('button', { name: "What's next?" }));
-    await waitFor(() => expect(turns()).toBe(1));
+    await say('go to VAT');
+    expect(await screen.findByRole('heading', { level: 1, name: 'VAT' })).toBeTruthy();
+    expect(within(log()).getByText(/Opened VAT\./)).toBeTruthy();
+  });
+
+  it('reads an attached CSV in the browser: what it holds, what is already in the books, and the way to the list', async () => {
+    await openAt('#/books');
+    await screen.findByRole('heading', { level: 1, name: 'Invoices' });
+    const known = books.partners.find((p) => p.type === 'customer')!;
+    const csv = `Kunde;Ort\n${known.name};Köln\nNeue Firma GmbH;Bonn\n`;
+    const file = new File([csv], 'kunden.csv', { type: 'text/csv' });
+    const input = chat().querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [file] } });
+    const card = await within(log()).findByRole('article', { name: 'kunden.csv' });
+    expect(card.textContent).toContain('2 customers');
+    expect(card.textContent).toContain('1 already in your books');
+    expect(card.textContent).toContain('1 new');
+    fireEvent.click(within(card).getByRole('button', { name: 'Open Customers' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Customers' })).toBeTruthy();
   });
 
   it('names a word it did not understand, and keeps the rest', async () => {
@@ -408,7 +425,7 @@ describe('the command palette', () => {
     const options = await within(screen.getByRole('dialog', { name: 'Search' })).findAllByRole('option');
     expect(options[0].textContent).toContain('Ask the guide about this view');
     fireEvent.click(options[0]);
-    await screen.findByRole('complementary', { name: 'Guide' });
+    await screen.findByRole('complementary', { name: 'Search and filter' });
     await waitFor(() => expect(log().textContent).toMatch(/fits \d+ partners/));
   });
 });

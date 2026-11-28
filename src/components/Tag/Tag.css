@@ -258,3 +258,7 @@
   width: 12px;
   height: 12px;
 }
+
+/* A category tag with a colour of its own (decision 189): Tax in purple, so it stands apart from the grey
+   categories beside the urgency badge. */
+.ds-tag.ds-tier--tax { background-color: var(--ds-c-f3f3ff); border-color: var(--ds-c-d9d5fe); color: var(--ds-c-4f38a3); }

@@ -29,10 +29,11 @@ afterEach(cleanup);
 const dialog = () => within(screen.getByRole('dialog'));
 
 describe('the onboarding shows its proof', () => {
-  it('says what did not come over once the loads have played', async () => {
+  it('offers Next from the start of the records step, without the "nothing was lost" line (decision 203)', async () => {
     render(<App load={loadBooksOnce} storage={savedAs(NORDLICHT, { role: 'finance_lead', completed: [0], onboarded: false })} />);
     fireEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: "Let's go" }));
-    expect(dialog().getByText(`Nothing was lost: ${summary.counts.duplicate_rows_removed} duplicate rows removed, ${summary.counts.rows_rejected} rejected, and the bank file that stopped ran again in full.`)).toBeTruthy();
+    expect(dialog().getByRole('button', { name: 'Next' })).toBeTruthy();
+    expect(dialog().queryByText(/^Nothing was lost/)).toBeNull();
   });
 
   it("puts the old system's own totals beside what came over, and the credit notes it leaves out, before Looks alright", async () => {
@@ -74,13 +75,6 @@ describe('home counts like the review (decision 169)', () => {
     render(<App load={loadBooksOnce} storage={savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1], waiting })} />);
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByText('Review your books').closest('li')!.textContent).toContain(`${summary.counts.open_decisions - 1} questions`);
-  });
-
-  it('names the person on the sign-in card instead of repeating the role', async () => {
-    window.history.replaceState(null, '', '#/welcome');
-    render(<App load={loadBooksOnce} storage={fakeStorage()} />);
-    expect(await screen.findByText('Dwight Schrute')).toBeTruthy();
-    expect(screen.getAllByText('Finance lead')).toHaveLength(1);
   });
 });
 

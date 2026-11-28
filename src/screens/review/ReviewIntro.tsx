@@ -16,7 +16,7 @@ type Bulk = (typeof BULK)[number];
 type Step = (typeof STEPS)[number];
 const LABELS = ['doNow', 'next', 'canWait'] as const;
 type Label = (typeof LABELS)[number];
-const COLOR: Record<Label, 'error' | 'warning' | 'gray'> = { doNow: 'error', next: 'warning', canWait: 'gray' };
+const COLOR: Record<Label, 'error' | 'warning' | 'blue'> = { doNow: 'error', next: 'warning', canWait: 'blue' };
 
 /**
  * How the review works (decision 158): shown the first time the review opens after the onboarding, before
