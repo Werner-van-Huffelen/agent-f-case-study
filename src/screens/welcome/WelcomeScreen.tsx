@@ -40,6 +40,8 @@ export function WelcomeScreen() {
           {people.map((person) => {
             const definition = Object.prototype.hasOwnProperty.call(profile.roles, person.role) ? profile.roles[person.role] : undefined;
             const roleName = definition ? t(definition.nameKey) : roleIdToWords(person.role);
+            // The person from the profile's team; the engine's users carry only the role, so it would repeat (decision 169).
+            const personName = profile.team?.find((m) => m.role === person.role)?.name ?? (person.name !== roleName ? person.name : '');
             return (
               <li key={person.role} className="ds-welcome__item">
                 <button
@@ -49,7 +51,7 @@ export function WelcomeScreen() {
                   onClick={() => pick(person.role)}
                 >
                   <span className="ds-welcome__role-name">{roleName}</span>
-                  <span className="ds-welcome__role-person">{person.name}</span>
+                  {personName && <span className="ds-welcome__role-person">{personName}</span>}
                   <span className="ds-welcome__role-description">{definition ? t(definition.descriptionKey) : t('welcome.role.restricted.description')}</span>
                   <span className="ds-welcome__role-action">{t('welcome.role.action', { role: roleName })}</span>
                 </button>

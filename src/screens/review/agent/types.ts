@@ -84,6 +84,8 @@ export interface AgentContext {
   now: Date;
   /** The profile's words: every sentence the agent says is a string key. */
   say: Translator['t'];
+  /** Rules saved from earlier answers (decision 166), so a similar question can say so after a reload. */
+  savedRules?: { description: string; label: string }[];
 }
 
 /** What the agent remembers between turns. It lives in the thread, is not saved, and is worked out again from the app's state after a reload. */
@@ -105,7 +107,13 @@ export interface Memory {
   /** The surface the offers are on. */
   offersSurface: string | null;
   /** What the thread is about now, so the chips under the chatbox fit the task. */
-  phase: 'briefing' | 'ask' | 'offers' | 'end';
+  phase: 'briefing' | 'ask' | 'offers' | 'matching' | 'learn' | 'end';
+  /** The kind being matched side by side in the conversation, while a matching card is live (decision 166). */
+  matching: 'receipts' | 'refunds' | null;
+  /** A one-go answer that could become a rule, while the question is on the table. */
+  learning: { groupId: string; option: string; description: string; account: string } | null;
+  /** The rules made in this conversation, so a similar question can say so. */
+  rules: { groupId: string; description: string; account: string }[];
   /** The last reply to a question about the task, and the surface it is on: asked again straight away, it isn't said twice. */
   told: { key: string; surfaceId: string } | null;
 }
@@ -147,6 +155,9 @@ export const emptyMemory = (focusGroupId: string | null = null): Memory => ({
   offersSurface: null,
   phase: 'briefing',
   told: null,
+  matching: null,
+  learning: null,
+  rules: [],
 });
 
 // ---- what the agent returns -------------------------------------------------------------------------
@@ -158,7 +169,14 @@ export type AppCommand =
   | { type: 'askCustomer'; decisionIds: string[]; groupId: string; draft: { to: string; subject: string; body: string } }
   | { type: 'withdrawAsk'; decisionIds: string[] }
   /** The last question is answered: on to the hand-over. */
-  | { type: 'handover' };
+  | { type: 'handover' }
+  /** Show where a record came from, in the panel beside the conversation (decision 166). */
+  | { type: 'openRecord'; target: RecordTargetRef }
+  /** Remember an answer as a rule for the next imports (decision 166). */
+  | { type: 'saveRule'; rule: { kind: 'classification'; description: string; option: string; label: string } };
+
+/** A record the lineage panel can open: a payment, an invoice or a partner. */
+export type RecordTargetRef = { kind: 'transaction' | 'invoice'; id: string } | { kind: 'partner'; id: string };
 
 /** What a value typed in the chatbox can be: the answer to the question at hand. */
 export type TypingKind = 'country' | 'vatId' | 'invoice' | 'credit_note';

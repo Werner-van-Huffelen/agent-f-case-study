@@ -94,7 +94,7 @@ export function ReviewIntro({ onStart, onSkip }: { onStart: () => void; onSkip: 
             </button>
           ))}
         </div>
-        <p className="ds-ri__explain" aria-live="polite">{t(`reviewIntro.sorted.${label}`)}</p>
+        <p key={label} className="ds-ri__explain" aria-live="polite">{t(`reviewIntro.sorted.${label}`)}</p>
       </div>
     ),
     evidence: first ? (
@@ -252,7 +252,10 @@ export function ReviewIntro({ onStart, onSkip }: { onStart: () => void; onSkip: 
           )}
         </div>
       </div>
-      <div className="ds-ri__right">{demo[step]}</div>
+      <div className="ds-ri__right">
+        {/* A new step's demo enters afresh (decision 170): the key restarts its animation. */}
+        <div key={step} className="ds-ri__stage">{demo[step]}</div>
+      </div>
     </div>
   );
 }

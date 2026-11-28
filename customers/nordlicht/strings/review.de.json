@@ -375,6 +375,20 @@
     "review.fit.none.creditNote": "Keine offene Gutschrift hat diesen Betrag oder Kunden. Das sind die zeitlich nächsten.",
     "review.card.sender.known": "Einer Ihrer Kunden",
     "review.fit.sameDay": "gleicher Tag",
-    "review.fit.days.one": "1 Tag Abstand"
+    "review.fit.days.one": "1 Tag Abstand",
+    "review.reply.records.side": "Die Belege sind neben dem Gespräch geöffnet.",
+    "review.match.lead.receipts": "{count} Zahlungseingänge konnte ich nicht zuordnen. Ordnen wir sie nebeneinander zu.",
+    "review.match.why.receipts": "Keiner passt nach Betrag und Kunde zu einer Rechnung. Wählen Sie die Rechnung, wo Sie sie kennen; den Rest lassen Sie in einem Schritt offen.",
+    "review.match.lead.refunds": "Jetzt die {count} Erstattungen ohne passende Gutschrift.",
+    "review.match.why.refunds": "Wählen Sie die Gutschrift, wo Sie sie kennen. Die übrigen warten auf später.",
+    "review.match.later": "{count} für später. Sie finden sie unter Was ist noch offen.",
+    "review.learn.title": "Soll ich mir das merken?",
+    "review.learn.rule": "Rechnungen mit der Beschreibung „{description}“ gehen auf {account}.",
+    "review.learn.note": "Ab dem nächsten Import buche ich sie so und zeige Ihnen, was ich getan habe. Sie können es wie jede Antwort rückgängig machen.",
+    "review.learn.yes": "Ja, merken",
+    "review.learn.no": "Jedes Mal fragen",
+    "review.learn.saved": "Als Regel für „{description}“ gespeichert.",
+    "review.learn.similar": "Wie bei „{previous}“ war sich das Modell hier unsicher, und seine Vorschläge gehen auseinander. Letztes Mal haben Sie ein Konto für alle gewählt ({account}). Hier genauso?",
+    "review.briefing.total": "Etwa {minutes} Minuten insgesamt"
   }
 }

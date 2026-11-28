@@ -66,6 +66,24 @@ describe('home moves with the review', () => {
   });
 });
 
+describe('home counts like the review (decision 169)', () => {
+  it('leaves a question that waits for a customer reply out of "Review your books"', async () => {
+    const books = await loadBooksOnce();
+    const first = books.decisions[0].id;
+    const waiting = { [first]: { by: 'finance_lead', at: '2026-11-28T10:00:00.000Z', to: 'x@example.com', subject: 's', body: 'b' } };
+    render(<App load={loadBooksOnce} storage={savedAs(NORDLICHT, { role: 'finance_lead', completed: [0, 1], waiting })} />);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByText('Review your books').closest('li')!.textContent).toContain(`${summary.counts.open_decisions - 1} questions`);
+  });
+
+  it('names the person on the sign-in card instead of repeating the role', async () => {
+    window.history.replaceState(null, '', '#/welcome');
+    render(<App load={loadBooksOnce} storage={fakeStorage()} />);
+    expect(await screen.findByText('Dwight Schrute')).toBeTruthy();
+    expect(screen.getAllByText('Finance lead')).toHaveLength(1);
+  });
+});
+
 describe('findings can be handled', () => {
   const openFindings = () => {
     fireEvent.click(screen.getByRole('button', { name: 'See them' }));

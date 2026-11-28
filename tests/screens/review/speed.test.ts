@@ -74,3 +74,12 @@ describe('answering a set', () => {
     else expect(buttons.some((b) => /· all \d+$/.test(b))).toBe(false);
   });
 });
+
+describe('quick fixes (decision 169)', () => {
+  it('shows each record number on the duplicate-company card', () => {
+    const group = groups.find((g) => g.kind === 'possibleDuplicatePartner')!;
+    const rows = detailRows(ctx(), group.decisionIds[0]);
+    expect(rows.length).toBe(2);
+    for (const row of rows) expect(row.text).toMatch(/^K\d{5} · /);
+  });
+});

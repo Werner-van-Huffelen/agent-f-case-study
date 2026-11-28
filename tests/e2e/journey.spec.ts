@@ -130,7 +130,7 @@ test('tax advisor: sees only the progress before sign-off, and the audit report 
   await expect(dialog.getByRole('checkbox', { name: /^Invite Angela Martin \(.+\) to the books \(read-only\)$/ })).toBeChecked();
   await dialog.getByRole('checkbox', { name: /^I understand/ }).check();
   await dialog.getByRole('button', { name: 'Sign off', exact: true }).click();
-  await expect(page.getByRole('status').getByText(/The tax advisor is invited to the books/)).toBeVisible();
+  await expect(page.getByRole('status').getByText(/Angela Martin is invited to the books/)).toBeVisible();
 
   // Now the tax advisor gets the report: what was left open first, then VAT, then the rest as counts.
   await page.getByRole('button', { name: /: switch role$/ }).click();

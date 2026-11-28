@@ -74,6 +74,10 @@ export function HandoverScreen() {
 
   const unreadFindings = findings.filter((f) => !(f.id in state.findingsRead)).length;
   const waiting = Object.keys(state.waiting).filter((id) => isOpen(id)).length;
+  // Do now questions that only wait for a customer's reply: said once, in the tick, not twice (decision 169).
+  const doNowWaiting = groups.flatMap((g) => g.questions).filter((q) => q.label === 'doNow' && isOpen(q.decisionId) && q.decisionId in state.waiting).length;
+  const allDoNowWaiting = doNow.count > 0 && doNowWaiting === doNow.count;
+  const otherWaiting = waiting - doNowWaiting;
   // The people behind the roles: the company details the finance lead confirmed, else the profile's team.
   const people = useCompanyDetails().people;
   const personOf = (roleId: string) => people[roleId];
@@ -131,13 +135,17 @@ export function HandoverScreen() {
     actions.completeStep(5);
   };
   const invitedRoles = Object.keys(state.invited);
-  const invitedNames = new Intl.ListFormat(profile.locale, { style: 'long', type: 'conjunction' }).format(invitedRoles.map((roleId) => nameOfRole(roleId).toLocaleLowerCase(profile.locale)));
+  // The people invited, by name where the company details have one (decision 169).
+  const invitedPeople = invitedRoles.map((roleId) => personOf(roleId)?.name);
+  const invitedNames = new Intl.ListFormat(profile.locale, { style: 'long', type: 'conjunction' }).format(
+    invitedRoles.map((roleId, i) => invitedPeople[i] ?? t('handover.signoff.done.theRole', { role: nameOfRole(roleId).toLocaleLowerCase(profile.locale) })),
+  );
 
   return (
     <>
     <ScreenHeader
       title={t('handover.title')}
-      subtitle={t('handover.lead')}
+      subtitle={t(signedOff ? 'handover.lead.signed' : 'handover.lead')}
       actions={
         permissions.canSignOff && !signedOff ? (
           <Button hierarchy={doNow.count === 0 ? 'cta' : 'secondary'} size="sm" onClick={askToSignOff}>
@@ -161,11 +169,11 @@ export function HandoverScreen() {
           <Checkbox
             checked={understood}
             onCheckedChange={setUnderstood}
-            label={counted('handover.confirm.doNow', doNow.count)}
+            label={counted(allDoNowWaiting ? 'handover.confirm.doNow.waiting' : 'handover.confirm.doNow', doNow.count)}
           />
         </div>
       )}
-      {waiting > 0 && <p className="ds-handover__note">{counted('handover.confirm.waiting', waiting)}</p>}
+      {(allDoNowWaiting ? otherWaiting : waiting) > 0 && <p className="ds-handover__note">{counted('handover.confirm.waiting', allDoNowWaiting ? otherWaiting : waiting)}</p>}
       {readers.length > 0 && (
         <div className="ds-handover__invites">
           {readers.map((roleId) => {

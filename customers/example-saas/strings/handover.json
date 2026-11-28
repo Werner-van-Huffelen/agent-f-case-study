@@ -49,8 +49,8 @@
     "handover.check.status.read": "To read",
     "handover.summary.people.some.one": "You answered one question, and you can undo it until you sign off.",
     "handover.confirm.invite": "Invite the {role} to the books (read-only)",
-    "handover.signoff.done.invited": "The {roles} are invited to the books, but this walkthrough sends no e-mail.",
-    "handover.signoff.done.invited.one": "The {roles} is invited to the books, but this walkthrough sends no e-mail.",
+    "handover.signoff.done.invited": "{roles} are invited to the books, but this walkthrough sends no e-mail.",
+    "handover.signoff.done.invited.one": "{roles} is invited to the books, but this walkthrough sends no e-mail.",
     "handover.check.findings.allRead": "All findings are read.",
     "handover.summary.people.signed": "You answered {count} questions before signing off.",
     "handover.summary.people.signed.one": "You answered one question before signing off.",
@@ -67,6 +67,10 @@
     "handover.next.open.one": "One open question goes to your tax advisor as it is.",
     "handover.next.waiting": "{count} customer replies are still due; your tax advisor sees them when they come in.",
     "handover.next.waiting.one": "One customer reply is still due; your tax advisor sees it when it comes in.",
-    "handover.next.note": "Your note: “{note}”"
+    "handover.next.note": "Your note: “{note}”",
+    "handover.lead.signed": "Signed off. This is what your tax advisor got.",
+    "handover.signoff.done.theRole": "The {role}",
+    "handover.confirm.doNow.waiting": "I understand {count} Do now questions stay open. They wait for customers' replies, which go to my tax advisor.",
+    "handover.confirm.doNow.waiting.one": "I understand one Do now question stays open. It waits for the customer's reply, which goes to my tax advisor."
   }
 }

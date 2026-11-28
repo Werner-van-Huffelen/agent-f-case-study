@@ -78,13 +78,29 @@ export function looseName(name: string): string {
     .replace(/[^a-z0-9äöüß]/g, '');
 }
 
-/** The partners whose name loosely matches a bank counterparty (one contains the other), best first. */
+/**
+ * The legal form in a name, or null: "GmbH & Co. KG", "GmbH", "AG", "KG", "e.K." are different companies
+ * (decision 170), so a loose match never joins two names with different forms.
+ */
+export function legalForm(name: string): string | null {
+  const n = name.toLocaleLowerCase().replace(/\s+/g, ' ');
+  if (/gmbh\s*&\s*co\.?\s*kg/.test(n)) return 'gmbh-co-kg';
+  for (const [form, re] of [['gmbh', /\bgmbh\b/], ['ag', /\bag\b/], ['kg', /\bkg\b/], ['ek', /\be\.\s?k\.?(?=\s|$)/], ['ug', /\bug\b/], ['ohg', /\bohg\b/], ['se', /\bse\b/]] as const) {
+    if (re.test(n)) return form;
+  }
+  return null;
+}
+
+/** The partners whose name loosely matches a bank counterparty (one contains the other, same legal form where both name one), best first. */
 export function likelyPartners(books: Books, counterparty: string): string[] {
   const name = looseName(counterparty);
   if (name.length < 3) return [];
+  const form = legalForm(counterparty);
   return books.partners
     .filter((p) => {
       const n = looseName(p.name);
+      const other = legalForm(p.name);
+      if (form !== null && other !== null && form !== other) return false;
       return n.length >= 3 && (n.includes(name) || name.includes(n));
     })
     .sort((a, b) => Math.abs(looseName(a.name).length - name.length) - Math.abs(looseName(b.name).length - name.length))

@@ -294,6 +294,19 @@
     "match.bulk.body": "Sie bleiben als nicht zugeordnete Zahlungen in Ihren Büchern. Ihre Steuerberatung sieht sie, und Sie können jede später noch zuordnen. Bis zur Freigabe können Sie das rückgängig machen.",
     "match.bulk.confirm": "{count} offen lassen",
     "match.refunds.rest": "Erstattungen, die Sie nicht zuordnen, bleiben Fragen in der Prüfung.",
-    "match.done": "Zurück zur Prüfung"
+    "match.done": "Zurück zur Prüfung",
+    "match.title.receipts": "Zahlungseingänge",
+    "match.title.refunds": "Erstattungen",
+    "match.continue": "Prüfung fortsetzen",
+    "match.continue.later": "Fortsetzen, Rest später",
+    "match.summary": "{matched} zugeordnet, {open} offen gelassen, {later} für später.",
+    "match.candidates.closest": "Nächstliegende Beträge",
+    "match.candidates.partnerNone.receipts": "Keine offenen Rechnungen von diesem Kunden.",
+    "match.candidates.partnerNone.refunds": "Keine offenen Gutschriften für diesen Kunden.",
+    "match.payment.to": "An",
+    "match.recommended": "Empfohlen",
+    "match.recommended.exact": "Gleicher Kunde, genauer Betrag.",
+    "match.recommended.less": "Gleicher Kunde; die Zahlung ist {percent} % niedriger: wahrscheinlich Skonto oder eine Bankgebühr.",
+    "match.recommended.more": "Gleicher Kunde; die Zahlung ist {percent} % höher: wahrscheinlich ein kleiner Mehrbetrag oder eine Rundung."
   }
 }

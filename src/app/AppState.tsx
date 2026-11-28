@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { getPermissions, useProfile } from '../profile';
 import type { Permissions, RoleView } from '../profile';
 import { browserStorage, clearState, initialState, loadState, reducer, saveState } from './state';
-import type { AppState, CompanyDetails, QuickCheckAnswer, QuickCheckItem, StorageLike } from './state';
+import type { AppState, CompanyDetails, SavedRule, QuickCheckAnswer, QuickCheckItem, StorageLike } from './state';
 import type { Language } from '../profile';
 
 export interface AppActions {
@@ -42,6 +42,8 @@ export interface AppActions {
   finishOnboarding: () => void;
   /** Saves the company details. Does nothing without `canDecide`. */
   saveCompany: (company: Omit<CompanyDetails, 'savedAt'>) => void;
+  /** Remembers an answer as a rule for the next imports. Does nothing without `canDecide`. */
+  saveRule: (rule: Omit<SavedRule, 'by' | 'at'>) => void;
   /** Back to the start of the walkthrough: no role, no progress, no decisions. */
   reset: () => void;
 }
@@ -78,8 +80,8 @@ export function AppStateProvider({ storage, now = systemClock, children }: AppSt
   const permissions = useMemo(() => getPermissions(profile, state.role ?? ''), [profile, state.role]);
   // The actions read the latest permissions and clock without changing identity. Set while rendering,
   // not in an effect, so a child's effect in the same commit already sees the current role.
-  const live = useRef({ permissions, now, store, customerId, signedOff: state.signedOff !== null });
-  live.current = { permissions, now, store, customerId, signedOff: state.signedOff !== null };
+  const live = useRef({ permissions, now, store, customerId, signedOff: state.signedOff !== null, role: state.role ?? '' });
+  live.current = { permissions, now, store, customerId, signedOff: state.signedOff !== null, role: state.role ?? '' };
 
   useEffect(() => {
     saveState(store, customerId, state);
@@ -125,6 +127,10 @@ export function AppStateProvider({ storage, now = systemClock, children }: AppSt
       saveCompany: (company) => {
         if (!live.current.permissions.canDecide) return;
         dispatch({ type: 'saveCompany', company: { ...company, savedAt: live.current.now().toISOString() } });
+      },
+      saveRule: (rule) => {
+        if (!live.current.permissions.canDecide) return;
+        dispatch({ type: 'saveRule', rule: { ...rule, by: live.current.role, at: live.current.now().toISOString() } });
       },
       reset: () => {
         clearState(live.current.store, live.current.customerId);

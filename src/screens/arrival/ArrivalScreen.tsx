@@ -126,7 +126,8 @@ export function ArrivalScreen() {
 
   const { balance_check: balance } = summary;
   // Live: only what is still open, so home moves as the review goes (decision 157).
-  const urgency = urgencyCounts(groups, state.decisions);
+  // Questions waiting for a customer's reply aren't yours to answer now, so home counts like the review does (decision 169).
+  const urgency = urgencyCounts(groups, { ...state.decisions, ...state.waiting });
   // The first group with a question still open, so Start review never lands on what is already answered.
   const first = groups.find((g) => g.decisionIds.some((id) => !(id in state.decisions))) ?? groups[0];
   const nf = new Intl.NumberFormat(locale);

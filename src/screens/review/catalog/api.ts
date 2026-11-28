@@ -58,6 +58,11 @@ export const BriefingApi = {
     waiting: z.string().nullable(),
     startLabel: z.string().optional(),
     onStart: Action.optional(),
+    /** The card's own title and a quiet total beside it (decision 172). */
+    title: z.string().optional(),
+    total: z.string().optional(),
+    /** Each row's share of all questions, for its bar. */
+    shares: z.array(z.object({ value: z.number().int(), max: z.number().int() })).optional(),
   }),
 };
 
@@ -185,6 +190,18 @@ export const BatchOfferApi = {
   }),
 };
 
+/** The payments the engine couldn't place, matched side by side inside the conversation (decision 166). */
+export const MatchingApi = {
+  name: 'Matching',
+  schema: z.object({ kind: z.enum(['receipts', 'refunds']), onDone: Action }),
+};
+
+/** The answer as a rule to remember (decision 166): the rule in words and the two ways on. */
+export const LearnRuleApi = {
+  name: 'LearnRule',
+  schema: z.object({ title: z.string(), rule: z.string(), note: z.string(), yes: z.string(), no: z.string(), onYes: Action, onNo: Action }),
+};
+
 export const APIS = [
   StackApi,
   TextApi,
@@ -204,4 +221,6 @@ export const APIS = [
   EffectCardApi,
   AnsweredItemApi,
   BatchOfferApi,
+  MatchingApi,
+  LearnRuleApi,
 ] as const;

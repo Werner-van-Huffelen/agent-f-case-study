@@ -16,6 +16,7 @@ import { Figure } from '../../decisions/Figure';
 import { combineEffects } from '../../decisions/model';
 import type { Cluster } from '../../decisions/model';
 import { useDecisionText } from '../../decisions/text';
+import { MatchView } from '../MatchView';
 import {
   APIS,
   ActionsApi,
@@ -31,6 +32,8 @@ import {
   FoldApi,
   GlanceApi,
   ContextQuestionsApi,
+  LearnRuleApi,
+  MatchingApi,
   QuestionCardApi,
   RecordPickerApi,
   RecordsApi,
@@ -134,34 +137,48 @@ export const Actions = createComponentImplementation(ActionsApi, ({ props }) => 
 export const Briefing = createComponentImplementation(BriefingApi, ({ props }) => {
   const live = useIsLive();
   return (
-    <section className="ds-review__briefing">
+    <section className="ds-review__briefing" aria-label={props.title}>
+      {props.title && (
+        <header className="ds-review__briefing-head">
+          <h3 className="ds-review__briefing-title">{props.title}</h3>
+          {props.total && <span className="ds-review__muted">{props.total}</span>}
+        </header>
+      )}
       <ul className="ds-review__briefing-rows">
-        {props.rows.map((row) => (
-          <li key={row.key} className="ds-review__briefing-row">
-            <Badge size="sm" color={row.tone}>
-              {row.label}
-            </Badge>
-            <span className="ds-review__briefing-count">{row.questions}</span>
+        {props.rows.map((row, i) => (
+          <li key={row.key} className={`ds-review__briefing-row ds-review__briefing-row--${row.tone}`}>
+            <span className="ds-review__briefing-what">
+              <Badge size="sm" color={row.tone}>
+                {row.label}
+              </Badge>
+              <span className="ds-review__briefing-count">{row.questions}</span>
+            </span>
+            {props.shares?.[i] && (
+              <progress className="ds-review__briefing-share" value={props.shares[i].value} max={props.shares[i].max} aria-hidden="true" />
+            )}
             <span className="ds-review__briefing-money">
               {row.amount ? (
                 <>
-                  <span className="ds-review__muted">{row.amount.label}</span> <Money amount={row.amount} />
+                  <span className="ds-review__briefing-small">{row.amount.label}</span>
+                  <Money amount={row.amount} />
                 </>
               ) : (
                 <span className="ds-review__muted">{row.note}</span>
               )}
             </span>
-            <span className="ds-review__muted">{row.minutes}</span>
+            <span className="ds-review__briefing-time">{row.minutes}</span>
           </li>
         ))}
       </ul>
-      {props.waiting && <p className="ds-review__muted">{props.waiting}</p>}
-      {live && props.startLabel && props.onStart && (
-        <div className="ds-review__actions">
-          <Button hierarchy="cta" onClick={press(props.onStart)}>
-            {props.startLabel}
-          </Button>
-        </div>
+      {(props.waiting || (live && props.startLabel && props.onStart)) && (
+        <footer className="ds-review__briefing-foot">
+          {live && props.startLabel && props.onStart && (
+            <Button hierarchy="cta" onClick={press(props.onStart)}>
+              {props.startLabel}
+            </Button>
+          )}
+          {props.waiting && <p className="ds-review__muted">{props.waiting}</p>}
+        </footer>
       )}
     </section>
   );
@@ -467,7 +484,7 @@ export const AnsweredItem = createComponentImplementation(AnsweredItemApi, ({ pr
   const t = useT();
   const text = useDecisionText();
   const { state } = useApp();
-  const { canDecide } = usePermissions();
+  const { canDecide, canSeeContactDetails } = usePermissions();
   const editable = canDecide && state.signedOff === null;
   const ids = props.decisionIds;
   const records = ids.filter((id) => id in state.decisions);
@@ -479,7 +496,9 @@ export const AnsweredItem = createComponentImplementation(AnsweredItemApi, ({ pr
     return (
       <div className="ds-review__waiting">
         <p className="ds-review__text">
-          {t('review.waiting.sent', { when: text.when(waiting.at) })} <Masked kind="email" value={waiting.to} name={t('books.partners.email.name')} />
+          {t('review.waiting.sent', { when: text.when(waiting.at) })}{' '}
+          {/* The person who just sent it may see the address (decision 170); others get it masked. */}
+          {canSeeContactDetails ? <span>{waiting.to}</span> : <Masked kind="email" value={waiting.to} name={t('books.partners.email.name')} />}
         </p>
         <Disclosure label={t('decisions.waiting.show')}>
           <p className="ds-decisions__text ds-decisions__mail">
@@ -518,11 +537,51 @@ export const BatchOffer = createComponentImplementation(BatchOfferApi, ({ props 
   </article>
 ));
 
+export const Matching = createComponentImplementation(MatchingApi, ({ props }) => {
+  const live = useIsLive();
+  if (live) return <MatchView kind={props.kind} embedded onClose={press(props.onDone)} />;
+  return <MatchSummary kind={props.kind} />;
+});
+
+/** What a matching card settled, once the conversation has moved on. */
+function MatchSummary({ kind }: { kind: 'receipts' | 'refunds' }) {
+  const t = useT();
+  const { state } = useApp();
+  const { books } = useAppData();
+  const type = kind === 'receipts' ? 'unmatched_receipt' : 'unexplained_refund';
+  const ids = books.decisions.filter((d) => d.type === type).map((d) => d.id);
+  const matched = ids.filter((id) => state.decisions[id] && state.decisions[id].option !== 'leave_open').length;
+  const open = ids.filter((id) => state.decisions[id]?.option === 'leave_open').length;
+  return (
+    <article className="ds-review__card" aria-label={t(`match.title.${kind}`)}>
+      <h3 className="ds-review__card-title">{t(`match.title.${kind}`)}</h3>
+      <p className="ds-review__muted">{t('match.summary', { matched, open, later: ids.length - matched - open })}</p>
+    </article>
+  );
+}
+
+export const LearnRule = createComponentImplementation(LearnRuleApi, ({ props }) => {
+  const live = useIsLive();
+  return (
+    <article className="ds-review__card ds-review__learn" aria-label={props.title}>
+      <p className="ds-review__learn-eyebrow"><Icon name="stars-01" size={14} /> {props.title}</p>
+      <p className="ds-review__learn-rule">{props.rule}</p>
+      <p className="ds-review__muted">{props.note}</p>
+      {live && (
+        <div className="ds-review__actions">
+          <Button hierarchy="cta" size={BUTTON_SIZE} onClick={press(props.onYes)}>{props.yes}</Button>
+          <Button hierarchy="secondary" size={BUTTON_SIZE} onClick={press(props.onNo)}>{props.no}</Button>
+        </div>
+      )}
+    </article>
+  );
+});
+
 /** The review's catalog: every component the agent may use, with the protocol version it was written for. */
 export const reviewCatalog = new Catalog(
   CATALOG_ID,
   '1.0',
-  [Stack, Text, Fold, Actions, Briefing, QuestionCard, Suggestions, ContextQuestions, Records, AnswerPreview, RecordPicker, Composer, EvidenceList, Explanation, Glance, EffectCard, AnsweredItem, BatchOffer],
+  [Stack, Text, Fold, Actions, Briefing, QuestionCard, Suggestions, ContextQuestions, Records, AnswerPreview, RecordPicker, Composer, EvidenceList, Explanation, Glance, EffectCard, AnsweredItem, BatchOffer, Matching, LearnRule],
   [],
 );
 

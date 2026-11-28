@@ -1,6 +1,6 @@
 # Screen recording script: the finance lead, from first login to sign-off
 
-Five minutes at most, narrated: about one minute of introduction (why, for whom, the vision and the main choices), then four minutes of the finance lead's journey. Each block has its time, what to do on screen, and what to say. Lines marked *(optional)* can go if you run long.
+Five minutes at most, narrated: about a minute of introduction (for whom, what I focused on, the vision and the main choices), then four minutes of the finance lead's journey. Each block has its time, what to do on screen, and what to say. Lines marked *(optional)* can go if you run long.
 
 ## Before you record
 
@@ -14,19 +14,25 @@ Five minutes at most, narrated: about one minute of introduction (why, for whom,
 
 ## Part 1 · Before the walkthrough
 
-### 0:00 – 0:15 · What this video is, and who it's for
+### 0:00 – 0:10 · What this video is, and who it's for
 
 **On screen:** the welcome screen with the three roles. Don't click yet.
 
-> This is for the Agent F team: the customer side of Nordlicht Werkzeuge's migration, which I designed and built, followed through their finance lead's journey from first login to sign-off. First, a minute on why.
+> This is for the Agent F team: the customer side of Nordlicht Werkzeuge's migration, which I designed and built.
 
-### 0:15 – 0:40 · The vision
+### 0:10 – 0:30 · What I focused on
+
+**On screen:** still the welcome screen.
+
+> I focused on first-time use: walking the finance lead through the tool, from first login to the hand-over. Because of the time, I skipped the other roles and spent less time on the other views. First use is where lasting trust is built. If it feels intuitive from day one, the migration has worked.
+
+### 0:30 – 0:50 · The vision
 
 **On screen:** still the welcome screen.
 
 > A migration is the moment customers lose trust. So I started from four things the customer should be able to say: I can trust it from the first minute. It understands my business. It spends my time only on what matters, and leaves the decisions to me. And it learns from my decisions. Every screen serves at least one of those.
 
-### 0:40 – 1:00 · The choices you'll see
+### 0:50 – 1:10 · The choices you'll see
 
 **On screen:** still the welcome screen.
 
@@ -36,13 +42,13 @@ Five minutes at most, narrated: about one minute of introduction (why, for whom,
 
 ## Part 2 · The walkthrough
 
-### 1:00 – 1:10 · Meet Dwight
+### 1:10 – 1:20 · Meet Dwight
 
 **Do:** click **Finance lead**.
 
 > Meet Dwight, Nordlicht's finance lead. He knows the business inside out, but he's not an accountant, and by the end he has to stand behind every number.
 
-### 1:10 – 2:05 · The onboarding: watch the books arrive
+### 1:20 – 2:15 · The onboarding: watch the books arrive
 
 **Welcome.** Click **Let's go**.
 
@@ -64,7 +70,7 @@ Five minutes at most, narrated: about one minute of introduction (why, for whom,
 
 **Do:** click **Start review**. *(optional: click **Skip for now** instead, show home for ten seconds, then **Start review** on its first card.)*
 
-### 2:05 – 3:10 · The review: only his decisions, in a sensible order
+### 2:15 – 3:20 · The review: only his decisions, in a sensible order
 
 **On screen:** the review conversation with the briefing. Click **Start the review**.
 
@@ -84,7 +90,7 @@ Five minutes at most, narrated: about one minute of introduction (why, for whom,
 
 > Questions with the same suggested answer come as a set: one decision covers many, and each can still be undone.
 
-### 3:10 – 3:45 · Open any number
+### 3:20 – 3:55 · Open any number
 
 **Do:** sidebar → **Home** → **Open receivables**. On Invoices, click the open receivables total under the table.
 
@@ -96,22 +102,20 @@ Five minutes at most, narrated: about one minute of introduction (why, for whom,
 
 > He can also just ask. The sentence becomes filters he can see and change.
 
-### 3:45 – 4:30 · Hand it over
+### 3:55 – 4:40 · Hand it over
 
 **Do:** sidebar → **Hand it over**. Point at the checklist. Click **Sign off the books**. Keep **Invite the tax advisor** ticked and click **Sign off**.
 
 > Before he signs, he sees where things stand: the books balance, what's still open, which findings are left to read. Anything left open stays provisional, and his tax advisor sees it first. After sign-off, no answer can change.
 
-### 4:30 – 4:50 · What the tax advisor gets
+### 4:40 – 5:00 · What the tax advisor gets
 
 **Do:** role menu → **Tax advisor** → **Decision record**.
 
 > Angela, his tax advisor, gets a hand-over report: what was left open, then VAT, then the rest, each traceable to its source. Same numbers, in her terms. And that's the point: Dwight can show anyone where a number came from.
 
-*(10 seconds of buffer to 5:00.)*
-
 ---
 
 ## If you're running long
 
-Cut in this order: the chat sentence, **Why is this first?**, the language switch (just click **Save**), the sets block. In part 1, the choices block can shrink to its first three sentences.
+There is no buffer left, so cut something on the first run. Cut in this order: the chat sentence, **Why is this first?**, the language switch (just click **Save**), the sets block. In part 1, the choices block can shrink to its first three sentences.

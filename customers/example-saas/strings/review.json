@@ -375,6 +375,20 @@
     "review.fit.none.creditNote": "No open credit note has this amount or customer. These are the closest by date.",
     "review.card.sender.known": "One of your customers",
     "review.fit.sameDay": "same day",
-    "review.fit.days.one": "1 day apart"
+    "review.fit.days.one": "1 day apart",
+    "review.reply.records.side": "Its records are open beside the conversation.",
+    "review.match.lead.receipts": "{count} payments came in that I couldn't place. Let's match them side by side.",
+    "review.match.why.receipts": "None matches an invoice by amount and customer. Pick the invoice where you know it; leave the rest open in one go.",
+    "review.match.lead.refunds": "Now the {count} refunds that went out without a credit note.",
+    "review.match.why.refunds": "Pick the credit note where you know it. The ones you don't place wait for later.",
+    "review.match.later": "{count} left for later. You'll find them under What is left.",
+    "review.learn.title": "Remember this?",
+    "review.learn.rule": "Invoices described \"{description}\" go to {account}.",
+    "review.learn.note": "From the next import on, I'll book them like this and show you what I did. You can undo it like any answer.",
+    "review.learn.yes": "Yes, remember it",
+    "review.learn.no": "Ask me each time",
+    "review.learn.saved": "Saved as a rule for \"{description}\".",
+    "review.learn.similar": "Like \"{previous}\", the model wasn't sure about these, and its guesses are split. Last time you chose one account for all ({account}). Do the same here?",
+    "review.briefing.total": "About {minutes} minutes in all"
   }
 }

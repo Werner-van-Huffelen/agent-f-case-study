@@ -80,18 +80,16 @@ describe('answering with something typed (Q7)', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('masks the contact and bank details of the partner until the finance lead asks', async () => {
+  it("keeps the partner's contact and bank details out of the thread: the records open in the panel beside it", async () => {
     const group = groups.find((g) => g.kind === 'possibleDuplicatePartner')!;
     const partner = partnerOf(group);
     renderDecisions({ hash: groupHash(group.id) });
     await screen.findByRole('article', { name: titleOf(group) });
     fireEvent.click(within(document.querySelector('.ds-review__card') as HTMLElement).getByRole('button', { name: copy('review.card.records') }));
-    await screen.findByText(copy('review.reply.records'));
+    // Decision 166: the thread says where they are; the lineage panel masks them until asked (its own tests).
+    await screen.findByText(copy('review.reply.records.side'));
     expect(document.body.textContent).not.toContain(partner.iban);
     expect(document.body.textContent).not.toContain(partner.email);
-    for (const toggle of screen.getAllByRole('button', { name: new RegExp(`^${copy('decisions.mask.show')} `) })) fireEvent.click(toggle);
-    expect(document.body.textContent).toContain(partner.iban);
-    expect(document.body.textContent).toContain(partner.email);
   });
 });
 

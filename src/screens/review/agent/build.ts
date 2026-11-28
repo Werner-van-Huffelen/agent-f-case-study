@@ -7,7 +7,7 @@ import type { Decision } from '../../../data/types';
 import { LABEL_COLOR, combineEffects, titleParams } from '../../decisions/model';
 import { riskNoteKey } from '../../decisions/focus';
 import { formatDate } from '../../lineage/shared';
-import { act, bound, stack, textOf } from './messages';
+import { act, bound, stack } from './messages';
 import { answeredClusters, blockersOf, briefingNumbers, settledIds } from './plan';
 import type { Unit } from './plan';
 import type { A2uiComponent, AgentContext, TypingKind } from './types';
@@ -187,7 +187,8 @@ export function detailRows(ctx: AgentContext, decisionId: string): EvidenceRow[]
   for (const partner of partners) {
     const country = partner.country ? countryName(ctx, partner.country) : unknown;
     if (partners.length > 1) {
-      rows.push({ label: partner.name, text: [country, partner.vat_id || unknown, partner.city].filter(Boolean).join(' · ') });
+      // Each record's number first, so an answer like "Merge into K00004" points at a line you can see (decision 169).
+      rows.push({ label: partner.name, text: [partner.id, country, partner.vat_id || unknown, partner.city].filter(Boolean).join(' · ') });
     } else {
       rows.push({ label: say('decisions.evidence.partner.country'), text: country });
       rows.push({ label: say('decisions.evidence.partner.vatId'), text: partner.vat_id || unknown });
@@ -381,9 +382,10 @@ export const answeredItem = (id: string, decisionIds: string[]): A2uiComponent =
 // ---- the briefing ---------------------------------------------------------------------------------------------------------
 
 /** The briefing's rows: Do now, Next and Can wait with their counts, money at risk and minutes, and the way to start. */
-export function briefingComponent(ctx: AgentContext, withStart: boolean): A2uiComponent {
+export function briefingComponent(ctx: AgentContext, withStart: boolean, title?: string): A2uiComponent {
   const { say } = ctx;
   const numbers = briefingNumbers(ctx);
+  const minutes = numbers.rows.reduce((n, row) => n + row.minutes, 0);
   const waiting = Object.keys(ctx.waiting).filter((id) => !(id in ctx.decisions)).length;
   return {
     id: 'brief',
@@ -399,6 +401,9 @@ export function briefingComponent(ctx: AgentContext, withStart: boolean): A2uiCo
     })),
     waiting: waiting > 0 ? say(waiting === 1 ? 'review.briefing.waiting.one' : 'review.briefing.waiting', { count: waiting }) : null,
     ...(withStart && numbers.first ? { startLabel: say('review.start'), onStart: act('start') } : {}),
+    // The title inside the card, the total beside it, and each row's share for its bar (decision 172).
+    ...(title ? { title, total: say('review.briefing.total', { minutes }) } : {}),
+    shares: numbers.rows.map((row) => ({ value: row.questions, max: Math.max(1, numbers.questions) })),
   };
 }
 
@@ -406,8 +411,8 @@ export function briefingComponents(ctx: AgentContext, returning: boolean): A2uiC
   const { say } = ctx;
   const numbers = briefingNumbers(ctx);
   const answered = answeredClusters(ctx);
-  const children = ['lead', 'brief'];
-  const components: A2uiComponent[] = [textOf('lead', say(returning ? 'review.briefing.again' : 'review.briefing.lead', { count: numbers.questions }), 'lead'), briefingComponent(ctx, true)];
+  const children = ['brief'];
+  const components: A2uiComponent[] = [briefingComponent(ctx, true, say(returning ? 'review.briefing.again' : 'review.briefing.lead', { count: numbers.questions }))];
   if (answered.length > 0) {
     children.push('answered');
     const total = answered.reduce((sum, cluster) => sum + cluster.ids.length, 0);

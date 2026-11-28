@@ -60,6 +60,19 @@ export interface CompanyDetails {
   savedAt: string | null;
 }
 
+/** An answer the person made a rule for the next imports (decision 166): what it matches and what it books. */
+export interface SavedRule {
+  kind: 'classification';
+  /** The invoice description it matches. */
+  description: string;
+  /** The answer it gives (an account). */
+  option: string;
+  /** The answer in words, e.g. "6825 Rechts- und Beratungskosten". */
+  label: string;
+  by: string;
+  at: string;
+}
+
 /** A view the person saved (F18): the sentence they typed and the filter it turned into, written with `filterToJson`. */
 export interface SavedView {
   id: string;
@@ -100,6 +113,8 @@ export interface AppState {
   company: CompanyDetails | null;
   /** Finding id to how the finance lead handled it (trust gaps, decision 157): read, with an optional note for the tax advisor. */
   findingsRead: Record<string, { at: string; note?: string }>;
+  /** Rules made from answers in the review, applied from the next import on (decision 166). */
+  rules: SavedRule[];
 }
 
 export const initialState = (): AppState => ({
@@ -119,6 +134,7 @@ export const initialState = (): AppState => ({
   onboarded: false,
   company: null,
   findingsRead: {},
+  rules: [],
 });
 
 export type AppAction =
@@ -140,6 +156,7 @@ export type AppAction =
   | { type: 'readFinding'; id: string; at: string; note?: string }
   | { type: 'unreadFinding'; id: string }
   | { type: 'saveCompany'; company: CompanyDetails }
+  | { type: 'saveRule'; rule: SavedRule }
   | { type: 'reset' };
 
 const validStep = (step: number): boolean => Number.isInteger(step) && step >= 0 && step <= LAST_STEP;
@@ -159,6 +176,9 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return state.onboarded ? state : { ...state, onboarded: true };
     case 'saveCompany':
       return { ...state, company: action.company };
+    case 'saveRule':
+      // One rule per description: a new answer replaces the old one.
+      return { ...state, rules: [...state.rules.filter((r) => r.description !== action.rule.description), action.rule] };
 
     case 'selectRole':
       return state.role === action.role ? state : { ...state, role: action.role };
@@ -387,6 +407,9 @@ export function loadState(storage: StorageLike | null, customerId: string): AppS
       language: LANGUAGES.includes(saved.language as Language) ? (saved.language as Language) : null,
       onboarded: saved.onboarded === true,
       company: readCompany(saved.company),
+      rules: Array.isArray(saved.rules)
+        ? saved.rules.filter((r): r is SavedRule => isRecord(r) && r.kind === 'classification' && ['description', 'option', 'label', 'by', 'at'].every((k) => typeof r[k] === 'string'))
+        : [],
       findingsRead: readFindingsRead(saved.findingsRead),
     };
   } catch {

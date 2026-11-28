@@ -43,7 +43,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   const { state, actions } = useApp();
   const permissions = usePermissions();
   const clock = useNow();
-  const { groupId, go } = useNavigator();
+  const { groupId, go, openPanel } = useNavigator();
 
   const editable = permissions.canDecide && state.signedOff === null;
   /** Where the last question leads: the next step of this role's onboarding. */
@@ -58,6 +58,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
       rules,
       decisions: state.decisions,
       waiting: state.waiting,
+      savedRules: state.rules.map((r) => ({ description: r.description, label: r.label })),
       canDecide: permissions.canDecide,
       signedOff: state.signedOff !== null,
       canSeeContactDetails: permissions.canSeeContactDetails,
@@ -67,10 +68,10 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
       now: clock(),
       say: t,
     }),
-    [books, groups, rules, state.decisions, state.waiting, state.signedOff, permissions.canDecide, permissions.canSeeContactDetails, company, clock, profile.locale, t],
+    [books, groups, rules, state.decisions, state.waiting, state.rules, state.signedOff, permissions.canDecide, permissions.canSeeContactDetails, company, clock, profile.locale, t],
   );
-  const latest = useRef({ ctx, actions, go });
-  latest.current = { ctx, actions, go };
+  const latest = useRef({ ctx, actions, go, openPanel });
+  latest.current = { ctx, actions, go, openPanel };
 
   const memory = useRef<Memory>(emptyMemory(startGroupId));
   /** The group the thread last wrote into the address; an address that says something else was changed from outside. */
@@ -133,7 +134,7 @@ export function ReviewThread({ startGroupId, onRestart }: Props) {
   const perform = (action: AgentAction) => {
     const { ctx: now, actions: store, go: navigate } = latest.current;
     const commands = commandsOf(now, memory.current, action);
-    for (const command of commands) carryOut(command, store, () => navigate(handoverView, {}));
+    for (const command of commands) carryOut(command, store, () => navigate(handoverView, {}), latest.current.openPanel);
     pending.current = action;
     setTick((n) => n + 1);
   };
@@ -283,7 +284,7 @@ function SurfaceOf({ processor, id }: { processor: MessageProcessor<ReactCatalog
 }
 
 /** Carries out what the agent asked of the app. */
-function carryOut(command: AppCommand, store: ReturnType<typeof useApp>['actions'], handOver: () => void): void {
+function carryOut(command: AppCommand, store: ReturnType<typeof useApp>['actions'], handOver: () => void, openPanel: ReturnType<typeof useNavigator>['openPanel']): void {
   switch (command.type) {
     case 'decide':
       store.decide(command.decisionIds, command.option, command.groupId, command.value);
@@ -300,6 +301,12 @@ function carryOut(command: AppCommand, store: ReturnType<typeof useApp>['actions
     case 'handover':
       store.completeStep(DECISION_STEP);
       handOver();
+      return;
+    case 'openRecord':
+      openPanel({ type: 'lineage', target: command.target });
+      return;
+    case 'saveRule':
+      store.saveRule({ kind: command.rule.kind, description: command.rule.description, option: command.rule.option, label: command.rule.label });
       return;
   }
 }

@@ -464,7 +464,11 @@ describe('the questions under the chatbox', () => {
   it('show the records of a question: the evidence blocks, with their source rows', () => {
     const group = groupOfKind('missingCountry');
     const c = ctx();
-    const asked = respond(c, open(c, emptyMemory(group.id)).memory, action('records', 'turn1', { decisionIds: group.decisionIds }));
-    expect(find(asked.messages, 'Records')[0].decisionId).toBe(group.decisionIds[0]);
+    const memory = open(c, emptyMemory(group.id)).memory;
+    // The records open in the panel beside the conversation (decision 166): a command for the app, a line in the thread.
+    const record = action('records', 'turn1', { decisionIds: group.decisionIds });
+    expect(commandsOf(c, memory, record)).toEqual([{ type: 'openRecord', target: { kind: 'partner', id: c.books.decisionById.get(group.decisionIds[0])!.references[0].partner } }]);
+    const asked = respond(c, memory, record);
+    expect(find(asked.messages, 'Records')).toHaveLength(0);
   });
 });

@@ -47,15 +47,40 @@
 .ds-match__progress { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; color: var(--ds-c-61615b); }
 .ds-match__foot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
-/* The way in, above the review's conversation. */
-.ds-review-match-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--ds-neutral-200); border-radius: 14px; background-color: var(--ds-content); }
-.ds-review-match-banner__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background-color: var(--ds-canvas); }
-.ds-review-match-banner__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.ds-review-match-banner__title { font-size: 14px; line-height: 20px; font-weight: 600; }
-.ds-review-match-banner__line { font-size: 13px; line-height: 18px; color: var(--ds-c-61615b); }
-
 @media (max-width: 900px) {
   .ds-match__body { grid-template-columns: minmax(0, 1fr); }
   .ds-match__list { max-height: 280px; border-right: none; border-bottom: 1px solid var(--ds-neutral-200); }
   .ds-match__facts { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* In the conversation (decision 166): no fixed height; the list scrolls on its own. */
+.ds-match--embedded { min-height: 0; border-radius: 16px; }
+.ds-match--embedded .ds-match__list { max-height: 460px; }
+.ds-match--embedded .ds-match__detail { max-height: 460px; }
+.ds-match--embedded .ds-match__body { grid-template-columns: minmax(200px, 230px) minmax(0, 1fr); }
+.ds-match--embedded .ds-match__lead { display: none; } /* the agent's line above says it */
+.ds-match--embedded .ds-match__head { padding: 16px 20px 12px; }
+.ds-match--embedded .ds-match__detail { padding: 16px; }
+.ds-match--embedded .ds-match__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ds-match--embedded .ds-match__candidates-head .ds-input-field { width: 100%; }
+.ds-match__candidate .ds-match__strong { white-space: nowrap; }
+.ds-match--embedded .ds-match__candidate { gap: 10px; padding: 10px 12px; }
+.ds-match--embedded .ds-match__foot { padding: 12px 16px; }
+.ds-match__group { display: flex; flex-direction: column; gap: 6px; }
+
+/* Wider than the conversation (decision 170): the matching card is a table of work, so it takes the
+   content area's full width (up to 1280px), centred on the conversation column. */
+.ds-review-host { container-type: inline-size; }
+.ds-match--embedded {
+  --ds-match-width: min(1280px, 100cqi);
+  width: var(--ds-match-width);
+  /* Agent messages are left-aligned at 80% of the 880px column, so centre on the column, not the message. */
+  margin-left: calc((min(880px, 100cqi) - var(--ds-match-width)) / 2);
+}
+.ds-match--embedded .ds-match__body { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); }
+.ds-match--embedded .ds-match__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Recommended (decision 171): the one record within 3% from the likely customer, with its reason. */
+.ds-match__candidate--recommended { background-color: color-mix(in srgb, var(--ds-success) 6%, var(--ds-content)); }
+.ds-match__candidate-id { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ds-match__reason { font-size: 12px; line-height: 16px; color: var(--ds-success); }

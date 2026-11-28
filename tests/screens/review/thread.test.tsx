@@ -298,9 +298,9 @@ describe('one question at a time', () => {
     expect(chipNames()).toEqual(asking);
     // The records open from the card's button and from the chip.
     fireEvent.click(within(screen.getByRole('list', { name: label })).getByRole('button', { name: copy('review.ask.records') }));
-    await screen.findByText(copy('review.reply.records'));
+    await screen.findByText(copy('review.reply.records.side'));
     fireEvent.click(within(document.querySelector('.ds-review__card') as HTMLElement).getByRole('button', { name: copy('review.card.records') }));
-    await waitFor(() => expect(screen.getAllByText(copy('review.reply.records'))).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByText(copy('review.reply.records.side'))).toHaveLength(2));
     cleanup();
     // A VAT id has its own set; so has the end.
     const vat = byKind('malformedVatIdDomestic');
@@ -417,9 +417,10 @@ describe('contact the customer where the engine has no such option', () => {
     fireEvent.click(screen.getByRole('button', { name: copy('guide.overlay.mail.send') }));
     await waitFor(() => expect(saved(storage).waiting[id]).toMatchObject({ groupId: group.id }));
     expect(saved(storage).decisions[id]).toBeUndefined();
-    expect(fetchSpy).not.toHaveBeenCalled();
-    // The address is masked in the waiting row, and Withdraw puts the question back.
-    expect(document.body.textContent).not.toContain(partner.email);
+    // Nothing goes over the network: icons read their inline data: URLs, which never leave the page.
+    expect(fetchSpy.mock.calls.filter((c) => !String(c[0]).startsWith('data:'))).toEqual([]);
+    // The finance lead who sent it sees the address in the waiting row (decision 170), and Withdraw puts the question back.
+    expect(document.querySelector('.ds-review__waiting')?.textContent).toContain(partner.email);
     fireEvent.click(await screen.findByRole('button', { name: copy('decisions.waiting.withdraw') }));
     await waitFor(() => expect(saved(storage).waiting[id]).toBeUndefined());
     expect(saved(storage).decisions).toEqual({});

@@ -235,7 +235,7 @@ describe('inviting the tax advisor with the sign-off', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Sign off$/ }));
     await waitFor(() => expect(stateOf(storage).invited).toEqual({ tax_advisor: { by: 'finance_lead', at: NOW.toISOString() } }));
     const done = screen.getByRole('status');
-    expect(done.textContent).toContain('The tax advisor is invited to the books');
+    expect(done.textContent).toContain('Angela Martin is invited to the books'); // by name, from the company details (decision 169)
     expect(done.textContent).toContain('sends no e-mail');
     expect(done.textContent).not.toMatch(/@/);
   });
@@ -270,6 +270,22 @@ describe('inviting the tax advisor with the sign-off', () => {
     expect((dialog.getByRole('button', { name: /^Sign off$/ }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(dialog.getByRole('checkbox', { name: /^I understand/ }));
     expect((dialog.getByRole('button', { name: /^Sign off$/ }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('says the Do now question that waits for a reply once, in the tick, and renames the page after sign-off (decision 169)', async () => {
+    const books = await loadBooksOnce();
+    const groups = groupDecisions(books, resolvePriorityRules(loadProfile('nordlicht')));
+    const doNowIds = groups.flatMap((g) => g.questions).filter((q) => q.label === 'doNow').map((q) => q.decisionId);
+    const waiting = Object.fromEntries(doNowIds.map((id) => [id, { by: 'finance_lead', at: NOW.toISOString(), to: 'x@example.com', subject: 's', body: 'b' }]));
+    const storage = saved('finance_lead', { waiting });
+    await renderHandover(storage);
+    fireEvent.click(signOffButton());
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('checkbox', { name: /wait for customers' replies|waits for the customer's reply/ })).toBeTruthy();
+    expect(dialog.queryByText(/wait(s)? for a customer's reply\. (The reply goes|Replies go)/)).toBeNull();
+    fireEvent.click(dialog.getByRole('checkbox', { name: /^I understand/ }));
+    fireEvent.click(dialog.getByRole('button', { name: /^Sign off$/ }));
+    expect(await screen.findByText('Signed off. This is what your tax advisor got.')).toBeTruthy();
   });
 
   it('still signs off with open questions (#89)', async () => {

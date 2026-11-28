@@ -294,6 +294,19 @@
     "match.bulk.body": "They stay as unmatched payments in your books. Your tax advisor sees them, and you can still match any of them later. You can undo this until you sign off.",
     "match.bulk.confirm": "Leave {count} open",
     "match.refunds.rest": "Refunds you don't place stay as questions in the review.",
-    "match.done": "Back to the review"
+    "match.done": "Back to the review",
+    "match.title.receipts": "Payments in",
+    "match.title.refunds": "Refunds",
+    "match.continue": "Continue the review",
+    "match.continue.later": "Continue, leave the rest for later",
+    "match.summary": "{matched} matched, {open} left open, {later} for later.",
+    "match.candidates.closest": "Closest amounts",
+    "match.candidates.partnerNone.receipts": "No open invoices from this customer.",
+    "match.candidates.partnerNone.refunds": "No open credit notes for this customer.",
+    "match.payment.to": "To",
+    "match.recommended": "Recommended",
+    "match.recommended.exact": "Same customer, exact amount.",
+    "match.recommended.less": "Same customer; the payment is {percent}% less: likely an early-payment discount or a bank fee.",
+    "match.recommended.more": "Same customer; the payment is {percent}% more: likely a small extra or rounding."
   }
 }

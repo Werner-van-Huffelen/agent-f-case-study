@@ -49,8 +49,8 @@
     "handover.check.status.read": "Zu lesen",
     "handover.summary.people.some.one": "Sie haben eine Frage beantwortet und können sie bis zur Freigabe rückgängig machen.",
     "handover.confirm.invite": "{role} zu den Büchern einladen (nur lesen)",
-    "handover.signoff.done.invited": "{roles} sind zu den Büchern eingeladen, aber dieser Durchlauf sendet keine E-Mail.",
-    "handover.signoff.done.invited.one": "{roles} ist zu den Büchern eingeladen, aber dieser Durchlauf sendet keine E-Mail.",
+    "handover.signoff.done.invited": "{roles} sind zu den Büchern eingeladen, aber dieser Rundgang sendet keine E-Mail.",
+    "handover.signoff.done.invited.one": "{roles} ist zu den Büchern eingeladen, aber dieser Rundgang sendet keine E-Mail.",
     "handover.check.findings.allRead": "Alle Hinweise sind gelesen.",
     "handover.summary.people.signed": "Sie haben vor der Freigabe {count} Fragen beantwortet.",
     "handover.summary.people.signed.one": "Sie haben vor der Freigabe eine Frage beantwortet.",
@@ -67,6 +67,10 @@
     "handover.next.open.one": "Eine offene Frage geht so an Ihre Steuerberatung.",
     "handover.next.waiting": "{count} Antworten von Kunden stehen noch aus; Ihre Steuerberatung sieht sie, sobald sie eintreffen.",
     "handover.next.waiting.one": "Eine Antwort eines Kunden steht noch aus; Ihre Steuerberatung sieht sie, sobald sie eintrifft.",
-    "handover.next.note": "Ihre Notiz: „{note}“"
+    "handover.next.note": "Ihre Notiz: „{note}“",
+    "handover.lead.signed": "Freigegeben. Das hat Ihre Steuerberatung erhalten.",
+    "handover.signoff.done.theRole": "Der {role}",
+    "handover.confirm.doNow.waiting": "Mir ist klar, dass {count} dringende Fragen offen bleiben. Sie warten auf Antworten von Kunden, die an meine Steuerberatung gehen.",
+    "handover.confirm.doNow.waiting.one": "Mir ist klar, dass eine dringende Frage offen bleibt. Sie wartet auf die Antwort des Kunden, die an meine Steuerberatung geht."
   }
 }

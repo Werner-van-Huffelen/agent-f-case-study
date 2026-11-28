@@ -29,12 +29,19 @@ interface Payment {
  * with the difference to the payment, a search over every open record, and one button for the rest.
  * Each answer is recorded as in the review and can be undone until sign-off.
  */
-export function MatchView({ onClose }: { onClose: () => void }) {
+export function MatchView({ onClose, kind: fixedKind, embedded = false }: {
+  onClose: () => void;
+  /** One kind only, without the tabs: in the conversation, payments first, then refunds (decision 166). */
+  kind?: Kind;
+  /** Inside the review's conversation: no fixed height, and the way on is "Continue the review". */
+  embedded?: boolean;
+}) {
   const t = useT();
   const profile = useProfile();
   const { books, groups } = useAppData();
   const { state, actions } = useApp();
-  const [kind, setKind] = useState<Kind>('receipts');
+  const [chosenKind, setKind] = useState<Kind>(fixedKind ?? 'receipts');
+  const kind = fixedKind ?? chosenKind;
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [confirmBulk, setConfirmBulk] = useState(false);
@@ -77,14 +84,15 @@ export function MatchView({ onClose }: { onClose: () => void }) {
   const amountOf = (p: Payment) => Math.abs(toCents(p.transaction.amount.amount));
   const diff = (record: Invoice, p: Payment) => toCents(record.payment.open.amount) - amountOf(p);
   const q = query.trim().toLocaleLowerCase();
-  const candidates = current
-    ? q
-      ? openRecords.filter((r) => r.id.toLocaleLowerCase().includes(q) || r.partner_name.toLocaleLowerCase().includes(q)).slice(0, 8)
-      : [
-          ...openRecords.filter((r) => current.partnerId !== null && r.partner_id === current.partnerId).sort((a, b) => Math.abs(diff(a, current)) - Math.abs(diff(b, current))),
-          ...openRecords.filter((r) => r.partner_id !== current.partnerId).sort((a, b) => Math.abs(diff(a, current)) - Math.abs(diff(b, current))).slice(0, 4),
-        ]
-    : [];
+  const byCloseness = (list: Invoice[], p: Payment) => [...list].sort((a, b) => Math.abs(diff(a, p)) - Math.abs(diff(b, p)));
+  // Two honest lists: the likely customer's own open records, then the closest amounts from anyone.
+  const fromPartner = current && current.partnerId !== null && !q ? byCloseness(openRecords.filter((r) => r.partner_id === current.partnerId), current) : [];
+  // Recommended (decision 171): only the likely customer's record within 3% of the payment, the size of a
+  // bank fee or an early-payment discount. Anything further off is listed, never recommended.
+  const recommended = current && fromPartner[0] && Math.abs(diff(fromPartner[0], current)) <= Math.round(amountOf(current) * 0.03) ? fromPartner[0].id : null; // check-allow: a share of the payment, not money maths
+  const percent = (record: Invoice, p: Payment) => Math.round((Math.abs(diff(record, p)) * 100) / amountOf(p)); // check-allow: a share for the reason, not money maths
+  const closest = current && !q ? byCloseness(openRecords.filter((r) => r.partner_id !== current.partnerId), current).slice(0, 4) : [];
+  const found = current && q ? openRecords.filter((r) => r.id.toLocaleLowerCase().includes(q) || r.partner_name.toLocaleLowerCase().includes(q)).slice(0, 8) : [];
 
   const nextOpen = (after: string) => {
     const from = ordered.findIndex((p) => p.decisionId === after);
@@ -114,14 +122,56 @@ export function MatchView({ onClose }: { onClose: () => void }) {
     return <Badge size="sm" color="success" icon="icon-leading" iconElement={<Icon name="check" size={12} />}>{t('match.status.matched', { record: a.value ?? '' })}</Badge>;
   };
 
+  const CandidateList = ({ title, records, empty }: { title: string; records: Invoice[]; empty: string }) => (
+    <section className="ds-match__group" aria-label={title}>
+      <p className="ds-match__section-title">{title}</p>
+      {records.length === 0 ? (
+        <p className="ds-match__muted">{empty}</p>
+      ) : (
+        <ul className="ds-match__candidates">
+          {records.map((record) => {
+            const d = current ? diff(record, current) : 0;
+            return (
+              <li key={record.id} className={record.id === recommended ? 'ds-match__candidate ds-match__candidate--recommended' : 'ds-match__candidate'}>
+                <span className="ds-match__candidate-text">
+                  <span className="ds-match__candidate-id">
+                    <span className="ds-match__strong">{record.id}</span>
+                    {record.id === recommended && <Badge size="sm" color="success" icon="icon-leading" iconElement={<Icon name="stars-01" size={12} />}>{t('match.recommended')}</Badge>}
+                  </span>
+                  <span className="ds-match__muted">{record.partner_name} · {date(record.date)}</span>
+                  {record.id === recommended && current && (
+                    <span className="ds-match__reason">
+                      {d === 0 ? t('match.recommended.exact') : t(d > 0 ? 'match.recommended.less' : 'match.recommended.more', { percent: Math.max(1, percent(record, current)) })}
+                    </span>
+                  )}
+                </span>
+                <span className="ds-match__candidate-amount">
+                  <span className="ds-match__strong">{money(toCents(record.payment.open.amount), record.payment.open.currency)}</span>
+                  <span className={d === 0 ? 'ds-match__diff ds-match__diff--exact' : 'ds-match__diff'}>
+                    {d === 0 ? t('match.diff.exact') : t('match.diff', { amount: `${d > 0 ? '+' : '−'}${money(Math.abs(d), record.payment.open.currency)}` })}
+                  </span>
+                </span>
+                {current && (
+                  <Button hierarchy={record.id === recommended ? 'primary' : 'secondary'} size="sm" onClick={() => match(current, record)} aria-label={t('match.match.label', { record: record.id })}>
+                    {t('match.match')}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+
   return (
-    <div className="ds-match" role="region" aria-labelledby="ds-match-title">
+    <div className={embedded ? 'ds-match ds-match--embedded' : 'ds-match'} role="region" aria-labelledby={`ds-match-title-${kind}`}>
       <div className="ds-match__head">
         <div className="ds-match__intro">
-          <h2 id="ds-match-title" className="ds-match__title">{t('match.title')}</h2>
+          <h2 id={`ds-match-title-${kind}`} className="ds-match__title">{t(fixedKind ? `match.title.${kind}` : 'match.title')}</h2>
           <p className="ds-match__lead">{t(`match.lead.${kind}`, { count: payments.length })}</p>
         </div>
-        <ButtonGroup
+        {!fixedKind && <ButtonGroup
           items={[
             { key: 'receipts', label: t('match.tab.receipts', { count: counts.receipts }) },
             { key: 'refunds', label: t('match.tab.refunds', { count: counts.refunds }) },
@@ -132,7 +182,7 @@ export function MatchView({ onClose }: { onClose: () => void }) {
             setSelected(null);
             setQuery('');
           }}
-        />
+        />}
       </div>
 
       <div className="ds-match__body">
@@ -170,7 +220,7 @@ export function MatchView({ onClose }: { onClose: () => void }) {
               <p className="ds-match__eyebrow">{t(`match.payment.${kind}`)}</p>
               <p className="ds-match__big">{money(amountOf(current), current.transaction.currency)}</p>
               <dl className="ds-match__facts">
-                <div><dt>{t('match.payment.from')}</dt><dd>{current.transaction.counterparty_name}</dd></div>
+                <div><dt>{t(kind === 'refunds' ? 'match.payment.to' : 'match.payment.from')}</dt><dd>{current.transaction.counterparty_name}</dd></div>
                 <div><dt>{t('match.payment.date')}</dt><dd>{date(current.transaction.booking_date)}</dd></div>
                 <div><dt>{t('match.payment.reference')}</dt><dd>{current.transaction.reference || '–'}</dd></div>
               </dl>
@@ -185,35 +235,23 @@ export function MatchView({ onClose }: { onClose: () => void }) {
             {!answerOf(current.decisionId) && (
               <>
                 <div className="ds-match__candidates-head">
-                  <p className="ds-match__section-title">
-                    {current.partnerId && !q ? t(`match.candidates.partner.${kind}`, { partner: books.partnerById.get(current.partnerId)?.name ?? '' }) : t(`match.candidates.all.${kind}`)}
-                  </p>
                   <InputField size="sm" placeholder={t('match.search')} aria-label={t('match.search')} value={query} onChange={(e) => setQuery(e.target.value)} iconLeading={<Icon name="search-md" size={16} />} />
                 </div>
-                {current.partnerId === null && !q && <p className="ds-match__muted">{t('match.candidates.noPartner')}</p>}
-                <ul className="ds-match__candidates">
-                  {candidates.map((record) => {
-                    const d = diff(record, current);
-                    return (
-                      <li key={record.id} className="ds-match__candidate">
-                        <span className="ds-match__candidate-text">
-                          <span className="ds-match__strong">{record.id}</span>
-                          <span className="ds-match__muted">{record.partner_name} · {date(record.date)}</span>
-                        </span>
-                        <span className="ds-match__candidate-amount">
-                          <span className="ds-match__strong">{money(toCents(record.payment.open.amount), record.payment.open.currency)}</span>
-                          <span className={d === 0 ? 'ds-match__diff ds-match__diff--exact' : 'ds-match__diff'}>
-                            {d === 0 ? t('match.diff.exact') : t('match.diff', { amount: `${d > 0 ? '+' : '−'}${money(Math.abs(d), record.payment.open.currency)}` })}
-                          </span>
-                        </span>
-                        <Button hierarchy="secondary" size="sm" onClick={() => match(current, record)} aria-label={t('match.match.label', { record: record.id })}>
-                          {t('match.match')}
-                        </Button>
-                      </li>
-                    );
-                  })}
-                  {candidates.length === 0 && <li className="ds-match__muted">{t('match.candidates.none')}</li>}
-                </ul>
+                {q ? (
+                  <CandidateList title={t(`match.candidates.all.${kind}`)} records={found} empty={t('match.candidates.none')} />
+                ) : (
+                  <>
+                    {current.partnerId !== null && (
+                      <CandidateList
+                        title={t(`match.candidates.partner.${kind}`, { partner: books.partnerById.get(current.partnerId)?.name ?? '' })}
+                        records={fromPartner}
+                        empty={t(`match.candidates.partnerNone.${kind}`)}
+                      />
+                    )}
+                    {current.partnerId === null && <p className="ds-match__muted">{t('match.candidates.noPartner')}</p>}
+                    <CandidateList title={t('match.candidates.closest')} records={closest} empty={t('match.candidates.none')} />
+                  </>
+                )}
                 {kind === 'receipts' && (
                   <Button hierarchy="link-gray" size="sm" onClick={() => leaveOpen(current)}>{t('match.leaveOne')}</Button>
                 )}
@@ -234,7 +272,7 @@ export function MatchView({ onClose }: { onClose: () => void }) {
             <Button hierarchy="secondary" onClick={() => setConfirmBulk(true)}>{t('match.bulk', { count: open.length })}</Button>
           )}
           {kind === 'refunds' && open.length > 0 && <span className="ds-match__muted">{t('match.refunds.rest')}</span>}
-          <Button hierarchy="primary" onClick={onClose}>{t('match.done')}</Button>
+          <Button hierarchy={embedded ? 'cta' : 'primary'} onClick={onClose}>{t(embedded ? (open.length === 0 ? 'match.continue' : 'match.continue.later') : 'match.done')}</Button>
         </div>
       </div>
 

@@ -14,7 +14,7 @@ export interface AppShellProps {
    * `bottom` (below the content, full width, e.g. an ask box) or `floating` (on top of the content,
    * centred near the bottom). Default `side`.
    */
-  panelPlacement?: 'side' | 'bottom' | 'floating';
+  panelPlacement?: 'side' | 'docked' | 'bottom' | 'floating';
   /** The right-hand panel (the guide or the lineage). Not rendered when absent. */
   panel?: ReactNode;
   /** Accessible name of the panel landmark. Required with panel. */

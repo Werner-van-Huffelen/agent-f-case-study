@@ -152,6 +152,15 @@ function askNext(ctx: AgentContext, draft: Draft, leadKey: string): void {
     endTurn(ctx, draft);
     return;
   }
+  // Payments the engine couldn't place are matched side by side, payments in first, then refunds (decision 166).
+  const type = groupOf(ctx, unit.groupId).decisionType;
+  // Opened at that very question (a link from "What is left?"), it is asked on its own.
+  if ((type === 'unmatched_receipt' || type === 'unexplained_refund') && draft.memory.focusGroupId !== unit.groupId) {
+    const pending = queue(ctx, draft.memory);
+    const receiptsOpen = pending.some((u) => groupOf(ctx, u.groupId).decisionType === 'unmatched_receipt');
+    matchingTurn(ctx, draft, receiptsOpen ? 'receipts' : 'refunds');
+    return;
+  }
   // A one-go answer is offered when the thread reaches its group, never before.
   const offer = offersFor(ctx, draft.memory).find((o) => o.groupIds[0] === unit.groupId);
   if (offer) {
@@ -161,10 +170,54 @@ function askNext(ctx: AgentContext, draft: Draft, leadKey: string): void {
   pose(ctx, draft, unit, leadKey);
 }
 
+/** The payments of one kind, matched side by side in the conversation; "Continue the review" settles it. */
+function matchingTurn(ctx: AgentContext, draft: Draft, kind: 'receipts' | 'refunds'): void {
+  const type = kind === 'receipts' ? 'unmatched_receipt' : 'unexplained_refund';
+  const count = queue(ctx, draft.memory).filter((u) => groupOf(ctx, u.groupId).decisionType === type).reduce((n, u) => n + u.decisionIds.length, 0);
+  const surfaceId = add(draft, [
+    stack('root', ['lead', 'why', 'match']),
+    lead(ctx, `review.match.lead.${kind}`, { count }),
+    textOf('why', ctx.say(`review.match.why.${kind}`), 'muted'),
+    { id: 'match', component: 'Matching', kind, onDone: act('matchDone', { kind }) },
+  ]);
+  draft.live = surfaceId;
+  draft.focus = 'turn';
+  draft.address = { groupId: null };
+  draft.memory = { ...draft.memory, phase: 'matching', live: null, matching: kind };
+}
+
+/** After a whole set was answered at once: offer to remember it as a rule for the next imports. */
+function learnTurn(ctx: AgentContext, draft: Draft, learning: NonNullable<Memory['learning']>): void {
+  const surfaceId = add(draft, [
+    stack('root', ['rule']),
+    {
+      id: 'rule',
+      component: 'LearnRule',
+      title: ctx.say('review.learn.title'),
+      rule: ctx.say('review.learn.rule', { description: learning.description, account: learning.account }),
+      note: ctx.say('review.learn.note'),
+      yes: ctx.say('review.learn.yes'),
+      no: ctx.say('review.learn.no'),
+      onYes: act('learnYes', { said: ctx.say('review.learn.yes') }),
+      onNo: act('learnNo', { said: ctx.say('review.learn.no') }),
+    },
+  ]);
+  draft.live = surfaceId;
+  draft.focus = 'turn';
+  draft.address = { groupId: null };
+  draft.memory = { ...draft.memory, phase: 'learn', live: null, learning };
+}
+
 /** One question as a card: a short line from the agent, then the card. The answers are above the chatbox. */
 function pose(ctx: AgentContext, draft: Draft, unit: Unit, leadKey: string): void {
   const surfaceId = surfaceName(draft.memory.turn + 1);
-  add(draft, [stack('root', ['lead', 'card']), lead(ctx, leadKey), questionCard(ctx, unit)]);
+  // A set like one the person made a rule for: say so, and that the same approach fits (decision 166).
+  const group = groupOf(ctx, unit.groupId);
+  const description = String(group.params.description ?? '');
+  const known = [...draft.memory.rules.map((r) => ({ description: r.description, account: r.account })), ...(ctx.savedRules ?? []).map((r) => ({ description: r.description, account: r.label }))];
+  const like = unit.batch && group.decisionType === 'uncertain_classification' ? known.find((r) => r.description !== description) : undefined;
+  const opening = like ? textOf('lead', ctx.say('review.learn.similar', { previous: like.description, account: like.account }), 'lead') : lead(ctx, leadKey);
+  add(draft, [stack('root', ['lead', 'card']), opening, questionCard(ctx, unit)]);
   draft.live = surfaceId;
   draft.focus = 'dock';
   draft.address = { groupId: unit.groupId };
@@ -209,8 +262,23 @@ const idsOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter
 
 /** The changes an action asks of the app, if any. The thread's controller carries them out and then calls `respond`. */
 export function commandsOf(ctx: AgentContext, memory: Memory, action: AgentAction): AppCommand[] {
+  // "Show the records" opens the first record of the question beside the conversation, for anyone (decision 166).
+  const recordsAsked = action.name === 'records' || (action.name === 'ask' && action.context.intent === 'records');
+  if (recordsAsked) {
+    const given = idsOf(action.context.decisionIds);
+    const ids = given.length > 0 ? given : (memory.live?.decisionIds ?? []);
+    const decision = ids.length > 0 ? ctx.books.decisionById.get(ids[0]) : undefined;
+    const ref = decision?.references[0];
+    if (ref?.transaction) return [{ type: 'openRecord', target: { kind: 'transaction', id: ref.transaction } }];
+    if (ref?.invoice) return [{ type: 'openRecord', target: { kind: 'invoice', id: ref.invoice } }];
+    if (ref?.partner) return [{ type: 'openRecord', target: { kind: 'partner', id: ref.partner } }];
+    return [];
+  }
   // A role that doesn't decide, or books that are signed off, change nothing; the app's own actions say no too.
   if (!ctx.canDecide || ctx.signedOff) return action.name === 'handover' ? [{ type: 'handover' }] : [];
+  if (action.name === 'learnYes' && memory.learning) {
+    return [{ type: 'saveRule', rule: { kind: 'classification', description: memory.learning.description, option: memory.learning.option, label: memory.learning.account } }];
+  }
   const live = memory.live;
   switch (action.name) {
     case 'answer':
@@ -293,6 +361,35 @@ export function respond(ctx: AgentContext, memory: Memory, action: AgentAction):
       }
       answered(ctx, draft, live);
       draft.memory = { ...draft.memory, live: null };
+      // A whole set of uncertain bookings answered at once can become a rule (decision 166).
+      const group = groupOf(ctx, live.groupId);
+      const record = ctx.decisions[ids[0]];
+      if (live.batch && ids.length > 1 && group.decisionType === 'uncertain_classification' && record) {
+        const description = String(group.params.description ?? '');
+        learnTurn(ctx, draft, { groupId: group.id, option: record.option, description, account: optionLabel(ctx, ids[0], record.option) });
+        break;
+      }
+      askNext(ctx, draft, 'review.lead.next');
+      break;
+    }
+    case 'matchDone': {
+      // What wasn't placed waits for later, so the conversation doesn't ask it again one by one.
+      const kind = draft.memory.matching ?? (stringOf(action.context.kind) as 'receipts' | 'refunds' | undefined);
+      const type = kind === 'receipts' ? 'unmatched_receipt' : 'unexplained_refund';
+      const rest = queue(ctx, draft.memory).filter((u) => groupOf(ctx, u.groupId).decisionType === type).flatMap((u) => u.decisionIds);
+      draft.memory = { ...draft.memory, matching: null, skipped: [...draft.memory.skipped, ...rest] };
+      if (rest.length > 0) add(draft, [stack('root', ['t']), textOf('t', ctx.say('review.match.later', { count: rest.length }), 'muted')]);
+      askNext(ctx, draft, 'review.lead.next');
+      break;
+    }
+    case 'learnYes':
+    case 'learnNo': {
+      const learning = draft.memory.learning;
+      if (learning && action.name === 'learnYes') {
+        draft.memory = { ...draft.memory, rules: [...draft.memory.rules, { groupId: learning.groupId, description: learning.description, account: learning.account }] };
+        add(draft, [stack('root', ['t']), textOf('t', ctx.say('review.learn.saved', { description: learning.description }), 'muted')]);
+      }
+      draft.memory = { ...draft.memory, learning: null };
       askNext(ctx, draft, 'review.lead.next');
       break;
     }
@@ -322,11 +419,11 @@ export function respond(ctx: AgentContext, memory: Memory, action: AgentAction):
     case 'ask': {
       const intent = stringOf(action.context.intent) as Intent | undefined;
       if (intent === undefined || !INTENT_SET.has(intent)) break;
-      reply(ctx, draft, intent);
+      reply(ctx, draft, intent, undefined, intent === 'records');
       break;
     }
     case 'records': {
-      reply(ctx, draft, 'records', idsOf(action.context.decisionIds));
+      reply(ctx, draft, 'records', idsOf(action.context.decisionIds), true);
       break;
     }
     case 'undo':
@@ -536,7 +633,7 @@ function explainedComponents(e: Explained, id: string): { top: A2uiComponent[]; 
 }
 
 /** The agent's answer to a question, as its own turn. The question stays where it is: its answers are still above the chatbox. */
-function reply(ctx: AgentContext, draft: Draft, intent: Intent | null, recordIds?: string[]): void {
+function reply(ctx: AgentContext, draft: Draft, intent: Intent | null, recordIds?: string[], opened = false): void {
   const { say } = ctx;
   const unit = focusUnit(ctx, draft.memory);
   const offersOnTable = draft.memory.live === null && draft.memory.phase === 'offers' && draft.memory.offers.length > 0;
@@ -610,8 +707,11 @@ function reply(ctx: AgentContext, draft: Draft, intent: Intent | null, recordIds
     put(textOf('t', say('review.reply.nothing'), 'body'));
   } else if (intent === 'records') {
     const ids = recordIds !== undefined && recordIds.length > 0 ? recordIds : unit.decisionIds;
-    put(textOf('t', say('review.reply.records'), 'body'));
-    if (ids.length === 1) {
+    if (!opened) put(textOf('t', say('review.reply.records'), 'body'));
+    if (opened) {
+      // The records open in the panel beside the conversation (decision 166); the thread only says so.
+      put(textOf('where', say('review.reply.records.side'), 'muted'));
+    } else if (ids.length === 1) {
       put({ id: 'records', component: 'Records', decisionId: ids[0] });
     } else {
       const evidence = suggestionFor(ctx, { groupId: unit.groupId, decisionIds: ids });

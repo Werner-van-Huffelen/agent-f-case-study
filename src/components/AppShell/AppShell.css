@@ -319,3 +319,23 @@
   background-color: var(--ds-content);
   box-shadow: var(--ds-shadow-xs);
 }
+
+/* Docked (decision 166): on the review the lineage panel takes a column beside the content instead of
+   sliding over it, so the conversation and its chatbox stay in view. Full height, sticky, white. */
+.ds-shell__columns--docked { gap: var(--ds-drawer-gap); }
+.ds-shell__panel--docked {
+  position: sticky;
+  top: var(--ds-drawer-gap);
+  align-self: flex-start;
+  width: min(420px, 38vw);
+  height: calc(100dvh - 2 * var(--ds-drawer-gap));
+  overflow: hidden;
+  border-radius: var(--ds-radius-xl);
+  box-shadow: var(--ds-shadow-sm);
+  animation: ds-drawer-in 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) { .ds-shell__panel--docked { animation: none; } }
+/* On a narrow window there is no room beside it: it slides over, as elsewhere. */
+@media (max-width: 1100px) {
+  .ds-shell__panel--docked { position: fixed; top: var(--ds-drawer-gap); right: var(--ds-drawer-gap); bottom: var(--ds-drawer-gap); z-index: 30; height: auto; width: min(480px, calc(100vw - 2 * var(--ds-drawer-gap))); box-shadow: var(--ds-shadow-lg); }
+}

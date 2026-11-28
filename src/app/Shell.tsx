@@ -98,13 +98,19 @@ export function Shell() {
     };
     if (canOpenView(roleView, 'decisions')) {
       const canDecide = permissions.canDecide;
+      // After sign-off nothing can be answered here any more: no urgency, no count (decision 170).
+      const signed = state.signedOff !== null;
       list.push({
         key: 'decisions',
         label: t(canDecide ? 'shell.nav.review' : 'shell.nav.record'),
         icon: <Icon name="inbox-01" size={20} />,
-        badgeTone: canDecide && doNow > 0 ? 'error' : canDecide && nextOpen > 0 ? 'warning' : 'gray',
-        compactBadge: canDecide ? (doNow > 0 ? doNow : counts.total) : decidedCount,
-        badge: canDecide ? (doNow > 0 ? t('shell.nav.review.doNow', { count: doNow }) : t('shell.nav.review.open', { count: counts.total })) : t('shell.nav.record.decided', { count: decidedCount }),
+        ...(canDecide && signed
+          ? {}
+          : {
+              badgeTone: canDecide && doNow > 0 ? 'error' : canDecide && nextOpen > 0 ? 'warning' : 'gray',
+              compactBadge: canDecide ? (doNow > 0 ? doNow : counts.total) : decidedCount,
+              badge: canDecide ? (doNow > 0 ? t('shell.nav.review.doNow', { count: doNow }) : t('shell.nav.review.open', { count: counts.total })) : t('shell.nav.record.decided', { count: decidedCount }),
+            }),
       });
     }
     add('books', 'file-02', 'shell.nav.section.books');
@@ -115,7 +121,7 @@ export function Shell() {
     add('vat', 'receipt-check', 'shell.nav.section.reports');
     add('handover', 'check-circle', 'shell.nav.section.reports');
     return [...list, ...myViews.items];
-  }, [t, roleView, permissions.canDecide, doNow, nextOpen, decidedCount, counts.total, myViews.items]);
+  }, [t, roleView, permissions.canDecide, doNow, nextOpen, decidedCount, counts.total, myViews.items, state.signedOff]);
 
   // The arrival is home's first showing (decision 145), so Home stays marked while it plays.
   const currentKey = view === 'arrival' ? 'home' : view;
@@ -184,7 +190,8 @@ export function Shell() {
           />
         }
         skipLabel={t('shell.skip')}
-        panelPlacement="side"
+        // On the review the lineage sits beside the conversation, so it never covers the chatbox (decision 166).
+        panelPlacement={view === 'decisions' ? 'docked' : 'side'}
         panelLabel={t('shell.panel.lineage')}
         panel={panel?.type === 'lineage' ? <LineagePanel target={panel.target} onClose={closePanel} /> : undefined}
         overlay={inReview ? undefined : <ChatOverlay open={state.guideOpen} onOpenChange={actions.setGuideOpen} />}
