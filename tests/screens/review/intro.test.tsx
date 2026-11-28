@@ -67,17 +67,23 @@ describe('how the review works', () => {
     await waitFor(() => expect(Object.keys(savedOf(storage).decisions)).toHaveLength(0));
   });
 
-  it('shows the chat as a conversation: suggested questions get answers from the data', async () => {
+  it('plays a real conversation: one invoice, its answer, then the same issue on the others', async () => {
     markReviewIntroDue();
-    await open();
+    const storage = await open();
     fireEvent.click(intro().getByRole('button', { name: /Ask in your own words/ }));
-    expect(intro().getByText('Your answer')).toBeTruthy();
-    fireEvent.click(intro().getByRole('button', { name: 'Can I answer similar ones in one go?' }));
-    expect(intro().getByText(/^Yes\. \d+ questions share one suggested answer/)).toBeTruthy();
-    fireEvent.click(intro().getByRole('button', { name: 'What changes in my books?' }));
-    expect(intro().getByText(/^If you answer Germany: /)).toBeTruthy();
-    // An asked question leaves the suggestions.
-    expect(intro().queryByRole('button', { name: 'What changes in my books?' })).toBeNull();
+    expect(intro().getByText(/^Invoice .+ the gross in the export is .+ off from net plus VAT/)).toBeTruthy();
+    // The engine's suggestion is marked; answering it puts it in the thread.
+    fireEvent.click(intro().getByRole('button', { name: /^Use net \+ VAT \(as booked now\)\s*Suggested$/ }));
+    expect(intro().getByText(/^Done\. No change to the books\./)).toBeTruthy();
+    expect(intro().getByText(/^I found 23 more invoices with the same difference/)).toBeTruthy();
+    fireEvent.click(intro().getByRole('button', { name: 'Show 23 invoices' }));
+    expect(intro().getByText('and 20 more')).toBeTruthy();
+    fireEvent.click(intro().getByRole('button', { name: 'Same answer for all 23' }));
+    expect(intro().getByText(/^Done\. All 23 use/)).toBeTruthy();
+    // A demo: nothing is recorded.
+    await waitFor(() => expect(Object.keys(savedOf(storage).decisions)).toHaveLength(0));
+    fireEvent.click(intro().getByRole('button', { name: 'Play again' }));
+    expect(intro().queryByText(/^I found 23 more/)).toBeNull();
   });
 
   it('can be skipped', async () => {

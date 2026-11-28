@@ -2,14 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useAppData } from '../../app/AppData';
 import { Badge, Button, Icon } from '../../components';
-import { useT } from '../../profile';
 import { urgencyCounts } from '../arrival/overview';
 import { titleParams } from '../decisions/model';
+import { formatMoney, toCents } from '../../data/money';
+import { useProfile, useT } from '../../profile';
 import './intro.css';
 
 const STEPS = ['sorted', 'evidence', 'decide', 'ask'] as const;
-const ASKS = ['why', 'effect', 'batch', 'filter'] as const;
-type Ask = (typeof ASKS)[number];
+/** The scripted chat (decision 162): ask about one invoice, answer, then the same issue on more invoices. */
+type ChatStage = 'asked' | 'answered' | 'done';
+const BULK = ['all', 'oneByOne', 'later'] as const;
+type Bulk = (typeof BULK)[number];
 type Step = (typeof STEPS)[number];
 const LABELS = ['doNow', 'next', 'canWait'] as const;
 type Label = (typeof LABELS)[number];
@@ -24,18 +27,22 @@ const COLOR: Record<Label, 'error' | 'warning' | 'gray'> = { doNow: 'error', nex
  */
 export function ReviewIntro({ onStart, onSkip }: { onStart: () => void; onSkip: () => void }) {
   const t = useT();
+  const profile = useProfile();
   const { books, groups } = useAppData();
   const [step, setStep] = useState<Step>('sorted');
   const [label, setLabel] = useState<Label>('doNow');
   const [evidence, setEvidence] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const [asked, setAsked] = useState<Ask[]>([]);
+  const [stage, setStage] = useState<ChatStage>('asked');
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [bulk, setBulk] = useState<Bulk | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const threadRef = useRef<HTMLDivElement>(null);
   // The newest exchange in view, as in a chat.
   useEffect(() => {
     const el = threadRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [asked]);
+  }, [stage, listOpen]);
   const index = STEPS.indexOf(step);
   const urgency = urgencyCounts(groups);
   const total = urgency.doNow + urgency.next + urgency.canWait;
@@ -53,15 +60,22 @@ export function ReviewIntro({ onStart, onSkip }: { onStart: () => void; onSkip: 
       ? t('reviewIntro.evidence.row', { row: partner.source.row, file: partner.source.file })
       : null;
   const option = decision?.options.find((o) => o.id === picked);
-  // For the chat demo: the answer the review would suggest, and a set that can be answered in one go.
-  const suggestedOption = decision?.options.find((o) => o.id === (first?.suggestedOption ?? decision?.suggested_option)) ?? decision?.options[0];
-  // Only a set that can be answered at once AND shares one suggestion, as the reply says.
+  // For the chat demo: a real set where one answer fits many, and its first invoice.
   const batch = groups.filter((g) => g.canApplyToAll && g.suggestedOption !== null).sort((a, b) => b.count - a.count)[0];
-  const reply: Record<Ask, string> = {
-    why,
-    effect: suggestedOption ? t('reviewIntro.ask.effect.reply', { answer: suggestedOption.label, effect: suggestedOption.effect }) : '',
-    batch: batch ? t('reviewIntro.ask.batch.reply', { count: batch.count }) : t('reviewIntro.ask.batch.none'),
-    filter: t('reviewIntro.ask.filter.reply'),
+  const batchDecision = batch ? books.decisionById.get(batch.decisionIds[0]) : undefined;
+  const invoiceOf = (decisionId: string) => {
+    const ref = books.decisionById.get(decisionId)?.references.find((r) => r.invoice);
+    return ref?.invoice ? books.invoiceById.get(ref.invoice) : undefined;
+  };
+  const chatInvoice = batch ? invoiceOf(batch.decisionIds[0]) : undefined;
+  const others = batch ? batch.decisionIds.slice(1).map(invoiceOf).filter((i): i is NonNullable<typeof i> => i !== undefined) : [];
+  const money = (amount: { amount: string; currency: string }) => formatMoney(toCents(amount.amount), amount.currency, profile.locale);
+  const chosen = batchDecision?.options.find((o) => o.id === answer);
+  const restartChat = () => {
+    setStage('asked');
+    setAnswer(null);
+    setBulk(null);
+    setListOpen(false);
   };
 
   const demo: Record<Step, ReactNode> = {
@@ -132,37 +146,70 @@ export function ReviewIntro({ onStart, onSkip }: { onStart: () => void; onSkip: 
         )}
       </div>
     ) : null,
-    ask: first ? (
+    ask: batch && batchDecision && chatInvoice ? (
       <div className="ds-ri__card ds-ri__chat">
         <div ref={threadRef} className="ds-ri__thread" aria-live="polite">
-          <p className="ds-ri__bubble ds-ri__bubble--guide">{title}</p>
-          {asked.map((a) => (
-            <div key={a} className="ds-ri__exchange">
-              <p className="ds-ri__bubble ds-ri__bubble--you">{t(`reviewIntro.ask.${a}`)}</p>
-              <p className="ds-ri__bubble ds-ri__bubble--guide">{reply[a]}</p>
-            </div>
-          ))}
+          <p className="ds-ri__bubble ds-ri__bubble--guide">
+            {t('reviewIntro.chat.question', { invoice: chatInvoice.id, partner: chatInvoice.partner_name, difference: batchDecision.amount_affected ? money(batchDecision.amount_affected) : '' })}
+          </p>
+          {stage !== 'asked' && chosen && (
+            <>
+              <p className="ds-ri__bubble ds-ri__bubble--you">{chosen.label}</p>
+              <p className="ds-ri__bubble ds-ri__bubble--guide">{t('reviewIntro.chat.answered', { effect: chosen.effect })}</p>
+              <div className="ds-ri__bubble ds-ri__bubble--guide ds-ri__bubble--more">
+                <p>{t('reviewIntro.chat.more', { count: others.length })}</p>
+                <Button hierarchy="secondary" size="sm" iconLeading={<Icon name="file-02" size={14} />} aria-expanded={listOpen} onClick={() => setListOpen((v) => !v)}>
+                  {t(listOpen ? 'reviewIntro.chat.hideInvoices' : 'reviewIntro.chat.showInvoices', { count: others.length })}
+                </Button>
+                {listOpen && (
+                  <ul className="ds-ri__invoices">
+                    {others.slice(0, 3).map((inv) => (
+                      <li key={inv.id}>
+                        <span>{inv.id}</span>
+                        <span className="ds-ri__muted">{inv.partner_name}</span>
+                      </li>
+                    ))}
+                    {others.length > 3 && <li className="ds-ri__muted">{t('reviewIntro.chat.andMore', { count: others.length - 3 })}</li>}
+                  </ul>
+                )}
+              </div>
+            </>
+          )}
+          {stage === 'done' && bulk && (
+            <>
+              <p className="ds-ri__bubble ds-ri__bubble--you">{t(`reviewIntro.chat.bulk.${bulk}`, { count: others.length })}</p>
+              <p className="ds-ri__bubble ds-ri__bubble--guide">{t(`reviewIntro.chat.bulk.${bulk}.reply`, { count: others.length, answer: chosen?.label ?? '' })}</p>
+            </>
+          )}
         </div>
-        {decision && (
-          <div className="ds-ri__dock">
-            <span className="ds-ri__dock-label">{t('review.dock.answers')}</span>
-            <div className="ds-ri__answers">
-              {decision.options.map((o) => (
-                <span key={o.id} className={o.id === suggestedOption?.id ? 'ds-ri__answer ds-ri__answer--static ds-ri__answer--on' : 'ds-ri__answer ds-ri__answer--static'}>{o.label}</span>
-              ))}
-            </div>
-          </div>
-        )}
+        <div className="ds-ri__dock">
+          {stage === 'done' ? (
+            <Button hierarchy="link-gray" size="sm" iconLeading={<Icon name="refresh-cw-01" size={14} />} onClick={restartChat}>
+              {t('reviewIntro.chat.again')}
+            </Button>
+          ) : (
+            <>
+              <span className="ds-ri__dock-label">{t('review.dock.answers')}</span>
+              <div className="ds-ri__answers">
+                {stage === 'asked'
+                  ? batchDecision.options.map((o) => (
+                      <button key={o.id} type="button" className={o.id === batch.suggestedOption ? 'ds-ri__answer ds-ri__answer--suggested' : 'ds-ri__answer'} onClick={() => { setAnswer(o.id); setStage('answered'); }}>
+                        {o.label}
+                        {o.id === batch.suggestedOption && <span className="ds-ri__suggested">{t('reviewIntro.chat.suggested')}</span>}
+                      </button>
+                    ))
+                  : BULK.map((k) => (
+                      <button key={k} type="button" className={k === 'all' ? 'ds-ri__answer ds-ri__answer--suggested' : 'ds-ri__answer'} onClick={() => { setBulk(k); setStage('done'); }}>
+                        {t(`reviewIntro.chat.bulk.${k}`, { count: others.length })}
+                      </button>
+                    ))}
+              </div>
+            </>
+          )}
+        </div>
         <div className="ds-ri__composer" aria-hidden="true">
           <span>{t('reviewIntro.ask.placeholder')}</span>
           <Icon name="arrow-up" size={16} />
-        </div>
-        <div className="ds-ri__suggestions" role="group" aria-label={t('reviewIntro.ask.try')}>
-          {ASKS.filter((a) => !asked.includes(a)).map((a) => (
-            <button key={a} type="button" className="ds-ri__suggestion" onClick={() => setAsked((list) => [...list, a])}>
-              {t(`reviewIntro.ask.${a}`)}
-            </button>
-          ))}
         </div>
       </div>
     ) : null,

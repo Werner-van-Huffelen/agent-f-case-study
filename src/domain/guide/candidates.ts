@@ -67,3 +67,26 @@ export function candidateRecords(books: Books, decisionId: string, optionId: str
     .sort((a, b) => rank(b) - rank(a) || (a.dayGap ?? Infinity) - (b.dayGap ?? Infinity) || (a.recordId < b.recordId ? -1 : 1))
     .slice(0, limit);
 }
+
+// ---- matching side by side (decision 165) ------------------------------------------------------------
+
+/** A name without legal forms, punctuation or case, so "Weber Systeme GmbH" and "WEBER SYSTEME" meet. */
+export function looseName(name: string): string {
+  return name
+    .toLocaleLowerCase()
+    .replace(/\b(gmbh|ag|kg|e\.?\s?k\.?|ug|ohg|co|mbh|se|ltd|inc|gbr)\b/g, '')
+    .replace(/[^a-z0-9äöüß]/g, '');
+}
+
+/** The partners whose name loosely matches a bank counterparty (one contains the other), best first. */
+export function likelyPartners(books: Books, counterparty: string): string[] {
+  const name = looseName(counterparty);
+  if (name.length < 3) return [];
+  return books.partners
+    .filter((p) => {
+      const n = looseName(p.name);
+      return n.length >= 3 && (n.includes(name) || name.includes(n));
+    })
+    .sort((a, b) => Math.abs(looseName(a.name).length - name.length) - Math.abs(looseName(b.name).length - name.length))
+    .map((p) => p.id);
+}

@@ -27,7 +27,7 @@
 .ds-ri__step-text { display: flex; flex-direction: column; gap: 2px; }
 .ds-ri__step-title { font-size: 15px; line-height: 22px; font-weight: 600; }
 .ds-ri__step-line { font-size: 14px; line-height: 20px; color: var(--ds-c-61615b); }
-.ds-ri__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: auto; padding-top: 16px; }
+.ds-ri__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 16px; } /* right under the steps, not at the foot of the full-height card (decision 164) */
 
 .ds-ri__right {
   display: flex;
@@ -78,10 +78,10 @@
 @media (prefers-reduced-motion: reduce) { .ds-ri__tick { transition: none; } }
 @media (max-width: 900px) { .ds-ri { grid-template-columns: minmax(0, 1fr); } .ds-ri__right { min-height: 0; padding: 24px; } }
 
-/* 4 · ask (decision 161): a small working chat. The question in the thread, the answers above the chatbox
+/* 4 · ask (decisions 161, 162): a scripted chat about one real invoice, then the same issue on more. The question in the thread, the answers above the chatbox
    as in the review, and suggestions that play a short exchange answered from the customer's data. */
 .ds-ri__chat { gap: 12px; }
-.ds-ri__thread { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+.ds-ri__thread { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
 .ds-ri__exchange { display: flex; flex-direction: column; gap: 8px; }
 .ds-ri__bubble { max-width: 85%; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 20px; animation: ds-ri-in 200ms ease both; }
 .ds-ri__bubble--guide { align-self: flex-start; border-bottom-left-radius: 4px; background-color: var(--ds-canvas); }
@@ -96,3 +96,20 @@
 .ds-ri__suggestion:hover { border-color: var(--ds-neutral-300); }
 .ds-ri__suggestion:focus-visible { outline: 2px solid var(--ds-primary); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .ds-ri__bubble { animation: none; } }
+
+.ds-ri__bubble--more { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.ds-ri__invoices { display: flex; flex-direction: column; gap: 4px; width: 100%; margin: 0; padding: 8px 0 0; list-style: none; border-top: 1px solid var(--ds-neutral-200); font-size: 13px; }
+.ds-ri__invoices li { display: flex; justify-content: space-between; gap: 8px; }
+.ds-ri__invoices li > span:first-child { font-variant-numeric: tabular-nums; font-weight: 500; }
+.ds-ri__answer--suggested { border-color: var(--ds-primary); }
+.ds-ri__suggested { padding: 1px 6px; border-radius: 999px; background-color: color-mix(in srgb, var(--ds-coral) 22%, transparent); font-size: 11px; line-height: 16px; font-weight: 600; }
+.ds-ri__chat .ds-ri__answers { flex-direction: column; align-items: stretch; }
+.ds-ri__chat .ds-ri__answer { justify-content: space-between; height: auto; min-height: 36px; padding: 8px 12px; text-align: left; }
+
+/* Full height (decision 163): the card fills the content area under the header, and on the chat step the
+   conversation takes the whole right side, so the thread has room and the chatbox sits at the bottom. */
+.ds-ri { min-height: calc(100dvh - 215px); }
+.ds-ri__right:has(> .ds-ri__chat) { align-items: stretch; padding: 32px; }
+.ds-ri__chat { width: min(480px, 100%); margin: 0 auto; }
+.ds-ri__chat .ds-ri__thread { flex: 1; max-height: none; min-height: 0; }
+@media (max-width: 900px) { .ds-ri { min-height: 0; } .ds-ri__chat .ds-ri__thread { max-height: 360px; } }
