@@ -32,7 +32,7 @@ Five minutes at most, narrated: about a minute of introduction (for whom, what I
 
 **On screen:** still the sign-in page.
 
-> A migration is the moment customers lose trust. So I started from four things the customer should be able to say: I can trust it from the first minute. It understands my business. It spends my time only on what matters, and leaves the decisions to me. And it learns from my decisions. Every screen serves at least one of those.
+> A migration is the moment customers lose trust. So I started from four things the customer should be able to say: I can trust it from the first minute. It understands my business. It spends my time only on what matters, leaves the decisions to me and learns from them. Every screen serves at least one of those.
 
 ### 0:50 – 1:10 · The choices you'll see
 
