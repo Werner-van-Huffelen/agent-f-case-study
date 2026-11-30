@@ -25,6 +25,7 @@ How I used AI agents on this case: how I split the work, what context I gave the
 | A fresh lead session per wave | Not followed: one long lead session ran all waves, compacted along the way. It kept context between my walkthroughs; it cost more per turn. |
 | Model per job (Opus for domain and review, Sonnet for screens, Haiku for checks) | Followed. |
 | Agents write copy, I review it | Followed for writing; my review is still to come. |
+| One lead session, workers in their own folders | From 28 Nov, parallel sessions next to the lead: UI refinement, the end-to-end tests, the customer document, the walkthrough script and the application video. Each owned its own files; the lead relayed asks between them, and decision numbers collided often, so each session renumbers to the log's highest + 1. |
 
 ---
 
@@ -325,4 +326,11 @@ Template for each run:
 **Wrong, and how it was caught:** its first `views.de.json` repeated the German that `views.json` already had (the sentence parser is bilingual), which made the profile invalid and blanked the app. I saw the blank page and the console error in the browser and messaged it; it deleted the file. It also flagged that the customer's vocabulary (`{vocab.invoice}`) is English only, so German endings on it read "invoiceen"; I replaced those placeholders with the German words.
 **Left:** Werner reviews the copy; term choices to confirm: Voranmeldung for VAT return, Freigeben for sign off, Ausgangsrechnungen, Jetzt erledigen / Als Nächstes / Kann warten. The vocabulary is not language-aware yet.
 **Checks:** profile and key-coverage tests pass; I switched the UI to German in the browser (sidebar, header, onboarding).
+
+## Run 51 · Parallel sessions, review to sign-off polish · Opus lead, side sessions · main checkout · 28 to 30 Nov
+
+**Did:** the lead built decisions 171 to 249 from Werner's walkthroughs: uploads (CSV and JSON read in the browser, a demo PDF) and the Your changes tab, the waiting card, the celebration and ease question, the e-mail and bank steps in onboarding, Settings with Company and Connections and a demo Plaid flow, Search and filter in place of the list search, Bank matching, and the Vercel deploy. Side sessions took UI refinement (merging the two searches, "all of them"), the end-to-end tests (bank balance and tax details in the hand-over checks), the customer document (draft 5, decision 250), the walkthrough script and the application video. Werner routed asks to whichever session owned the files.
+**Wrong, and how it was caught:** decision numbers collided between sessions about ten times; caught on each write by recomputing the highest number. A stale focus loop stole focus from the sidebar and broke the e2e keyboard test; caught by the e2e run. Sign out only navigated, so a reload kept the role; caught in the browser. The Search and filter panel focused the filter field instead of the typing box; caught in the browser. Panel matching was built, then reverted at Werner's ask.
+**Left:** Werner reviews the German copy and the reasons left as `[[ ]]` in the decision log.
+**Checks:** 1,078 unit tests, check clean, 11 e2e pass; the deployed site opens on the sign-in page.
 

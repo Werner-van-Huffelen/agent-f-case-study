@@ -146,22 +146,25 @@ The customer document (PR/FAQ, draft 4) and this PRD's draft 1 were written on 2
 
 | Area | First drafts | Now | Decisions |
 |---|---|---|---|
-| **First screen** | A replay of the loads, then a separate home screen to "understand what happened" | The replay ends on an overview that *is* home: key figures, what's next, what came over per record. The app opens there every time. A step-by-step onboarding overlay before it is being built | 92, 141–145 |
+| **First screen** | A replay of the loads, then a separate home screen to "understand what happened" | A sign-in page (any e-mail and password; the role comes from the address), then a full-page onboarding: the records found, the key figures, connect your e-mail, and a last screen with only what is still open. Home is the overview and the app opens there every time | 92, 141–148, 182, 199–202 |
 | **The guide** | A scripted guide panel beside every screen | The review is one conversation (A2UI): briefing on top, one question at a time, answers as buttons above the chatbox. Other screens get **Search and filter**, an overlay that searches and filters from a sentence or a ready-made search, opens screens on "go to …" and reads an attached CSV (decision 205); it is the one search, opened from the page header or ⌘K (decision 208) | 115, 116, 118, 120–122, 129, 205 |
 | **Order of questions** | Tiers: tax, money, housekeeping | Tiers stay, and every question also gets an urgency score (consequence 40, money 30, unblocks 15, quick 15) and a label: Do now, Next, Can wait | 65, 66, 69, 132 |
 | **Answering** | Choices on a decision screen, effect shown before confirming | The suggested answer records at once and can be undone; a typed or other answer shows its effect, then Confirm. "What changes in my books?" explains, never repeats | 121, 122, 128 |
 | **Hand-over** | The tax advisor sees the same books, read-only | Sign-off asks first and never blocks. The tax advisor gets a finished hand-over: an audit report with what was left open first, then VAT, then the rest | 89, 123–126 |
 | **Layout** | Three panes with a top bar after the Dribbble reference | Each page has its own header inside one white content card, a collapsible sidebar with generic ERP sections, and the books screens (invoices, bank, accounts, customers, suppliers, VAT) | 85, 98, 101, 117, 119 |
 | **Copy** | Plain language for the finance lead | Measured: about 80 words a screen (210 on home), plain enough for a reader without a finance background, standard finance terms kept. Fewer words, more visuals: badges, bars, colour with its word | 90, 104, 105, 133, 134, 143 |
-| **Company check** | Not in the drafts | "Your company details" on home: company, currency, language and the people who use it, confirmed or changed | 38, 145 |
-| **Language** | English, a German switch an open question | German for the whole UI, chosen in the company details and switched live; the translation is in progress | Not yet logged |
-| **How we built it** | A fresh lead session per wave, four gated waves | One long lead session; wave 3 grew into a queue of about 27 items from Werner's walkthroughs | 99–130 |
+| **Company check** | Not in the drafts | A Settings page with two tabs: Company (company details, language, the people with their roles, Add person) and Connections (e-mail, and the bank through a demo Plaid flow). It left home and the onboarding | 38, 145, 200, 216–221, 229, 230 |
+| **Language** | English, a German switch an open question | German for the whole UI, switched live in Settings; Werner still reviews the German copy | 154, 218 |
+| **How we built it** | A fresh lead session per wave, four gated waves | One long lead session; wave 3 grew into a queue of about 27 items from Werner's walkthroughs. From 28 Nov, parallel sessions took parts of the work (UI refinement, the end-to-end tests, the customer document, the walkthrough and the application video), each in its own files | 99–130, 208, 209, 250 |
+| **Bank** | Bank lines as a list | Plain names for a role that may see bank details; a row opens its lineage; Find a match puts the payment and its candidates side by side | 239 and the bank decisions around it |
+| **End of the review** | Sign-off as the last step | A celebration after the last answer, then one ease question (1–10) that feeds the PRD's ease metric, then sign-off | 225 |
+| **Sharing it** | Not in the drafts | Live at agent-f-migration.vercel.app, built files only | 249 |
 
 **Promised but not built**
 - Learned rules now show in the review's Your changes tab (decision #176), but they apply to the next import only: there is no next import in this version (vision point 4).
 - A language model behind the guide and the views: both are scripted on local data, behind one interface a model can replace (decisions 11, 30).
 
-The feature list in section 8 still shows every feature as Planned; most are built. Updating those statuses is a separate task.
+The feature statuses in section 8 were updated on 30 Nov.
 
 ---
 
@@ -172,21 +175,21 @@ Status: Planned · In progress · Built · Cut. F2, F3 and F17 are no longer use
 
 | ID | Feature | Priority | Status | PR/FAQ promise |
 |---|---|---|---|---|
-| F1 | Onboarding on first open: welcome, watch the books arrive, understand what happened, then on into F4, F7 and F10 | Must | Planned | From the first login to sign-off; watch the books arrive; checks on the first screen |
-| F4 | Decisions | Must | Planned | Make only the decisions that are yours; undo |
-| F5 | Found while checking | Must | Planned | Things the engine didn't ask |
-| F6 | Books | Should | Planned | |
-| F7 | Lineage panel and `Amount` | Must | Planned | Open any number |
-| F8 | Command palette (⌘K) | Should | Planned | Open any number |
-| F9 | The guide | Must | Planned | A guide walks you through it |
-| F10 | Hand over and sign off | Must | Planned | Hand it over |
-| F11 | Role lenses | Should | Planned | Same books in accounting terms; one answer for the MD |
-| F12 | Privacy masking | Must | Planned | Tax advisor doesn't see bank details |
-| F13 | Customer profile and new-customer command | Must | Planned | Every new customer gets their own version from a settings file |
+| F1 | Onboarding on first open: welcome, watch the books arrive, understand what happened, then on into F4, F7 and F10 | Must | Built | From the first login to sign-off; watch the books arrive; checks on the first screen |
+| F4 | Decisions | Must | Built | Make only the decisions that are yours; undo |
+| F5 | Found while checking | Must | Built | Things the engine didn't ask |
+| F6 | Books | Should | Built | |
+| F7 | Lineage panel and `Amount` | Must | Built | Open any number |
+| F8 | Command palette (⌘K) | Should | Built (as Search and filter, ⌘K; decision #208) | Open any number |
+| F9 | The guide | Must | Built (as the review conversation; decision #116) | A guide walks you through it |
+| F10 | Hand over and sign off | Must | Built | Hand it over |
+| F11 | Role lenses | Should | Skipped for this version (decision #168) | Same books in accounting terms; one answer for the MD |
+| F12 | Privacy masking | Must | Built | Tax advisor doesn't see bank details |
+| F13 | Customer profile and new-customer command | Must | Built | Every new customer gets their own version from a settings file |
 | F14 | States: loading, failed, provisional, missing, no access | Must | Planned | Failed, loading or missing |
-| F15 | Data adapter and reconciliation tests | Must | Planned | |
-| F16 | Design system: theming and neutralising | Must | Planned | |
-| F18 | Ask for your own view | Should | Planned | |
+| F15 | Data adapter and reconciliation tests | Must | Built | |
+| F16 | Design system: theming and neutralising | Must | Built | |
+| F18 | Ask for your own view | Should | Built (in Search and filter) | |
 
 ### F1. Onboarding on first open
 The first touchpoint for most customers, and the moment we have to earn their trust from the first minute. It happens once, but it decides whether they trust everything after it. The brief describes the moment customers lose trust and what a good migration feels like instead: *the customer watches their books arrive, understands what happened, decides what only they can decide, and can show anyone where a number came from.* The onboarding is those four steps, in that order, the first time someone opens the product. It is a journey through the customer's own books, not a settings form: the customer sees their data before they're asked anything.
@@ -416,3 +419,11 @@ A deterministic parser turns the sentence into a filter object, using the fields
 | 28 Nov 2026 | F4: files in the review's chatbox are read in the browser and added to the right list; a Your changes tab (decisions #176, #177). Non-goals narrowed to uploads to a server. |
 | 28 Nov 2026 | Section 6: the ease score asked after the last answer, and the completion rate (decision 225). |
 | 28 Nov 2026 | F1: step 0 is a sign-in page instead of the role cards (decision #182). |
+| 28 Nov 2026 | F1: the onboarding is a sign-in page, then records, key figures and connect your e-mail; the company step moved to Settings (decisions #182, #199, #200, #202). |
+| 28 Nov 2026 | F4: the waiting question is a card that can be answered right away; offers to apply an answer to all are questions; a celebration after the last answer (decisions #193, #199, #225). |
+| 28 Nov 2026 | F8 and F18: one search, Search and filter, in the page header and on ⌘K, with ready-made searches and filters per view (decisions #208, #209). |
+| 28 Nov 2026 | Settings page with Company and Connections tabs, people and roles, a demo Plaid bank flow; home loses the company details card (decisions #216 to #221, #229, #230). |
+| 28 Nov 2026 | F6: Bank shows plain names to roles that may see them, opens lineage on a row and matches payments side by side (decision #239). |
+| 28 Nov 2026 | Live on Vercel for sharing, built files only (decision #249). |
+| 30 Nov 2026 | Section 7b and the feature statuses brought up to date with what was built. |
+| 30 Nov 2026 | The customer document is now draft 5, one page, updated to what was built; the internal FAQ moved out, as its content is in sections 3 and 6 (decision #250). |

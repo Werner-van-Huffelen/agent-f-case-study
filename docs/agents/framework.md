@@ -143,6 +143,14 @@ Mistakes agents are likely to make on this data. Each brief lists the ones that 
 | Hex colours and inline styles in new components | `npm run check` |
 | Printing IBANs or e-mail addresses into a report or log | Reviewer checks reports; transcript redaction (section 7) |
 | Saying "done" without running the tests | Lead agent reruns every check itself |
+| Parallel sessions taking the same decision number | Each session reads the log's highest number just before writing and renumbers its code comments |
+| Two sessions editing the same files | One owner per set of files; asks for another session's files are relayed, not edited |
+| Running e2e while another session's server holds the port | Check port 5199 is free before a run |
+| Pushing customer data to GitHub | `engine-output/` is gitignored; the unpushed commits are scanned for data files before a push |
+
+## 6b. Parallel sessions (from 28 Nov)
+
+Once the screens were in place, the work split by kind instead of by wave: the lead session kept the product build; side sessions took UI refinement, the end-to-end tests, the customer document, the walkthrough script and the application video. Each had its own files. Werner sent each ask to the session that owned those files, and sessions relayed asks to each other. All of them write to the same decision log.
 
 ## 7. Logging and transcripts
 
