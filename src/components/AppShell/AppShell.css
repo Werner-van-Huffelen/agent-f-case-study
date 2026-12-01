@@ -74,10 +74,9 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  /* Werner, 27 Nov (decision 119): the content area fills the width up to 1920px and stays centred beyond it. */
+  /* The card fills the width at any size (decision 253); past a 1920px column the page centres inside it,
+     with white on both sides: AppShell widens --ds-shell-pad to match (decision 119 capped the card itself). */
   width: 100%;
-  max-width: 1920px;
-  margin-inline: auto;
 }
 
 .ds-shell__main {

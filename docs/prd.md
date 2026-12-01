@@ -426,4 +426,5 @@ A deterministic parser turns the sentence into a filter object, using the fields
 | 28 Nov 2026 | F6: Bank shows plain names to roles that may see them, opens lineage on a row and matches payments side by side (decision #239). |
 | 28 Nov 2026 | Live on Vercel for sharing, built files only (decision #249). |
 | 30 Nov 2026 | Section 7b and the feature statuses brought up to date with what was built. |
+| 1 Dec 2026 | Layout: the content card fills the width; on wide screens the page centres inside it on white (decision #253). |
 | 30 Nov 2026 | The customer document is now draft 5, one page, updated to what was built; the internal FAQ moved out, as its content is in sections 3 and 6 (decision #250). |

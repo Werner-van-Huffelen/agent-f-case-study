@@ -113,7 +113,7 @@ The same page is home from then on: the sidebar's Home and where the app opens w
 - A one-click sign-off (#123).
 
 ### The shell
-**What it is.** The sidebar sits straight on a sand canvas, always the window's height, collapsible to icons. The content is one white card, up to 1920px wide and centred. Each page has its own header. The role switcher is at the foot of the sidebar. A floating "Ask ⌘/" chat appears on every page without a chatbox of its own (#74 to #101, #119, #129, #140).
+**What it is.** The sidebar sits straight on a sand canvas, always the window's height, collapsible to icons. The content is one white card that fills the width; on wide screens the page centres inside it, up to 1920px, with white on both sides (#253). Each page has its own header. The role switcher is at the foot of the sidebar. A floating "Ask ⌘/" chat appears on every page without a chatbox of its own (#74 to #101, #119, #129, #140).
 
 **Rejected.** A top bar with a breadcrumb (#98). A sidebar wider than a quarter of the screen (#74). Per-screen narrow reading columns (#119). An "Ask your guide" header button as well as the floating chat (#129). A migration guide in the overlay: it became Search and filter, a tool to find and steer, since the review already walks through the questions (#205).
 
